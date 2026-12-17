@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "amo-demo",
+      "runtimeExecutable": "/Users/jason/Projects/AMO-Pillow-Voice/.venv/bin/python",
+      "runtimeArgs": ["-m", "uvicorn", "server.app:app", "--host", "127.0.0.1", "--port", "8765"],
+      "port": 8765
+    }
+  ]
+}

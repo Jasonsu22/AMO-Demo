@@ -1,0 +1,141 @@
+{
+  "utterances": [
+    {
+      "id": "zh1",
+      "lang": "zh",
+      "voice": "Tingting",
+      "text": "今天加班到很晚，老板又临时改需求，我真的好累。",
+      "wav": "audio/zh1.wav"
+    },
+    {
+      "id": "zh2",
+      "lang": "zh",
+      "voice": "Tingting",
+      "text": "我有点担心明天的汇报，躺在床上一直睡不着。",
+      "wav": "audio/zh2.wav"
+    },
+    {
+      "id": "zh3",
+      "lang": "zh",
+      "voice": "Flo (Chinese (China mainland))",
+      "text": "今天和好朋友吃了火锅，聊得很开心。",
+      "wav": "audio/zh3.wav"
+    },
+    {
+      "id": "zh4",
+      "lang": "zh",
+      "voice": "Tingting",
+      "text": "最近总是半夜醒来，然后就很难再睡着了。",
+      "wav": "audio/zh4.wav"
+    },
+    {
+      "id": "zh5",
+      "lang": "zh",
+      "voice": "Flo (Chinese (China mainland))",
+      "text": "我想睡了，可以给我放一段冥想吗？",
+      "wav": "audio/zh5.wav"
+    },
+    {
+      "id": "en1",
+      "lang": "en",
+      "voice": "Samantha",
+      "text": "I had a really long day at work and I feel completely drained.",
+      "wav": "audio/en1.wav"
+    },
+    {
+      "id": "en2",
+      "lang": "en",
+      "voice": "Samantha",
+      "text": "I keep thinking about my presentation tomorrow and I can't relax.",
+      "wav": "audio/en2.wav"
+    },
+    {
+      "id": "en3",
+      "lang": "en",
+      "voice": "Flo (English (US))",
+      "text": "Today I went for a walk by the river and it was so peaceful.",
+      "wav": "audio/en3.wav"
+    },
+    {
+      "id": "en4",
+      "lang": "en",
+      "voice": "Samantha",
+      "text": "My roommate was noisy again, and I'm a little annoyed.",
+      "wav": "audio/en4.wav"
+    },
+    {
+      "id": "en5",
+      "lang": "en",
+      "voice": "Flo (English (US))",
+      "text": "I'm ready to sleep now. Can you guide me through a meditation?",
+      "wav": "audio/en5.wav"
+    },
+    {
+      "id": "mix1",
+      "lang": "mix",
+      "voice": "Tingting",
+      "text": "今天的 meeting 开了三个小时，我的 manager 一直在 push 我们。",
+      "wav": "audio/mix1.wav"
+    },
+    {
+      "id": "mix2",
+      "lang": "mix",
+      "voice": "Tingting",
+      "text": "明天有个 deadline，我有点 stressed，睡不着。",
+      "wav": "audio/mix2.wav"
+    },
+    {
+      "id": "mix3",
+      "lang": "mix",
+      "voice": "Flo (Chinese (China mainland))",
+      "text": "我今天去了 gym，然后又点了 bubble tea，有点小开心。",
+      "wav": "audio/mix3.wav"
+    },
+    {
+      "id": "mix4",
+      "lang": "mix",
+      "voice": "Tingting",
+      "text": "我跟 roommate 吵了一架，现在 mood 很差。",
+      "wav": "audio/mix4.wav"
+    },
+    {
+      "id": "mix5",
+      "lang": "mix",
+      "voice": "Flo (Chinese (China mainland))",
+      "text": "可以陪我做一个 breathing exercise 吗？",
+      "wav": "audio/mix5.wav"
+    }
+  ],
+  "tts_sentences": [
+    {
+      "id": "chat_zh",
+      "lang": "zh",
+      "style": "chat",
+      "text": "今天辛苦了。先把烦恼放一放，抱紧我，慢慢放松下来吧。"
+    },
+    {
+      "id": "chat_en",
+      "lang": "en",
+      "style": "chat",
+      "text": "You did enough today. Let's put the worries down, and just rest for a while."
+    },
+    {
+      "id": "chat_mix",
+      "lang": "zh",
+      "style": "chat",
+      "text": "那个 meeting 一定很累吧，现在不用想 deadline 了，好好休息。"
+    },
+    {
+      "id": "med_zh",
+      "lang": "zh",
+      "style": "meditation",
+      "text": "慢慢地吸气，感受空气流进身体。再缓缓地呼出来，让肩膀轻轻沉下去。"
+    },
+    {
+      "id": "med_en",
+      "lang": "en",
+      "style": "meditation",
+      "text": "Breathe in slowly, and feel the air fill your body. Now breathe out, and let your shoulders soften."
+    }
+  ]
+}

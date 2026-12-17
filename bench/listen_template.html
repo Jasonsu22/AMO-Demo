@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Blind listening test · AMO voices</title>
+<style>
+  body { font: 15px/1.5 -apple-system, "PingFang SC", sans-serif; background:#14152b; color:#e8e8f4; margin:0; padding:24px; max-width: 980px; }
+  h1 { font-size: 20px; } .dim { color:#9a9cc0; font-size: 13px; }
+  .item { background:#1d1f3a; border:1px solid #2c2f55; border-radius:12px; padding:14px 16px; margin: 14px 0; }
+  .clips { display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; }
+  .clip { background:#25284a; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+  .clip.pick { outline: 2px solid #7fd6b0; }
+  button { font: inherit; color:#e8e8f4; background:#3b3486; border:0; border-radius:8px; padding:6px 12px; cursor:pointer; }
+  .who { font-size:12px; color:#f2b880; display:none; } body.revealed .who { display:block; }
+  table { border-collapse: collapse; margin-top: 8px; } td, th { border:1px solid #2c2f55; padding:6px 12px; }
+  textarea { width:100%; height:70px; background:#1d1f3a; color:#e8e8f4; border:1px solid #2c2f55; border-radius:8px; }
+</style>
+</head>
+<body>
+<h1>🎧 Blind listening test — which voice is best for a bedtime pillow?</h1>
+<p class="dim">For each sentence, listen to every clip (order is shuffled, engine names hidden) and click <b>Best</b> on the one you'd want to hear at bedtime: calm, natural, correct pronunciation in both languages. Votes are saved in this browser. Ask several teammates to do it, then press <b>Reveal &amp; tally</b>.</p>
+<label class="dim">Your name <input id="who" placeholder="e.g. Jason"></label>
+<div id="items"></div>
+<button id="reveal">Reveal &amp; tally</button>
+<div id="tally"></div>
+<p class="dim">Export (paste into the Feishu doc or send to Claude):</p>
+<textarea id="export" readonly></textarea>
+<script>
+const ITEMS = __ITEMS__;
+const KEY = "amo-listen-" + location.pathname;
+const votes = JSON.parse(localStorage.getItem(KEY) || "{}");
+const rnd = (seed) => () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+const box = document.getElementById("items");
+ITEMS.forEach((it, idx) => {
+  const r = rnd(idx + 11); const clips = it.clips.slice().sort(() => r() - 0.5);
+  const d = document.createElement("div"); d.className = "item";
+  d.innerHTML = `<b>${it.id}</b> <span class="dim">${it.text}</span><div class="clips"></div>`;
+  clips.forEach((c, k) => {
+    const el = document.createElement("div"); el.className = "clip" + (votes[it.id] === c.stack ? " pick" : "");
+    el.innerHTML = `<b>Voice ${"ABCDEF"[k]}</b><audio controls preload="none" src="${c.wav}"></audio><button>Best</button><span class="who">${c.stack}</span>`;
+    el.querySelector("button").onclick = () => { votes[it.id] = c.stack; localStorage.setItem(KEY, JSON.stringify(votes));
+      d.querySelectorAll(".clip").forEach(x => x.classList.remove("pick")); el.classList.add("pick"); exportVotes(); };
+    d.querySelector(".clips").appendChild(el);
+  });
+  box.appendChild(d);
+});
+function exportVotes() { document.getElementById("export").value = JSON.stringify({rater: document.getElementById("who").value, votes}); }
+document.getElementById("reveal").onclick = () => {
+  document.body.classList.add("revealed");
+  const t = {}; Object.values(votes).forEach(s => t[s] = (t[s] || 0) + 1);
+  document.getElementById("tally").innerHTML = "<table><tr><th>engine</th><th>times picked best</th></tr>" +
+    Object.entries(t).sort((a, b) => b[1] - a[1]).map(([s, n]) => `<tr><td>${s}</td><td>${n} / ${ITEMS.length}</td></tr>`).join("") + "</table>";
+  exportVotes();
+};
+document.getElementById("who").oninput = exportVotes; exportVotes();
+</script>
+</body>
+</html>

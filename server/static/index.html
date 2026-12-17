@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMO 睡眠抱枕 · Voice Demo</title>
+<style>
+  :root { --bg:#14152b; --card:#1d1f3a; --line:#2c2f55; --text:#e8e8f4; --dim:#9a9cc0; --acc:#b9a8ff; --ok:#7fd6b0; --warn:#f2b880; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.5 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; background: var(--bg); color: var(--text); }
+  header { display:flex; align-items:center; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size:17px; margin:0 12px 0 0; font-weight:600; }
+  select, input, button { font: inherit; color: var(--text); background: #25284a; border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+  button { cursor:pointer; } button:hover { border-color: var(--acc); }
+  button:disabled { opacity:.45; cursor: default; }
+  main { display:grid; grid-template-columns: 1.25fr 1fr; gap:18px; padding:18px 22px; }
+  .card { background: var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .card h2 { font-size:14px; margin:0 0 10px; color: var(--dim); font-weight:600; letter-spacing:.04em; text-transform: uppercase; }
+  #log { height: 46vh; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px; }
+  .msg { max-width: 85%; padding:9px 12px; border-radius:12px; white-space: pre-wrap; }
+  .user { align-self:flex-end; background:#33366a; }
+  .bot { align-self:flex-start; background:#262949; }
+  .meta { font-size:12px; color: var(--dim); margin-top:4px; }
+  .meta b { color: var(--ok); font-weight:600; }
+  .row { display:flex; gap:8px; align-items:center; margin-top:12px; }
+  #talk { flex:none; width:150px; height:48px; border-radius:24px; background: #3b3486; font-weight:600; user-select:none; }
+  #talk.rec { background:#a14a6a; }
+  #text { flex:1; }
+  .stack-custom { display:none; gap:6px; } .stack-custom.on { display:flex; }
+  .pill { font-size:12px; padding:2px 8px; border-radius:10px; border:1px solid var(--line); color: var(--dim); }
+  .pill.on { color: var(--ok); border-color: var(--ok); } .pill.off { color:#777; }
+  #breathWrap { height: 230px; display:flex; align-items:center; justify-content:center; position:relative; }
+  #breath { width:90px; height:90px; border-radius:50%; background: radial-gradient(circle, #cdbfff 0%, #6f5fd6 60%, #3a3080 100%);
+            box-shadow: 0 0 40px #7c6be0aa; transition: transform 4s ease-in-out; }
+  #breathLabel { position:absolute; bottom:6px; color: var(--dim); font-size:13px; }
+  #medText { min-height: 48px; text-align:center; color:#d9d4ff; font-size:16px; margin: 6px 0 10px; }
+  .diary { border-top:1px solid var(--line); padding-top:10px; margin-top:10px; }
+  .diary h3 { margin:0 0 4px; font-size:15px; }
+  .small { font-size:12px; color: var(--dim); }
+  a { color: var(--acc); }
+  .latency { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌙 AMO 睡眠抱枕 · Voice Demo</h1>
+  <label>Engines
+    <select id="stack">
+      <option value="local">Local (Mac · Qwen MLX)</option>
+      <option value="aliyun">Aliyun Bailian (Qwen API)</option>
+      <option value="volc">Volcengine (Doubao API)</option>
+      <option value="custom">Mix &amp; match…</option>
+    </select>
+  </label>
+  <span class="stack-custom" id="custom">
+    <select id="c_asr"></select><select id="c_llm"></select><select id="c_tts"></select>
+  </span>
+  <span id="avail"></span>
+  <span style="flex:1"></span>
+  <a href="/results/latest/listen.html" target="_blank">A/B results &amp; blind listening →</a>
+</header>
+<main>
+  <section class="card">
+    <h2>1 · Bedtime chat 睡前聊天</h2>
+    <div id="log"></div>
+    <div class="row">
+      <button id="talk">按住说话 Hold to talk</button>
+      <input id="text" placeholder="…or type a message (Enter)">
+    </div>
+    <div class="row small">Space bar also works for push-to-talk. Latency = from releasing the button to the first sound.</div>
+  </section>
+
+  <section style="display:flex; flex-direction:column; gap:18px;">
+    <div class="card">
+      <h2>2 · Meditation 冥想引导</h2>
+      <div id="breathWrap"><div id="breath"></div><div id="breathLabel">airbag idle</div></div>
+      <div id="medText"></div>
+      <div class="row">
+        <select id="minutes">
+          <option value="2">2 min (demo)</option><option value="5">5 min</option>
+          <option value="8">8 min</option><option value="12">12 min</option>
+        </select>
+        <select id="medLang"><option value="auto">Language: auto</option><option value="zh">中文</option><option value="en">English</option></select>
+        <button id="medStart">Start 开始</button>
+        <button id="medStop" disabled>Fade out 淡出</button>
+      </div>
+      <div class="row small">Music <input id="musicVol" type="range" min="0" max="1" step="0.05" value="0.35" style="width:120px"><span id="medStat"></span></div>
+    </div>
+    <div class="card">
+      <h2>3 · Morning diary 每日复盘日记</h2>
+      <div class="row" style="margin-top:0">
+        <button id="diaryBtn">Write tonight's diary 生成日记</button>
+        <span class="small" id="diaryStat"></span>
+      </div>
+      <div id="diaries"></div>
+    </div>
+  </section>
+</main>
+<audio id="music" src="/assets/music/ambient.wav" loop preload="auto"></audio>
+<script>
+const $ = (id) => document.getElementById(id);
+let ws, actx, nextT = 0, pending = null, releasedAt = 0, firstAudioShown = false;
+let medQueue = [], medNext = 0, medActive = false, breathTimer = [];
+let botEl = null;
+
+function ensureCtx() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); }
+
+function stackValue() {
+  const v = $("stack").value;
+  return v === "custom" ? `asr=${$("c_asr").value},llm=${$("c_llm").value},tts=${$("c_tts").value}` : v;
+}
+
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => ws.send(JSON.stringify({type: "config", stack: stackValue()}));
+  ws.onclose = () => setTimeout(connect, 1500);
+  ws.onmessage = (e) => (typeof e.data === "string" ? onEvent(JSON.parse(e.data)) : onAudio(e.data));
+}
+
+function addMsg(cls, text) {
+  const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text;
+  $("log").appendChild(d); $("log").scrollTop = 1e9; return d;
+}
+
+function onEvent(ev) {
+  switch (ev.type) {
+    case "hello":
+      $("avail").innerHTML = Object.entries(ev.available).map(([k, v]) => `<span class="pill ${v ? "on" : "off"}">${k}${v ? "" : " (no key)"}</span>`).join(" ");
+      for (const s of ["c_asr", "c_llm", "c_tts"]) $(s).innerHTML = ["local", "aliyun", "volc"].map(v => `<option>${v}</option>`).join("");
+      break;
+    case "asr": if (pending) pending.textContent = ev.text || "(nothing heard)"; botEl = addMsg("bot", ""); firstAudioShown = false; break;
+    case "token": if (botEl) botEl.textContent += ev.text; $("log").scrollTop = 1e9; break;
+    case "done": {
+      const t = ev.timings || {}; const m = document.createElement("div"); m.className = "meta latency";
+      const parts = [];
+      if (t.asr_s != null) parts.push(`ASR ${t.asr_s}s`);
+      if (t.llm_first_token_s != null) parts.push(`LLM 1st token ${t.llm_first_token_s}s`);
+      if (t.first_audio_s != null) parts.push(`<b>server 1st audio ${t.first_audio_s}s</b>`);
+      if (t.error) parts.push(`⚠ ${t.error}`);
+      m.innerHTML = `${t.stack} · ` + parts.join(" · ") + (botEl && botEl.dataset.felt ? ` · <b>felt ${botEl.dataset.felt}s</b>` : "");
+      if (botEl) { botEl.textContent = ev.text || botEl.textContent; botEl.appendChild(m); }
+      pending = null; break; }
+    case "error": addMsg("bot", "⚠ " + ev.text); break;
+    case "med_start": $("medStat").textContent = ` ${ev.stack} · ${ev.lang} · writing script…`; break;
+    case "med_seg": medQueue.push({meta: ev, audio: null}); break;
+    case "med_done": $("medStat").textContent += ev.cancelled ? " · stopped" : ` · script ready (${ev.log.map(p => `${p.phase} ${p.llm_s}s${p.fallback ? " fallback" : ""}`).join(", ")})`; break;
+  }
+}
+
+function pcmFromFrame(buf) {
+  const sr = new DataView(buf).getUint32(0, true);
+  const i16 = new Int16Array(buf, 4);
+  const f = new Float32Array(i16.length); for (let i = 0; i < i16.length; i++) f[i] = i16[i] / 32768;
+  return {sr, f};
+}
+
+function onAudio(buf) {
+  ensureCtx();
+  const {sr, f} = pcmFromFrame(buf);
+  const last = medQueue.length ? medQueue[medQueue.length - 1] : null;
+  if (medActive && last && last.audio === null) { last.audio = {sr, f}; scheduleMed(); return; }
+  if (!f.length) return;
+  if (!firstAudioShown && releasedAt && botEl) { botEl.dataset.felt = ((performance.now() - releasedAt) / 1000).toFixed(2); firstAudioShown = true; }
+  const b = actx.createBuffer(1, f.length, sr); b.copyToChannel(f, 0);
+  const src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination);
+  nextT = Math.max(nextT, actx.currentTime + 0.03); src.start(nextT); nextT += b.duration;
+}
+
+// ---------- meditation playback: speech + scheduled silences + breathing animation + local music
+let medGain;
+function scheduleMed() {
+  while (medQueue.length && medQueue[0].audio) {
+    const {meta, audio} = medQueue.shift();
+    medNext = Math.max(medNext, actx.currentTime + 0.1);
+    const start = medNext;
+    if (audio.f.length) {
+      const b = actx.createBuffer(1, audio.f.length, audio.sr); b.copyToChannel(audio.f, 0);
+      const src = actx.createBufferSource(); src.buffer = b; src.connect(medGain); src.start(start);
+      medNext += b.duration;
+    }
+    const segLen = (medNext - start) + meta.gap_after;
+    const delayMs = (start - actx.currentTime) * 1000;
+    breathTimer.push(setTimeout(() => showSeg(meta, segLen), Math.max(0, delayMs)));
+    medNext += meta.gap_after;
+    if (meta.phase === "music") breathTimer.push(setTimeout(() => fadeOutMed(15), Math.max(0, delayMs + segLen * 1000 - 15000)));
+  }
+}
+
+function showSeg(meta, segLen) {
+  if (meta.text) $("medText").textContent = meta.text;
+  const el = $("breath");
+  if (meta.breath === "inhale") { el.style.transition = `transform ${segLen}s ease-in-out`; el.style.transform = "scale(2.1)"; $("breathLabel").textContent = `airbag: inflate ${segLen.toFixed(1)}s`; }
+  else if (meta.breath === "exhale") { el.style.transition = `transform ${segLen}s ease-in-out`; el.style.transform = "scale(1)"; $("breathLabel").textContent = `airbag: deflate ${segLen.toFixed(1)}s`; }
+  else { el.style.transition = "transform 3s ease-in-out"; el.style.transform = "scale(1.15)"; $("breathLabel").textContent = meta.phase === "music" ? "airbag stopped · music only" : `airbag idle · ${meta.phase}`; }
+}
+
+function startMed() {
+  ensureCtx(); stopMedLocal();
+  medGain = actx.createGain(); medGain.gain.value = 1; medGain.connect(actx.destination);
+  medActive = true; medQueue = []; medNext = 0;
+  const m = $("music"); m.volume = +$("musicVol").value; m.currentTime = 0; m.play();
+  $("medStart").disabled = true; $("medStop").disabled = false; $("medText").textContent = "…";
+  ws.send(JSON.stringify({type: "meditate", minutes: +$("minutes").value, lang: $("medLang").value}));
+}
+
+function fadeOutMed(sec = 6) {
+  if (!medActive) return;
+  ws.send(JSON.stringify({type: "stop"}));
+  const m = $("music"), v0 = m.volume, t0 = performance.now();
+  if (medGain) medGain.gain.linearRampToValueAtTime(0, actx.currentTime + sec);
+  const iv = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (sec * 1000)); m.volume = v0 * (1 - k); if (k >= 1) { clearInterval(iv); stopMedLocal(); } }, 100);
+  $("breathLabel").textContent = "fading out (asleep?)";
+}
+
+function stopMedLocal() {
+  medActive = false; breathTimer.forEach(clearTimeout); breathTimer = []; medQueue = [];
+  $("music").pause(); $("medStart").disabled = false; $("medStop").disabled = true;
+  $("breath").style.transform = "scale(1)"; $("breathLabel").textContent = "airbag idle";
+}
+
+// ---------- push-to-talk mic capture -> 16 kHz int16
+let micStream, micNode, micBuf = [], recording = false;
+async function startRec() {
+  if (recording) return; ensureCtx();
+  if (!micStream) micStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}});
+  const src = actx.createMediaStreamSource(micStream);
+  micNode = actx.createScriptProcessor(4096, 1, 1); micBuf = [];
+  micNode.onaudioprocess = (e) => micBuf.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  src.connect(micNode); micNode.connect(actx.destination);
+  recording = true; $("talk").classList.add("rec"); $("talk").textContent = "松开发送 Release";
+}
+function stopRec() {
+  if (!recording) return; recording = false; micNode.disconnect();
+  $("talk").classList.remove("rec"); $("talk").textContent = "按住说话 Hold to talk";
+  const n = micBuf.reduce((a, b) => a + b.length, 0); const all = new Float32Array(n); let o = 0;
+  for (const b of micBuf) { all.set(b, o); o += b.length; }
+  if (n < actx.sampleRate * 0.3) return;
+  const ratio = actx.sampleRate / 16000, out = new Int16Array(Math.floor(n / ratio));
+  for (let i = 0; i < out.length; i++) { const s = all[Math.floor(i * ratio)]; out[i] = Math.max(-1, Math.min(1, s)) * 32767; }
+  releasedAt = performance.now(); nextT = 0;
+  pending = addMsg("user", "…"); ws.send(out.buffer);
+}
+
+$("talk").onmousedown = startRec; $("talk").onmouseup = stopRec; $("talk").onmouseleave = stopRec;
+document.addEventListener("keydown", (e) => { if (e.code === "Space" && document.activeElement !== $("text") && !e.repeat) { e.preventDefault(); startRec(); } });
+document.addEventListener("keyup", (e) => { if (e.code === "Space" && document.activeElement !== $("text")) { e.preventDefault(); stopRec(); } });
+$("text").onkeydown = (e) => {
+  if (e.key !== "Enter" || !e.target.value.trim()) return;
+  ensureCtx(); releasedAt = performance.now(); nextT = 0;
+  pending = addMsg("user", e.target.value); ws.send(JSON.stringify({type: "text", text: e.target.value})); e.target.value = "";
+};
+for (const id of ["stack", "c_asr", "c_llm", "c_tts"]) $(id).onchange = () => {
+  $("custom").classList.toggle("on", $("stack").value === "custom");
+  ws.send(JSON.stringify({type: "config", stack: stackValue()}));
+};
+$("medStart").onclick = startMed; $("medStop").onclick = () => fadeOutMed(6);
+$("musicVol").oninput = (e) => ($("music").volume = +e.target.value);
+
+// ---------- diary
+async function loadDiaries() {
+  const ds = await (await fetch("/api/diaries")).json();
+  $("diaries").innerHTML = ds.map(d => { const e = d.entry; return `<div class="diary">
+    <h3>${e.title || "Diary"} <span class="pill">${e.mood || ""} ${e.mood_score ? "· " + e.mood_score + "/5" : ""}</span></h3>
+    <div>${e.summary || ""}</div>
+    ${(e.highlights || []).length ? `<div class="small">✨ ${e.highlights.join(" · ")}</div>` : ""}
+    ${(e.worries || []).length ? `<div class="small">☁️ ${e.worries.join(" · ")}</div>` : ""}
+    ${e.gentle_note ? `<div class="small">💌 ${e.gentle_note}</div>` : ""}
+    <div class="small">${d.night} · ${d.stack} · ${(e._meta || {}).seconds ?? "?"}s</div></div>`; }).join("");
+}
+$("diaryBtn").onclick = async () => {
+  $("diaryStat").textContent = "writing…";
+  const r = await fetch("/api/diary", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({stack: stackValue()})});
+  const j = await r.json(); $("diaryStat").textContent = j.error ? "⚠ " + j.error : "done"; loadDiaries();
+};
+
+connect(); loadDiaries();
+</script>
+</body>
+</html>
