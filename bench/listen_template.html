@@ -2,29 +2,64 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
-<title>Blind listening test · AMO voices</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMO · Blind listening test</title>
 <style>
-  body { font: 15px/1.5 -apple-system, "PingFang SC", sans-serif; background:#14152b; color:#e8e8f4; margin:0; padding:24px; max-width: 980px; }
-  h1 { font-size: 20px; } .dim { color:#9a9cc0; font-size: 13px; }
-  .item { background:#1d1f3a; border:1px solid #2c2f55; border-radius:12px; padding:14px 16px; margin: 14px 0; }
-  .clips { display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; }
-  .clip { background:#25284a; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
-  .clip.pick { outline: 2px solid #7fd6b0; }
-  button { font: inherit; color:#e8e8f4; background:#3b3486; border:0; border-radius:8px; padding:6px 12px; cursor:pointer; }
-  .who { font-size:12px; color:#f2b880; display:none; } body.revealed .who { display:block; }
-  table { border-collapse: collapse; margin-top: 8px; } td, th { border:1px solid #2c2f55; padding:6px 12px; }
-  textarea { width:100%; height:70px; background:#1d1f3a; color:#e8e8f4; border:1px solid #2c2f55; border-radius:8px; }
+:root{--ink:#0b0d1f;--night:#11143a;--glass:rgba(255,255,255,.055);--glass-2:rgba(255,255,255,.09);--hair:rgba(255,255,255,.10);
+  --text:#ecebf7;--mute:#a3a5c8;--faint:#6d7099;--moon:#f3d9a4;--lav:#b8a6ff;--mint:#8fe0c0;
+  --serif:"Songti SC","New York",ui-serif,Georgia,serif;--sans:-apple-system,"PingFang SC","Helvetica Neue",sans-serif}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.6 var(--sans);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1100px 600px at 75% -10%,#2b2a6e,transparent 60%),linear-gradient(180deg,var(--night),var(--ink))}
+.wrap{max-width:980px;margin:0 auto;padding:44px 28px 60px}
+.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--faint)}
+h1{font:500 30px/1.3 var(--serif);margin:8px 0 12px}
+.lead{color:var(--mute);max-width:680px}
+.bar{display:flex;gap:14px;align-items:center;margin:26px 0 8px;flex-wrap:wrap}
+input{font:inherit;color:var(--text);background:rgba(0,0,0,.2);border:1px solid var(--hair);border-radius:12px;padding:9px 14px;outline:none}
+.progress{flex:1;min-width:160px;height:6px;border-radius:3px;background:var(--hair);overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lav),var(--moon));transition:width .4s}
+.count{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.item{margin-top:18px;padding:22px 24px;border-radius:22px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--hair)}
+.item .tag{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.item .text{font:400 18px/1.6 var(--serif);margin:4px 0 16px}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.clip{padding:14px;border-radius:16px;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px var(--hair);display:flex;flex-direction:column;gap:10px;transition:.25s}
+.clip.pick{box-shadow:inset 0 0 0 2px var(--mint);background:rgba(143,224,192,.07)}
+.clip .top{display:flex;justify-content:space-between;align-items:center}
+.clip b{font:500 15px var(--serif)} .who{font-size:12px;color:var(--moon);display:none} body.revealed .who{display:inline}
+audio{width:100%;height:34px}
+.btn{all:unset;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:6px;padding:9px 16px;border-radius:12px;font-size:13.5px;font-weight:500;background:var(--glass-2);box-shadow:inset 0 0 0 1px var(--hair)}
+.btn:hover{background:rgba(255,255,255,.14)} .clip.pick .btn{background:var(--mint);color:#0d2a20;box-shadow:none}
+.btn.primary{background:linear-gradient(135deg,var(--moon),#e8b98a);color:#2a1e10;box-shadow:0 8px 24px rgba(243,217,164,.22)}
+.results{margin-top:30px;padding:24px;border-radius:22px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--hair)}
+.row{display:grid;grid-template-columns:140px 1fr 60px;gap:12px;align-items:center;margin-top:12px;font-size:14px}
+.row .track{height:10px;border-radius:5px;background:var(--hair);overflow:hidden} .row .track i{display:block;height:100%;background:linear-gradient(90deg,var(--lav),var(--moon))}
+textarea{width:100%;height:64px;margin-top:10px;font:12px ui-monospace,monospace;color:var(--mute);background:rgba(0,0,0,.2);border:1px solid var(--hair);border-radius:12px;padding:10px}
+.small{font-size:12.5px;color:var(--faint)}
 </style>
 </head>
 <body>
-<h1>🎧 Blind listening test — which voice is best for a bedtime pillow?</h1>
-<p class="dim">For each sentence, listen to every clip (order is shuffled, engine names hidden) and click <b>Best</b> on the one you'd want to hear at bedtime: calm, natural, correct pronunciation in both languages. Votes are saved in this browser. Ask several teammates to do it, then press <b>Reveal &amp; tally</b>.</p>
-<label class="dim">Your name <input id="who" placeholder="e.g. Jason"></label>
-<div id="items"></div>
-<button id="reveal">Reveal &amp; tally</button>
-<div id="tally"></div>
-<p class="dim">Export (paste into the Feishu doc or send to Claude):</p>
-<textarea id="export" readonly></textarea>
+<div class="wrap">
+  <div class="eyebrow">AMO · A/B 盲听测试 · Blind listening</div>
+  <h1>哪个声音最适合睡前陪伴？<br><span style="font-size:20px;color:var(--mute)">Which voice would you want at bedtime?</span></h1>
+  <p class="lead">每一句都由不同的引擎朗读，顺序随机、名字隐藏。听完后为最舒服、最自然、中英文都读得准的那个点 <b>最好</b>。<br><span class="small">Each line is read by every engine in shuffled order with names hidden. Pick the calmest, most natural one. Votes stay in this browser.</span></p>
+  <div class="bar">
+    <input id="who" placeholder="你的名字 · your name">
+    <div class="progress"><i id="prog"></i></div>
+    <span class="count" id="count"></span>
+  </div>
+  <div id="items"></div>
+  <div class="results">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><div class="eyebrow">Results · 结果</div><div class="small">投完票再揭晓 · reveal after voting</div></div>
+      <button class="btn primary" id="reveal">揭晓并统计 · Reveal &amp; tally</button>
+    </div>
+    <div id="tally"></div>
+    <div class="small" style="margin-top:18px">导出（发给团队或贴到飞书）· Export for the team:</div>
+    <textarea id="export" readonly></textarea>
+  </div>
+</div>
 <script>
 const ITEMS = __ITEMS__;
 const KEY = "amo-listen-" + location.pathname;
@@ -34,25 +69,38 @@ const box = document.getElementById("items");
 ITEMS.forEach((it, idx) => {
   const r = rnd(idx + 11); const clips = it.clips.slice().sort(() => r() - 0.5);
   const d = document.createElement("div"); d.className = "item";
-  d.innerHTML = `<b>${it.id}</b> <span class="dim">${it.text}</span><div class="clips"></div>`;
+  d.innerHTML = `<div class="tag">${idx + 1} / ${ITEMS.length} · ${it.id}</div><div class="text"></div><div class="clips"></div>`;
+  d.querySelector(".text").textContent = it.text;
   clips.forEach((c, k) => {
     const el = document.createElement("div"); el.className = "clip" + (votes[it.id] === c.stack ? " pick" : "");
-    el.innerHTML = `<b>Voice ${"ABCDEF"[k]}</b><audio controls preload="none" src="${c.wav}"></audio><button>Best</button><span class="who">${c.stack}</span>`;
-    el.querySelector("button").onclick = () => { votes[it.id] = c.stack; localStorage.setItem(KEY, JSON.stringify(votes));
-      d.querySelectorAll(".clip").forEach(x => x.classList.remove("pick")); el.classList.add("pick"); exportVotes(); };
+    el.innerHTML = `<div class="top"><b>声音 ${"ABCDEF"[k]}</b><span class="who">${c.stack}</span></div><audio controls preload="none" src="${c.wav}"></audio><button class="btn">${votes[it.id] === c.stack ? "✓ 最好 Best" : "最好 Best"}</button>`;
+    el.querySelector("button").onclick = () => {
+      votes[it.id] = c.stack; localStorage.setItem(KEY, JSON.stringify(votes));
+      d.querySelectorAll(".clip").forEach(x => { x.classList.remove("pick"); x.querySelector("button").textContent = "最好 Best"; });
+      el.classList.add("pick"); el.querySelector("button").textContent = "✓ 最好 Best"; update();
+    };
+    // pause other clips when one plays
+    el.querySelector("audio").onplay = (e) => document.querySelectorAll("audio").forEach(a => a !== e.target && a.pause());
     d.querySelector(".clips").appendChild(el);
   });
   box.appendChild(d);
 });
-function exportVotes() { document.getElementById("export").value = JSON.stringify({rater: document.getElementById("who").value, votes}); }
+function update() {
+  const n = Object.keys(votes).length;
+  document.getElementById("prog").style.width = (100 * n / ITEMS.length) + "%";
+  document.getElementById("count").textContent = `已投 ${n} / ${ITEMS.length}`;
+  document.getElementById("export").value = JSON.stringify({rater: document.getElementById("who").value, votes});
+}
 document.getElementById("reveal").onclick = () => {
   document.body.classList.add("revealed");
-  const t = {}; Object.values(votes).forEach(s => t[s] = (t[s] || 0) + 1);
-  document.getElementById("tally").innerHTML = "<table><tr><th>engine</th><th>times picked best</th></tr>" +
-    Object.entries(t).sort((a, b) => b[1] - a[1]).map(([s, n]) => `<tr><td>${s}</td><td>${n} / ${ITEMS.length}</td></tr>`).join("") + "</table>";
-  exportVotes();
+  const t = {}; ITEMS.forEach(it => it.clips.forEach(c => t[c.stack] = t[c.stack] || 0));
+  Object.values(votes).forEach(s => t[s] = (t[s] || 0) + 1);
+  const max = Math.max(1, ...Object.values(t));
+  document.getElementById("tally").innerHTML = Object.entries(t).sort((a, b) => b[1] - a[1]).map(([s, n]) =>
+    `<div class="row"><span>${s}</span><span class="track"><i style="width:${100 * n / max}%"></i></span><span class="count">${n} / ${ITEMS.length}</span></div>`).join("");
+  update();
 };
-document.getElementById("who").oninput = exportVotes; exportVotes();
+document.getElementById("who").oninput = update; update();
 </script>
 </body>
 </html>

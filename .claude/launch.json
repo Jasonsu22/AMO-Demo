@@ -4,8 +4,32 @@
     {
       "name": "amo-demo",
       "runtimeExecutable": "/Users/jason/Projects/AMO-Pillow-Voice/.venv/bin/python",
-      "runtimeArgs": ["-m", "uvicorn", "server.app:app", "--host", "127.0.0.1", "--port", "8765"],
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "server.app:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8765"
+      ],
       "port": 8765
+    },
+    {
+      "name": "amo-ui",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": [
+        "AMO_NO_WARM=1",
+        "/Users/jason/Projects/AMO-Pillow-Voice/.venv/bin/python",
+        "-m",
+        "uvicorn",
+        "server.app:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8766"
+      ],
+      "port": 8766
     }
   ]
 }

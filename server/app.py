@@ -44,7 +44,12 @@ app.mount("/results", StaticFiles(directory=ROOT / "bench" / "results", html=Tru
 
 @app.on_event("startup")
 async def warm_local():
-    """Load local models in the background so the first local turn is fast."""
+    """Load local models in the background so the first local turn is fast.
+    Set AMO_NO_WARM=1 to skip (UI work, or online-only demos)."""
+    import os
+    if os.environ.get("AMO_NO_WARM"):
+        return
+
     def load():
         try:
             s = build("local")
