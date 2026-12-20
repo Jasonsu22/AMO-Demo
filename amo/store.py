@@ -55,6 +55,10 @@ def add_turn(session_id: str, role: str, text: str, lang: str = "", stack: str =
         _DB.commit()
 
 
+def session_exists(session_id: str) -> bool:
+    return _DB.execute("SELECT 1 FROM sessions WHERE id=?", (session_id,)).fetchone() is not None
+
+
 def session_turns(session_id: str) -> list[dict]:
     rows = _DB.execute("SELECT * FROM turns WHERE session_id=? ORDER BY ts", (session_id,)).fetchall()
     return [dict(r) for r in rows]

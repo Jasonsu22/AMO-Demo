@@ -9,6 +9,7 @@ import queue
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from typing import Callable, Iterator
 
 import numpy as np
@@ -18,6 +19,18 @@ from .base import ASRResult
 
 _MLX = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mlx")
 _SENTINEL = object()
+_LOAD_LOCK = threading.RLock()  # the warm-up thread and a first request may race to load
+
+
+@lru_cache(maxsize=None)
+def _pin_memory():
+    """Keep model weights resident between turns. Otherwise macOS pages them out while the
+    demo idles and the next reply stalls for seconds while they are read back."""
+    import mlx.core as mx
+
+    cap = mx.device_info()["max_recommended_working_set_size"]
+    on_mlx(lambda: (mx.set_wired_limit(int(min(SETTINGS.local.wired_gb * 2**30, 0.9 * cap))),
+                    mx.set_cache_limit(512 * 2**20)))
 
 
 def on_mlx(fn: Callable, *a, **kw):
@@ -39,11 +52,14 @@ def mlx_iter(factory: Callable[[], Iterator]) -> Iterator:
         except StopIteration:
             return _SENTINEL
 
-    while True:
-        item = on_mlx(step)
-        if item is _SENTINEL:
-            return
-        yield item
+    try:
+        while True:
+            item = on_mlx(step)
+            if item is _SENTINEL:
+                return
+            yield item
+    finally:  # interrupted: release the generator on the thread that owns it
+        on_mlx(holder["g"].close)
 
 
 class LocalASR:
@@ -53,10 +69,12 @@ class LocalASR:
         self._m = None
 
     def load(self):
-        if self._m is None:
-            from mlx_audio.stt import load
+        with _LOAD_LOCK:
+            if self._m is None:
+                from mlx_audio.stt import load
 
-            self._m = on_mlx(load, self.model_id)
+                _pin_memory()
+                self._m = on_mlx(load, self.model_id)
         return self
 
     def transcribe(self, audio16k: np.ndarray) -> ASRResult:
@@ -75,12 +93,14 @@ class LocalLLM:
         self._m = self._tok = None
 
     def load(self):
-        if self._m is None:
-            from mlx_lm import load
+        with _LOAD_LOCK:
+            if self._m is None:
+                from mlx_lm import load
 
-            self._m, self._tok = on_mlx(load, self.model_id)
-            # warm-up: first call compiles kernels (~3.5 s otherwise)
-            list(self.stream([{"role": "user", "content": "hi"}], max_tokens=2))
+                _pin_memory()
+                self._m, self._tok = on_mlx(load, self.model_id)
+                # warm-up: first call compiles kernels (~3.5 s otherwise)
+                list(self.stream([{"role": "user", "content": "hi"}], max_tokens=2))
         return self
 
     def _prompt(self, messages: list[dict]) -> str:
@@ -118,13 +138,23 @@ class LocalTTS:
         self._m = None
 
     def load(self):
-        if self._m is None:
-            from mlx_audio.tts.utils import load_model
+        with _LOAD_LOCK:
+            if self._m is None:
+                from mlx_audio.tts.utils import load_model
 
-            self._m = on_mlx(load_model, self.model_id)
-            self.sample_rate = self._m.sample_rate
-            list(self.stream("你好。"))  # warm-up
+                _pin_memory()
+                self._m = on_mlx(load_model, self.model_id)
+                self.sample_rate = self._m.sample_rate
+                list(self.stream("你好。"))  # warm-up
         return self
+
+    def unload(self):
+        """Free the weights (the 3 GB meditation voice is only needed during a session)."""
+        import mlx.core as mx
+
+        with _LOAD_LOCK:
+            self._m = None
+            on_mlx(mx.clear_cache)
 
     def stream(self, text: str, style: str | None = None, lang: str = "auto") -> Iterator[np.ndarray]:
         if self._m is None:
@@ -147,23 +177,31 @@ class LocalTTS:
         yield from mlx_iter(gen)
 
 
-def threaded(it: Iterator, maxsize: int = 64) -> Iterator:
+def threaded(it: Iterator) -> Iterator:
     """Drain an iterator on a helper thread (lets online + local stages overlap)."""
-    q: queue.Queue = queue.Queue(maxsize)
+    q: queue.Queue = queue.Queue()  # unbounded: an abandoned consumer must not block the producer
+
+    stop = threading.Event()
 
     def run():
         try:
             for x in it:
+                if stop.is_set():
+                    it.close()
+                    break
                 q.put(x)
         except BaseException as e:  # surface errors to the consumer
             q.put(e)
         q.put(_SENTINEL)
 
     threading.Thread(target=run, daemon=True).start()
-    while True:
-        x = q.get()
-        if x is _SENTINEL:
-            return
-        if isinstance(x, BaseException):
-            raise x
-        yield x
+    try:
+        while True:
+            x = q.get()
+            if x is _SENTINEL:
+                return
+            if isinstance(x, BaseException):
+                raise x
+            yield x
+    finally:
+        stop.set()

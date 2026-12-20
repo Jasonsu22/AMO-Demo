@@ -5,25 +5,29 @@ Credentials (.env):
   VOLC_SPEECH_API_KEY     豆包语音 new console API key   (or the old pair below)
   VOLC_SPEECH_APP_ID / VOLC_SPEECH_ACCESS_KEY
 
-ASR : 录音文件识别极速版 (flash) — one POST per utterance, same shape as the other stacks
+ASR : 流式语音识别 2.0 (WebSocket). 录音文件识别极速版 still works via VOLC_ASR_RESOURCE=volc.bigasr.auc_turbo
+      on accounts that have it
 LLM : doubao-seed-2-1-lite (chat) / doubao-seed-2-1-pro (diary, meditation), thinking disabled
 TTS : seed-tts-2.0 HTTP unidirectional streaming; style via `context_texts`, pace via speech_rate.
       No SSML for 2.0 voices — pauses come from our own silence scheduler."""
 from __future__ import annotations
 
 import base64
+import gzip
 import json
+import struct
 import time
 import uuid
 from typing import Iterator
 
 import numpy as np
 
-from ..audio import wav_bytes
+from ..audio import to_pcm16, wav_bytes
 from ..config import SETTINGS
 from .base import ASRResult
 
 SPEECH = "https://openspeech.bytedance.com/api/v3"
+ASR_WS = "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_nostream"  # one final result per utterance
 V = SETTINGS.volc
 
 # Doubao's context_texts instruction works best in Chinese.
@@ -45,6 +49,24 @@ def _speech_headers(resource: str) -> dict:
     return h
 
 
+def _frame(kind: int, flags: int, payload: bytes, serialization: int) -> bytes:
+    """4-byte header (version/size, type/flags, serialization/gzip, reserved) + size + gzip body."""
+    body = gzip.compress(payload)
+    return bytes([0x11, kind << 4 | flags, serialization << 4 | 1, 0]) + struct.pack(">I", len(body)) + body
+
+
+def _parse_frame(b: bytes) -> tuple[dict, bool]:
+    kind, flags, gz, p = b[1] >> 4, b[1] & 0xF, b[2] & 0xF, (b[0] & 0xF) * 4
+    unzip = lambda x: gzip.decompress(x) if gz and x else x  # noqa: E731
+    if kind == 15:
+        code, n = struct.unpack(">II", b[p : p + 8])
+        raise RuntimeError(f"Volc ASR error {code}: {unzip(b[p + 8 : p + 8 + n]).decode(errors='replace')[:300]}")
+    if flags & 1:  # sequence number present
+        p += 4
+    n = struct.unpack(">I", b[p : p + 4])[0]
+    return json.loads(unzip(b[p + 4 : p + 4 + n]) or b"{}"), bool(flags & 2)
+
+
 class VolcASR:
     def __init__(self, resource: str | None = None):
         self.resource = resource or V.asr_resource
@@ -54,6 +76,34 @@ class VolcASR:
         self._s = requests.Session()
 
     def transcribe(self, audio16k: np.ndarray) -> ASRResult:
+        return self._stream(audio16k) if ".sauc." in self.resource else self._flash(audio16k)
+
+    def _stream(self, audio16k: np.ndarray) -> ASRResult:
+        from websockets.exceptions import InvalidStatus
+        from websockets.sync.client import connect
+
+        pcm = to_pcm16(audio16k)
+        step = 6400  # 200 ms of 16 kHz int16
+        h = _speech_headers(self.resource) | {"X-Api-Connect-Id": str(uuid.uuid4()), "X-Api-Sequence": "-1"}
+        start = {"user": {"uid": "amo-demo"},
+                 "audio": {"format": "pcm", "codec": "raw", "rate": 16000, "bits": 16, "channel": 1},
+                 "request": {"model_name": "bigmodel", "enable_itn": True, "enable_punc": True}}
+        t, text = time.perf_counter(), ""
+        try:
+            with connect(ASR_WS, additional_headers=h, open_timeout=15, max_size=None) as ws:
+                ws.send(_frame(1, 0, json.dumps(start).encode(), 1))
+                for i in range(0, max(len(pcm), 1), step):
+                    ws.send(_frame(2, 2 if i + step >= len(pcm) else 0, pcm[i : i + step], 0))
+                last = False
+                while not last:
+                    msg, last = _parse_frame(ws.recv(timeout=30))
+                    text = (msg.get("result") or {}).get("text") or text
+        except InvalidStatus as e:
+            detail = (e.response.body or b"").decode(errors="replace")[:300]
+            raise RuntimeError(f"Volc ASR HTTP {e.response.status_code}: {detail}") from None
+        return ASRResult(text.strip(), time.perf_counter() - t)
+
+    def _flash(self, audio16k: np.ndarray) -> ASRResult:
         body = {"user": {"uid": "amo-demo"},
                 "audio": {"data": base64.b64encode(wav_bytes(audio16k, 16000)).decode()},
                 "request": {"model_name": "bigmodel", "enable_itn": True, "enable_punc": True}}

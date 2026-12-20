@@ -18,13 +18,10 @@ def _env(name: str, default: str) -> str:
 @dataclass
 class LocalModels:
     llm: str = _env("LOCAL_LLM", "mlx-community/Qwen3.5-4B-MLX-4bit")
-    # Already on this Mac (8-bit Qwen3-ASR-1.7B); falls back to HF repo id if missing.
-    asr: str = _env(
-        "LOCAL_ASR",
-        str(Path.home() / ".OminiX/models/qwen3-asr-1.7b")
-        if (Path.home() / ".OminiX/models/qwen3-asr-1.7b").exists()
-        else "mlx-community/Qwen3-ASR-0.6B-8bit",
-    )
+    # 0.6B matched the 1.7B on our test set, is 2x faster and 1.3 GB lighter.
+    asr: str = _env("LOCAL_ASR", "mlx-community/Qwen3-ASR-0.6B-8bit")
+    # Memory (GB) macOS must not page out; without it the first turn after idle stutters.
+    wired_gb: float = float(_env("LOCAL_WIRED_GB", "12"))
     tts: str = _env("LOCAL_TTS", "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit")  # chat: fastest
     tts_med: str = _env("LOCAL_TTS_MED", "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit")  # meditation: steadier pace
     tts_voice: str = _env("LOCAL_TTS_VOICE", "Vivian")
@@ -75,9 +72,15 @@ class VolcModels:
     speech_api_key: str = _env("VOLC_SPEECH_API_KEY", "")
     speech_app_id: str = _env("VOLC_SPEECH_APP_ID", "")
     speech_access_key: str = _env("VOLC_SPEECH_ACCESS_KEY", "")
-    asr_resource: str = _env("VOLC_ASR_RESOURCE", "volc.bigasr.auc_turbo")
+    asr_resource: str = _env("VOLC_ASR_RESOURCE", "volc.seedasr.sauc.duration")
     tts_resource: str = _env("VOLC_TTS_RESOURCE", "seed-tts-2.0")
     tts_voice: str = _env("VOLC_TTS_VOICE", "zh_female_vv_uranus_bigtts")
+    # Live talk (豆包端到端实时语音 3.0 / Seeduplex, full duplex); uses speech_api_key
+    live_url: str = _env("VOLC_LIVE_URL", "wss://openspeech.bytedance.com/api/v3/duplex/realtime/dialogue")
+    live_model: str = _env("VOLC_LIVE_MODEL", "1.2.6.1")
+    live_voice: str = _env("VOLC_LIVE_VOICE", _env("VOLC_TTS_VOICE", "zh_female_vv_uranus_bigtts"))
+    live_speed: int = int(_env("VOLC_LIVE_SPEED", "-10"))  # -50 (half speed) .. 100
+    live_idle_s: float = float(_env("VOLC_LIVE_IDLE_S", "180"))  # hang up after this much silence
 
 
 @dataclass
@@ -85,11 +88,11 @@ class Settings:
     local: LocalModels = field(default_factory=LocalModels)
     online: OnlineModels = field(default_factory=OnlineModels)
     volc: VolcModels = field(default_factory=VolcModels)
-    db_path: Path = ROOT / "data" / "amo.db"
+    db_path: Path = Path(_env("AMO_DB", str(ROOT / "data" / "amo.db")))
     # Voice styles (natural-language instructions for instruct-capable TTS)
     chat_style: str = _env(
         "CHAT_STYLE",
-        "Speak warmly and gently, like a caring friend at bedtime, at a relaxed pace.",
+        "Speak warmly and gently, like a caring friend.",
     )
     meditation_style: str = _env(
         "MEDITATION_STYLE",

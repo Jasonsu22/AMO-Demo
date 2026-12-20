@@ -11,9 +11,9 @@ from typing import Iterator
 import numpy as np
 
 from . import store
-from .audio import SentenceSplitter, clean_for_tts, detect_lang
+from .audio import SentenceSplitter, clean_for_tts, detect_lang, trim_stream
 from .config import SETTINGS
-from .prompts import CHAT_SYSTEM
+from .prompts import CHAT_SYSTEM, REPLY_HINT
 from .providers.local import threaded
 from .registry import Stack
 
@@ -39,7 +39,7 @@ class Conversation:
 
 
 def chat_turn(stack: Stack, conv: Conversation | None, *, audio16k: np.ndarray | None = None,
-              text: str | None = None, log: bool = True, max_tokens: int = 160) -> Iterator[Event]:
+              text: str | None = None, log: bool = True, max_tokens: int = 100) -> Iterator[Event]:
     t0 = time.perf_counter()
     tm: dict = {"stack": stack.label}
     el = lambda: round(time.perf_counter() - t0, 3)  # noqa: E731
@@ -58,8 +58,9 @@ def chat_turn(stack: Stack, conv: Conversation | None, *, audio16k: np.ndarray |
     lang = detect_lang(text)
 
     # 2) LLM (on a helper thread so it keeps generating while TTS runs)
-    messages = conv.messages(text) if conv else [{"role": "system", "content": CHAT_SYSTEM},
-                                                 {"role": "user", "content": text}]
+    prompt = f"{text}\n{REPLY_HINT[lang]}"
+    messages = conv.messages(prompt) if conv else [{"role": "system", "content": CHAT_SYSTEM},
+                                                   {"role": "user", "content": prompt}]
     splitter = SentenceSplitter()
     reply = ""
     tts_rate = stack.tts.sample_rate
@@ -72,7 +73,7 @@ def chat_turn(stack: Stack, conv: Conversation | None, *, audio16k: np.ndarray |
             return
         yield Event("sentence", text=sentence, timings={"t": el()})
         tm.setdefault("first_sentence_s", el())
-        for chunk in stack.tts.stream(clean, style=SETTINGS.chat_style, lang=detect_lang(clean)):
+        for chunk in trim_stream(stack.tts.stream(clean, style=SETTINGS.chat_style, lang=detect_lang(clean)), tts_rate):
             if not len(chunk):
                 continue
             tm.setdefault("first_audio_s", el())

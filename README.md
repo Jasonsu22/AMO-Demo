@@ -9,9 +9,9 @@ There are three swappable engine stacks, and an A/B(/C) benchmark compares them:
 
 | Stack | ASR | LLM | TTS |
 |---|---|---|---|
-| `local` (this Mac, MLX) | Qwen3-ASR 1.7B 8-bit | Qwen3.5-4B 4-bit | Qwen3-TTS 1.7B CustomVoice 4-bit, voice Vivian |
+| `local` (this Mac, MLX) | Qwen3-ASR 0.6B 8-bit | Qwen3.5-4B 4-bit | Qwen3-TTS 1.7B CustomVoice 4-bit, voice Vivian |
 | `aliyun` (Bailian / DashScope) | qwen3-asr-flash | qwen3.8-flash / qwen3.7-plus | qwen3-tts-flash, voice Serena |
-| `volc` (Volcengine) | 录音文件识别极速版 (bigasr flash) | doubao-seed-2.1-lite / pro | seed-tts-2.0, voice vv |
+| `volc` (Volcengine) | 流式语音识别 2.0 (seedasr) | doubao-seed-2.1-lite / pro | seed-tts-2.0, voice vv |
 
 You can also mix vendors per stage, e.g. `asr=volc,llm=aliyun,tts=local`.
 
@@ -40,7 +40,9 @@ Open http://localhost:8765:
 - **Meditation:** pick a length and press Start. The circle shows what the airbag would do.
 - **Diary:** writes the diary for tonight's conversation.
 
-Under each reply you'll see:
+- **实时通话 Live:** hands-free, full-duplex talk with Doubao realtime voice 3.0 (Seeduplex). Tap the orb to start, just talk, and interrupt any time. Needs `VOLC_SPEECH_API_KEY` and the 端到端实时语音 service activated. It hangs up after 3 minutes of silence. Both sides are saved for the meditation and the diary. Use it on `localhost` (browsers block the mic on plain http elsewhere).
+
+Under each push-to-talk reply you'll see:
 - **server 1st audio**: from end of speech to the first audio sample on the server.
 - **felt**: what the browser actually experienced.
 
@@ -87,10 +89,12 @@ amo/
   pipeline.py     ASR → streaming LLM → sentence split → streaming TTS, timed
   meditation.py   phased script generation, breath template, renderer, mixdown, fallback
   diary.py        night's turns → diary JSON
+  live.py         live talk session (Doubao realtime voice, 20 ms pacing, interruption)
   store.py        SQLite: sessions, turns, diaries
   prompts.py      all prompts
 server/           FastAPI + WebSocket demo (the web page acts as the pillow)
 bench/            test set, A/B runner, blind listening template
+tests/            live-talk test against a stand-in Doubao server (no key or cost)
 assets/           fallback meditation scripts (zh/en), generated ambient music
 PLAN.md           research + plan
 ```

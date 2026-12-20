@@ -29,6 +29,7 @@ from fastapi.staticfiles import StaticFiles
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from amo import live  # noqa: E402
 from amo import meditation as med  # noqa: E402
 from amo import store  # noqa: E402
 from amo.audio import to_pcm16  # noqa: E402
@@ -36,6 +37,7 @@ from amo.pipeline import Conversation, chat_turn  # noqa: E402
 from amo.registry import available, build, parse  # noqa: E402
 
 app = FastAPI(title="AMO pillow voice demo")
+ACTIVE_MED: set = set()  # running meditations; the last one out frees the meditation voice
 app.mount("/static", StaticFiles(directory=ROOT / "server" / "static"), name="static")
 app.mount("/assets", StaticFiles(directory=ROOT / "assets"), name="assets")
 (ROOT / "bench" / "results").mkdir(parents=True, exist_ok=True)
@@ -53,7 +55,7 @@ async def warm_local():
     def load():
         try:
             s = build("local")
-            s.asr.load(); s.llm.load(); s.tts.load(); s.med_tts.load()
+            s.asr.load(); s.llm.load(); s.tts.load()  # meditation voice loads on demand
             # one full practice turn (long system prompt + TTS) so turn 1 isn't cold
             silence = np.zeros(16000, dtype=np.float32)
             s.asr.transcribe(silence)
@@ -67,7 +69,7 @@ async def warm_local():
 
 @app.get("/")
 async def index():
-    return FileResponse(ROOT / "server" / "static" / "index.html")
+    return FileResponse(ROOT / "server" / "static" / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/status")
@@ -122,13 +124,66 @@ def run_in_thread(gen_factory, loop: asyncio.AbstractEventLoop, q: asyncio.Queue
     threading.Thread(target=worker, daemon=True).start()
 
 
+def same_origin(sock: WebSocket) -> bool:
+    """Browsers let any site open a socket to localhost; only accept our own page."""
+    origin = sock.headers.get("origin")
+    return not origin or origin.split("://", 1)[-1] == sock.headers.get("host")
+
+
+@app.websocket("/ws/live")
+async def ws_live(sock: WebSocket, session: str = ""):
+    """Live talk. client -> binary int16 16 kHz mic audio, {"type":"stop"};
+    server -> JSON events (see amo/live.py) and the same binary audio frames as /ws."""
+    if not same_origin(sock):
+        await sock.close(code=1008)
+        return
+    await sock.accept()
+    sid = session if session and store.session_exists(session) else store.new_session(device="web-live", stack=live.LABEL)
+    gone = False
+
+    async def send(fn, data):
+        nonlocal gone
+        if not gone:
+            try:
+                await fn(data)
+            except (WebSocketDisconnect, RuntimeError):
+                gone = True
+                call.hang_up("disconnected")
+
+    call = live.LiveSession(
+        sid, lambda ev: send(sock.send_text, json.dumps(ev, ensure_ascii=False)),
+        lambda pcm: send(sock.send_bytes, struct.pack("<I", live.OUT_RATE) + pcm))
+
+    async def read_browser():
+        while True:
+            msg = await sock.receive()
+            if msg["type"] == "websocket.disconnect":
+                return call.hang_up("disconnected")
+            if msg.get("bytes"):
+                call.feed(msg["bytes"])
+            elif json.loads(msg.get("text") or "{}").get("type") == "stop":
+                call.hang_up()
+
+    reader = asyncio.create_task(read_browser())
+    try:
+        await call.run()
+    finally:
+        reader.cancel()
+    if not gone and call.reason != "disconnected":
+        await sock.close()
+
+
 @app.websocket("/ws")
 async def ws(sock: WebSocket):
+    if not same_origin(sock):
+        await sock.close(code=1008)
+        return
     await sock.accept()
     loop = asyncio.get_running_loop()
     state = {"stack": "local"}
     conv = Conversation(store.new_session(device="web-sim", stack=state["stack"]))
     med_cancel = threading.Event()
+    chat = {"cancel": threading.Event()}
     send_lock = asyncio.Lock()
 
     async def send_json(obj):
@@ -140,13 +195,17 @@ async def ws(sock: WebSocket):
             await sock.send_bytes(audio_frame(chunk, sr))
 
     async def do_chat(audio16k=None, text=None):
+        chat["cancel"].set()  # talking again interrupts the previous reply
+        cancel = chat["cancel"] = threading.Event()
         try:
             stack = build(state["stack"])
         except Exception as e:
             await send_json({"type": "error", "text": str(e)}); return
         q: asyncio.Queue = asyncio.Queue()
-        run_in_thread(lambda: chat_turn(stack, conv, audio16k=audio16k, text=text), loop, q, threading.Event())
+        run_in_thread(lambda: chat_turn(stack, conv, audio16k=audio16k, text=text), loop, q, cancel)
         while (ev := await q.get()) is not None:
+            if cancel.is_set():
+                continue
             if isinstance(ev, tuple):
                 await send_json({"type": "error", "text": ev[1]}); continue
             if ev.type == "audio":
@@ -156,6 +215,7 @@ async def ws(sock: WebSocket):
 
     async def do_meditate(minutes: float, lang: str):
         med_cancel.clear()
+        token = object()
         try:
             stack = build(state["stack"])
         except Exception as e:
@@ -164,19 +224,25 @@ async def ws(sock: WebSocket):
         plan = med.MeditationPlan(lang=med.choose_lang(turns) if lang == "auto" else lang,
                                   minutes=minutes, recap=med.recap_from_turns(turns))
         await send_json({"type": "med_start", "lang": plan.lang, "minutes": minutes, "stack": stack.label})
+        ACTIVE_MED.add(token)
         q: asyncio.Queue = asyncio.Queue()
         run_in_thread(lambda: med.render(stack.med_tts, med.plan_segments(stack.llm, plan), plan.lang),
                       loop, q, med_cancel)
         i = 0
-        while (r := await q.get()) is not None:
-            if isinstance(r, tuple):
-                await send_json({"type": "error", "text": r[1]}); continue
-            s = r.seg
-            await send_json({"type": "med_seg", "i": i, "phase": s.phase, "text": s.text, "breath": s.breath,
-                             "duration": s.duration, "gap_after": round(r.gap_after, 2),
-                             "speech_s": round(len(r.audio) / r.sample_rate, 2), "tts_s": round(r.tts_s, 2)})
-            await send_audio(r.audio, r.sample_rate)
-            i += 1
+        try:
+            while (r := await q.get()) is not None:
+                if isinstance(r, tuple):
+                    await send_json({"type": "error", "text": r[1]}); continue
+                s = r.seg
+                await send_json({"type": "med_seg", "i": i, "phase": s.phase, "text": s.text, "breath": s.breath,
+                                 "duration": s.duration, "gap_after": round(r.gap_after, 2),
+                                 "speech_s": round(len(r.audio) / r.sample_rate, 2), "tts_s": round(r.tts_s, 2)})
+                await send_audio(r.audio, r.sample_rate)
+                i += 1
+        finally:
+            ACTIVE_MED.discard(token)
+            if not ACTIVE_MED and stack.med_tts is not stack.tts and hasattr(stack.med_tts, "unload"):
+                await asyncio.to_thread(stack.med_tts.unload)
         await send_json({"type": "med_done", "log": [{k: v for k, v in p.items() if k != "raw"} for p in plan.log],
                          "cancelled": med_cancel.is_set()})
 
@@ -186,7 +252,8 @@ async def ws(sock: WebSocket):
         t = asyncio.create_task(coro); tasks.add(t); t.add_done_callback(tasks.discard)
 
     try:
-        await send_json({"type": "hello", "session": conv.session_id, "available": available()})
+        await send_json({"type": "hello", "session": conv.session_id, "available": available(),
+                         "live_problem": live.ready()})
         while True:
             msg = await sock.receive()
             if msg.get("type") == "websocket.disconnect":
@@ -211,3 +278,4 @@ async def ws(sock: WebSocket):
         pass
     finally:
         med_cancel.set()
+        chat["cancel"].set()

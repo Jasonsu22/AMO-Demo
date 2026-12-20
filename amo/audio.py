@@ -66,6 +66,31 @@ def wav_bytes(x: np.ndarray, sr: int) -> bytes:
     return buf.getvalue()
 
 
+def trim_stream(chunks, sr: int, max_gap: float = 0.35, tail: float = 0.15,
+                thresh_db: float = -40.0, frame: float = 0.02):
+    """Streaming silence cap: drop leading silence, shorten long pauses, end with `tail` s.
+    Keeps speech flowing when a sentence arrives as several separately synthesised pieces."""
+    n, thr = int(frame * sr), 10 ** (thresh_db / 20)
+    cap = int(max_gap / frame)
+    buf, started, quiet = np.zeros(0, np.float32), False, []
+    for c in chunks:
+        buf = np.concatenate([buf, c])
+        out = []
+        while len(buf) >= n:
+            f, buf = buf[:n], buf[n:]
+            if np.sqrt(np.mean(f * f)) > thr:
+                out += quiet + [f]
+                quiet, started = [], True
+            else:
+                quiet.append(f)
+                if len(quiet) > (cap if started else 3):  # drop the middle of the pause: keep the
+                    del quiet[-4 if started else 0]       # word's decay and the next soft onset
+        if out:
+            yield np.concatenate(out)
+    if started:
+        yield np.concatenate([*quiet, buf, np.zeros(int(tail * sr), np.float32)])[: int(tail * sr)]
+
+
 def compress_silence(x: np.ndarray, sr: int, max_gap: float = 0.8, keep: float = 0.6,
                      thresh_db: float = -40.0, frame: float = 0.02) -> np.ndarray:
     """Shorten silences longer than max_gap to `keep` seconds and trim both ends.
