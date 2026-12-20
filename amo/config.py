@@ -37,6 +37,12 @@ class OnlineModels:
     tts: str = _env("ONLINE_TTS", "qwen3-tts-flash")
     tts_voice: str = _env("ONLINE_TTS_VOICE", "Serena")
 
+    # Live talk (Qwen-Audio-Live). Aliyun recommends the workspace address
+    # wss://<WorkspaceId>.cn-beijing.maas.aliyuncs.com/api-ws/v1/live; this older one needs no id.
+    live_url: str = _env("ONLINE_LIVE_URL", "wss://dashscope.aliyuncs.com/api-ws/v1/realtime")
+    live_model: str = _env("ONLINE_LIVE_MODEL", "qwen-audio-4.0-realtime-preview")
+    live_voice: str = _env("ONLINE_LIVE_VOICE", "zhixia")
+
     @property
     def base_url(self) -> str:
         return (

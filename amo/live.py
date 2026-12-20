@@ -34,8 +34,8 @@ OUT_RATE = 24000
 LABEL = "live:doubao"
 
 
-def ready() -> str:
-    """'' when live talk can start, otherwise what is missing (shown to the user)."""
+def problem() -> str:
+    """'' when live talk with Doubao can start, otherwise what is missing (shown to the user)."""
     v = SETTINGS.volc
     if not v.speech_api_key:
         return "还没有配置豆包语音 API Key（.env 里的 VOLC_SPEECH_API_KEY）· speech API key missing"
@@ -45,7 +45,12 @@ def ready() -> str:
 
 
 class LiveSession:
-    """One call. `send_event(dict)` and `send_audio(bytes)` deliver to the browser."""
+    """One call. `send_event(dict)` and `send_audio(bytes)` deliver to the browser.
+    Subclasses change the service by overriding _endpoint, _open, _receive and MIC_EVENT."""
+
+    LABEL = LABEL
+    MIC_EVENT = "input_audio_buffer.append"
+    problem = staticmethod(problem)
 
     def __init__(self, session_id: str, send_event: Callable[[dict], Awaitable], send_audio: Callable[[bytes], Awaitable]):
         self.session_id, self.send_event, self.send_audio = session_id, send_event, send_audio
@@ -71,7 +76,10 @@ class LiveSession:
             block = np.frombuffer(bytes(self._unheard[: BLOCK * 2]), "<i2").astype(np.float32) / 32768
             del self._unheard[: BLOCK * 2]
             if self._voice(block) > 0.4:
-                self.voice_end = time.monotonic()
+                self._on_voice(time.monotonic())
+
+    def _on_voice(self, now: float) -> None:
+        self.voice_end = now
 
     def hang_up(self, reason: str = "hangup") -> None:
         if not self.stop.is_set():
@@ -83,32 +91,16 @@ class LiveSession:
         from websockets.asyncio.client import connect
         from websockets.exceptions import ConnectionClosed, InvalidStatus
 
-        if problem := ready():
-            await self.send_event({"type": "error", "text": problem})
+        if missing := self.problem():
+            await self.send_event({"type": "error", "text": missing})
             return
-        v = SETTINGS.volc
+        url, headers = self._endpoint()
         self._voice = await asyncio.to_thread(VoiceDetector)
         try:
-            async with connect(v.live_url, additional_headers={"X-Api-Key": v.speech_api_key},
-                               sock=await asyncio.to_thread(open_socket, v.live_url),
+            async with connect(url, additional_headers=headers, sock=await asyncio.to_thread(self._socket, url),
                                open_timeout=15, close_timeout=3, max_size=None) as ws:
-                await self._send(ws, "session.create", session={
-                    "model": v.live_model, "instructions": LIVE_SYSTEM,
-                    "audio": {"input": {"format": {"type": "pcm", "rate": 16000}},
-                              "output": {"format": {"type": "pcm_s16le", "rate": OUT_RATE},
-                                         "voice": v.live_voice, "speed": v.live_speed}}},
-                    extension={"asr": {}, "tts": {}, "dialog": {}})
-                while True:
-                    ev = json.loads(await asyncio.wait_for(ws.recv(), 15))
-                    if ev.get("type") == "error":
-                        raise RuntimeError(self._error_text(ev))
-                    if ev.get("type") == "session.created":
-                        break
-                await self.send_event({"type": "ready", "greeting": LIVE_GREETING, "voice": v.live_voice})
-                store.add_turn(self.session_id, "assistant", LIVE_GREETING, detect_lang(LIVE_GREETING), LABEL)
+                await self._open(ws)
                 self.mic.clear()  # whatever was said before the call connected is too old to pace
-                await self._send(ws, "speech_text_buffer.commit", text=LIVE_GREETING)
-
                 receiver = asyncio.create_task(self._receive(ws))
                 jobs = [receiver, asyncio.create_task(self._pace_mic(ws)), asyncio.create_task(self._watch_idle()),
                         asyncio.create_task(self.stop.wait())]
@@ -128,7 +120,7 @@ class LiveSession:
                         j.cancel()
         except InvalidStatus as e:
             body = (e.response.body or b"").decode(errors="replace")[:200]
-            await self.send_event({"type": "error", "text": f"Doubao HTTP {e.response.status_code}: {body}"})
+            await self.send_event({"type": "error", "text": f"HTTP {e.response.status_code}: {body}"})
         except ConnectionClosed as e:
             await self.send_event({"type": "error", "text": f"连接已断开 · connection closed ({e.code if hasattr(e, 'code') else e})"})
         except (OSError, TimeoutError, RuntimeError) as e:
@@ -136,6 +128,33 @@ class LiveSession:
         finally:
             self._log_reply()
             await self.send_event({"type": "ended", "reason": self.reason})
+
+    # ---- what is specific to Doubao
+    _socket = staticmethod(open_socket)
+
+    def _endpoint(self) -> tuple[str, dict]:
+        return SETTINGS.volc.live_url, {"X-Api-Key": SETTINGS.volc.speech_api_key}
+
+    async def _open(self, ws) -> None:
+        v = SETTINGS.volc
+        await self._send(ws, "session.create", session={
+            "model": v.live_model, "instructions": LIVE_SYSTEM,
+            "audio": {"input": {"format": {"type": "pcm", "rate": 16000}},
+                      "output": {"format": {"type": "pcm_s16le", "rate": OUT_RATE},
+                                 "voice": v.live_voice, "speed": v.live_speed}}},
+            extension={"asr": {}, "tts": {}, "dialog": {}})
+        await self._expect(ws, "session.created")
+        await self.send_event({"type": "ready", "greeting": LIVE_GREETING, "voice": v.live_voice})
+        store.add_turn(self.session_id, "assistant", LIVE_GREETING, detect_lang(LIVE_GREETING), self.LABEL)
+        await self._send(ws, "speech_text_buffer.commit", text=LIVE_GREETING)
+
+    async def _expect(self, ws, kind: str) -> None:
+        while True:
+            ev = json.loads(await asyncio.wait_for(ws.recv(), 15))
+            if ev.get("type") == "error":
+                raise RuntimeError(self._error_text(ev))
+            if ev.get("type") == kind:
+                return
 
     @staticmethod
     async def _send(ws, kind: str, **fields) -> None:
@@ -152,7 +171,7 @@ class LiveSession:
                 del self.mic[:FRAME]
             else:
                 frame = bytes(FRAME)
-            await self._send(ws, "input_audio_buffer.append", audio=base64.b64encode(frame).decode())
+            await self._send(ws, self.MIC_EVENT, audio=base64.b64encode(frame).decode())
             due += FRAME_S
             now = loop.time()
             if now - due > 0.2:  # long stall: do not burst to catch up
@@ -197,7 +216,7 @@ class LiveSession:
                 self.user_text, self.first_audio_s = "", None
                 self.turn_end = self.voice_end if now - self.voice_end < 5 else now
                 if text:
-                    store.add_turn(self.session_id, "user", text, detect_lang(text), LABEL)
+                    store.add_turn(self.session_id, "user", text, detect_lang(text), self.LABEL)
                 await self.send_event({"type": "user_final", "text": text})
             elif kind == "response.output_text.delta":
                 if qid and qid in self.stale:
@@ -219,10 +238,10 @@ class LiveSession:
     def _log_reply(self) -> None:
         text, self.bot_text = self.bot_text.strip(), ""
         if text and text != LIVE_GREETING:
-            store.add_turn(self.session_id, "assistant", text, detect_lang(text), LABEL,
+            store.add_turn(self.session_id, "assistant", text, detect_lang(text), self.LABEL,
                            {"first_audio_s": self.first_audio_s})
 
     @staticmethod
     def _error_text(ev: dict) -> str:
         err = ev.get("error") if isinstance(ev.get("error"), dict) else ev
-        return f"Doubao: {err.get('message') or json.dumps(ev, ensure_ascii=False)[:200]} ({err.get('code') or err.get('status_code') or '?'})"
+        return f"{err.get('message') or json.dumps(ev, ensure_ascii=False)[:200]} ({err.get('code') or err.get('status_code') or '?'})"

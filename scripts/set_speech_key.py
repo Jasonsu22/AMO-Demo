@@ -43,7 +43,7 @@ def main() -> int:
     from amo.audio import read_wav
     from amo.providers.volc import VolcASR
 
-    if problem := live.ready():
+    if problem := live.problem():
         print("✗", problem, "\n  .env is unchanged.")
         return 1
     print("Checking it with Doubao…")

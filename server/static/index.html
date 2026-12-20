@@ -218,7 +218,7 @@ footer a{color:var(--mute)}
       <div class="eyebrow">Tonight · 今晚</div>
       <h2>今天过得怎么样？<br><span style="font-size:18px;color:var(--mute)">How was your day?</span></h2>
       <div class="modes" id="modes"><button data-m="ptt" class="on">按住说话 Hold to talk</button><button data-m="live"><span class="livedot"></span>实时通话 Live</button></div>
-      <div class="engines" id="engines"><button data-e="doubao">豆包 Doubao</button><button data-e="local">本地 Local</button></div>
+      <div class="engines" id="engines"><button data-e="doubao">豆包 Doubao</button><button data-e="aliyun">阿里云 Aliyun</button><button data-e="local">本地 Local</button></div>
       <div class="orbwrap">
         <div class="orb idle" id="orb" title="按住说话 · Hold to talk">
           <svg class="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
@@ -470,7 +470,7 @@ $("suggest").querySelectorAll("button").forEach(b=>b.onclick=()=>{ if(b.textCont
 
 /* ---------- live talk: one open call, the model decides when to answer; talk over it any time */
 const HOLD="按住抱枕说话 · Hold the pillow to talk", TAP="轻点抱枕开始通话 · Tap the pillow to start", LISTEN="<b>正在听</b> · listening, just talk";
-let liveEngine=localStorage.getItem("amo-live")==="local"?"local":"doubao", mode="ptt", live=null, sessionId="", liveProblem="";
+let liveEngine=["aliyun","local"].includes(localStorage.getItem("amo-live"))?localStorage.getItem("amo-live"):"doubao", mode="ptt", live=null, sessionId="", liveProblem={};
 function setMode(m){
   if (m===mode) return; endLive(); stopRec(); stopReply(); mode=m; turnEl=null;
   document.body.classList.toggle("live",m==="live");
@@ -494,9 +494,9 @@ const WORKLET=`registerProcessor("mic16k",class extends AudioWorkletProcessor{
 
 async function startLive(){
   if (live) return;
-  if (liveProblem && liveEngine==="doubao") return toast(liveProblem);
+  if (liveProblem[liveEngine]) return toast(liveProblem[liveEngine]);
   ensureCtx(); stopReply();
-  const call = live = {turn:null, off:[], engine:liveEngine};
+  const call = live = {user:null, bots:{}, off:[], engine:liveEngine};
   document.body.classList.add("incall"); setOrb("thinking","<b>接通中</b> · connecting…");
   $("capUser").textContent=""; $("capChips").innerHTML=""; $("capBot").className="cap-bot empty"; $("capBot").textContent="";
   try {
@@ -520,26 +520,33 @@ async function startLive(){
 }
 function closeCall(call){ call.off.forEach(f=>f()); call.off=[]; }
 function endLive(note){
-  const call=live; if (!call) return; live=null; closeCall(call); stopReply();
+  const call=live; if (!call) return; live=null; closeCall(call); stopReply(); duck(call,false);
   if (call.ws && call.ws.readyState<2) call.ws.readyState===1 ? call.ws.send(JSON.stringify({type:"stop"})) : call.ws.close();
   document.body.classList.remove("incall"); setOrb("idle", note || (mode==="live"?TAP:HOLD));
 }
+function duck(call, on){
+  clearTimeout(call.duck); if (!outGain) return;
+  outGain.gain.cancelScheduledValues(actx.currentTime); outGain.gain.setTargetAtTime(on?.15:1, actx.currentTime, on?.04:.02);
+  if (on) call.duck=setTimeout(()=>duck(call,false),2500);
+}
 function onLive(call, ev){
-  const put=(text)=>{ if (call.turn) call.turn.querySelector(".txt").textContent=text; $("log").scrollTop=1e9; };
+  const bots=call.bots, id=ev.id??"reply";
+  const fill=(el,text)=>{ el.querySelector(".txt").textContent=text; $("log").scrollTop=1e9; };
+  const userStarts=()=>{ if (!call.user) call.user=addTurn("user","…"); delete bots.reply; };
   switch(ev.type){
-    case "ready": addTurn("bot",ev.greeting); $("capBot").className="cap-bot"; $("capBot").textContent=ev.greeting; setOrb("listening",LISTEN); break;
-    case "interrupt": stopReply(); setOrb("listening",LISTEN); call.turn=addTurn("user","…"); call.who="user"; break;
-    case "user_partial": $("capUser").textContent="“"+ev.text+"”"; put(ev.text); break;
+    case "ready": if (ev.greeting){ addTurn("bot",ev.greeting); $("capBot").className="cap-bot"; $("capBot").textContent=ev.greeting; } setOrb("listening",LISTEN); break;
+    case "interrupt": stopReply(); setOrb("listening",LISTEN); userStarts(); break;
+    case "user_start": userStarts(); duck(call,true); break;   // this engine goes quiet by itself, but late: turn it down meanwhile
+    case "user_partial": $("capUser").textContent="“"+ev.text+"”"; if (call.user) fill(call.user,ev.text); break;
     case "user_final":
-      if (ev.text){ $("capUser").textContent="“"+ev.text+"”"; put(ev.text); } else if (call.turn && call.who==="user") call.turn.remove();
-      call.turn=null; call.who=""; break;
-    case "bot_partial":
-      if (call.who!=="bot"){ call.turn=addTurn("bot",""); call.who="bot"; $("capBot").className="cap-bot"; }
-      $("capBot").textContent=ev.text; put(ev.text); break;
+      if (ev.text){ $("capUser").textContent="“"+ev.text+"”"; fill(call.user||addTurn("user",""),ev.text); } else if (call.user) call.user.remove();
+      call.user=null; break;
+    case "bot_partial": if (!bots[id]){ bots[id]=addTurn("bot",""); duck(call,false); } $("capBot").className="cap-bot"; $("capBot").textContent=ev.text; fill(bots[id],ev.text); break;
+    case "bot_aside": if (bots[id]) bots[id].remove(); delete bots[id]; break;   // only murmured along
     case "bot_final": {
       const h='<span class="chip">live · '+call.engine+'</span>'+(ev.first_audio_s==null?"":chip("reply",ev.first_audio_s,ev.first_audio_s<1.5));
-      $("capChips").innerHTML=h; if (call.turn && call.who==="bot"){ put(ev.text); const c=document.createElement("div"); c.className="chips"; c.innerHTML=h; call.turn.appendChild(c); }
-      call.turn=null; call.who=""; break; }
+      $("capChips").innerHTML=h; if (bots[id]){ fill(bots[id],ev.text); const c=document.createElement("div"); c.className="chips"; c.innerHTML=h; bots[id].appendChild(c); }
+      delete bots[id]; break; }
     case "error": toast("⚠ "+ev.text.slice(0,140)); break;
     case "ended": endLive(ev.reason==="idle" ? "很安静，已自动挂断，晚安 · quiet for a while, hung up. Good night" : undefined); break;
   }
