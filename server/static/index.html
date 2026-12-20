@@ -42,19 +42,8 @@ nav.flow button.on i{background:var(--moon);color:var(--ink);border-color:transp
 nav.flow .sep{align-self:center;width:22px;height:1px;background:var(--hair)}
 .tools{display:flex;align-items:center;gap:10px;min-width:210px;justify-content:flex-end}
 
-.pick{position:relative}
-.pick>button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 10px;border-radius:12px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--hair);font-size:13px}
-.pick>button:hover{background:var(--glass-2)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint)}
 .dot.off{background:#555a80;box-shadow:none}
-.menu{position:absolute;right:0;top:calc(100% + 8px);width:300px;padding:8px;border-radius:16px;background:#1b1e45f2;backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 0 0 1px var(--hair);display:none}
-.menu.open{display:block}
-.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;cursor:pointer}
-.opt:hover{background:var(--glass-2)} .opt.sel{background:rgba(184,166,255,.14)}
-.opt .dot{margin-top:7px} .opt b{display:block;font-weight:600;font-size:14px} .opt small{color:var(--mute);font-size:12px;line-height:1.4;display:block}
-.opt.disabled{opacity:.45;cursor:not-allowed}
-.mix{display:none;gap:6px;padding:4px 10px 10px} .mix.on{display:flex}
-select{font:inherit;font-size:12.5px;color:var(--text);background:#262a5a;border:1px solid var(--hair);border-radius:8px;padding:5px 8px}
 .iconbtn{all:unset;cursor:pointer;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--glass);box-shadow:inset 0 0 0 1px var(--hair);color:var(--mute)}
 .iconbtn:hover{color:var(--text);background:var(--glass-2)} .iconbtn.on{color:var(--moon)}
 .iconbtn svg{width:17px;height:17px}
@@ -95,32 +84,33 @@ main{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:22px 32p
 .chip.good{color:var(--mint);box-shadow:inset 0 0 0 1px rgba(143,224,192,.35)} .chip.warn{color:#f6c58a;box-shadow:inset 0 0 0 1px rgba(246,197,138,.35)}
 body.nometrics .chips{visibility:hidden}
 
-.composer{margin-top:auto;width:100%;max-width:620px;display:flex;gap:10px;align-items:center}
-.composer input{flex:1;font:inherit;color:var(--text);background:rgba(0,0,0,.18);border:1px solid var(--hair);border-radius:14px;padding:12px 16px;outline:none}
-.composer input:focus{border-color:rgba(184,166,255,.55)}
-.composer input::placeholder{color:var(--faint)}
 .btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:14px;font-size:14px;font-weight:500;background:var(--glass-2);box-shadow:inset 0 0 0 1px var(--hair);transition:.2s;white-space:nowrap}
 .btn:hover{background:rgba(255,255,255,.14)}
 .btn.primary{background:linear-gradient(135deg,var(--moon),#e8b98a);color:#2a1e10;box-shadow:0 8px 24px rgba(243,217,164,.25)}
 .btn.primary:hover{filter:brightness(1.06)}
 .btn[disabled]{opacity:.4;pointer-events:none}
 .hint{margin-top:12px;font-size:12px;color:var(--faint)} kbd{font:11px var(--sans);padding:1px 6px;border-radius:5px;border:1px solid var(--hair);color:var(--mute)}
-.suggest{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
-.suggest button{all:unset;cursor:pointer;font-size:12.5px;padding:6px 12px;border-radius:999px;color:var(--mute);box-shadow:inset 0 0 0 1px var(--hair)}
-.suggest button:hover{color:var(--text);background:var(--glass)}
 
-/* talk mode: push-to-talk or live */
-.modes{display:flex;padding:4px;border-radius:999px;background:rgba(0,0,0,.2);box-shadow:inset 0 0 0 1px var(--hair);margin-top:16px}
-.modes button{all:unset;cursor:pointer;white-space:nowrap;padding:6px 16px;border-radius:999px;font-size:13px;color:var(--mute);transition:.25s}
-.modes button:focus-visible{outline:2px solid var(--lav)}
-.modes button.on{background:var(--glass-2);color:var(--text)}
-.modes button .livedot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rose);margin-right:7px;vertical-align:1px}
-body.incall .livedot{animation:blink 1.4s ease-in-out infinite} @keyframes blink{50%{opacity:.25}}
-.engines{display:none;gap:14px;margin-top:10px;font-size:12.5px;color:var(--faint)} body.live .engines{display:flex}
-.engines button{all:unset;cursor:pointer;padding:3px 2px;border-bottom:1.5px solid transparent} .engines button.on{color:var(--moon);border-color:var(--moon)} .engines button:focus-visible{outline:2px solid var(--lav)}
-body.live .composer,body.live .suggest{display:none}
+.engines{display:flex;gap:16px;justify-content:center;margin-top:14px;font-size:13px;color:var(--faint)}
+.engines button{all:unset;cursor:pointer;padding:3px 2px;border-bottom:1.5px solid transparent;transition:.2s}
+.engines button.on{color:var(--moon);border-color:var(--moon)} .engines button.off{opacity:.45}
 .orb .hang{display:none;width:34px;height:34px;color:#2b1f7a}
 body.incall .orb .mic{display:none} body.incall .orb:hover .hang{display:block}
+.voicebtn,.voicepill{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;color:var(--mute);background:var(--glass);box-shadow:inset 0 0 0 1px var(--hair);transition:.2s}
+.voicebtn{margin-top:20px;padding:10px 16px;border-radius:999px;font-size:13.5px} .voicebtn svg{width:18px;height:18px;color:var(--lav)} .voicebtn b{color:var(--text);font-weight:600} .voicebtn em{font-style:normal;color:var(--moon);font-size:12.5px}
+.voicepill{padding:7px 12px;border-radius:12px;font-size:13px;color:var(--text);white-space:nowrap}
+.voicebtn:hover,.voicepill:hover{background:var(--glass-2)}
+.engines button:focus-visible,.voicebtn:focus-visible,.voicepill:focus-visible,.vcard:focus-within{outline:2px solid var(--lav);outline-offset:2px}
+dialog#voices{margin:auto;border:0;padding:24px 26px 26px;width:min(760px,calc(100vw - 24px));max-height:min(86vh,760px);overflow-y:auto;border-radius:26px;color:var(--text);background:linear-gradient(180deg,#20235a,#14173c);box-shadow:0 30px 90px rgba(0,0,0,.6),inset 0 0 0 1px var(--hair)}
+dialog#voices::backdrop{background:rgba(6,7,20,.6);backdrop-filter:blur(6px)}
+.vhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px} .vhead h2{font:500 21px/1.35 var(--serif)} .vhead small{display:block;font:13px var(--sans);color:var(--mute)}
+#voices .engines{justify-content:flex-start;font-size:14px;gap:20px} .vnote{color:var(--mute);font-size:12.5px;margin:12px 0 14px;min-height:20px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.vcard{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px var(--hair);transition:.2s}
+.vcard:hover{background:var(--glass-2)} .vcard.on{box-shadow:inset 0 0 0 2px var(--moon);background:rgba(243,217,164,.08)}
+.vplay{all:unset;cursor:pointer;flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#2b1f7a;background:radial-gradient(circle at 35% 30%,#fff7e6,#cdbcff 55%,#8f7cf0)} .vplay svg{width:16px;height:16px} .vplay .stop{display:none} .vcard.playing .vplay .play{display:none} .vcard.playing .vplay .stop{display:block}
+.vplay[disabled]{opacity:.35;cursor:default}
+.vpick{all:unset;cursor:pointer;flex:1;min-width:0} .vpick b{display:block;font-weight:600;font-size:14.5px} .vpick small{color:var(--mute);font-size:12px}
 
 /* transcript panel */
 .panel{border-radius:var(--r);background:var(--glass);box-shadow:inset 0 0 0 1px var(--hair);padding:20px 20px 14px;display:flex;flex-direction:column;min-height:0;max-height:calc(100vh - 130px)}
@@ -184,7 +174,7 @@ footer{position:relative;z-index:1;text-align:center;color:var(--faint);font-siz
 footer a{color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;background:#2a2d63;padding:10px 18px;border-radius:12px;font-size:13px;box-shadow:0 10px 40px rgba(0,0,0,.4);transition:.35s;z-index:50}
 .toast.show{opacity:1;transform:translateX(-50%)}
-@media (max-width:560px){main{padding:14px 12px 30px}.stage{padding:22px 14px}.modes button{padding:6px 11px;font-size:12px}}
+@media (max-width:560px){header{flex-wrap:wrap;gap:8px 12px;padding:12px 14px}.brand,.tools{min-width:0}.tools{margin-left:auto}nav.flow{order:3;flex:1 0 100%;gap:2px}nav.flow button{padding:6px 9px;font-size:12px;gap:6px}.medstage{padding:24px 14px}.phases{flex-wrap:wrap;justify-content:center}.breath{width:min(300px,100%)}.entry{padding:22px 20px}.entry .cols{grid-template-columns:1fr}main{padding:14px 12px 30px}.stage{padding:22px 14px}.voicebtn{font-size:12.5px;padding:9px 13px}.tools .voicepill{display:none}}
 @media (max-width:980px){#v-chat,#v-diary{grid-template-columns:1fr}.brand span,nav.flow .sep{display:none}.morning{position:static}}
 </style>
 </head>
@@ -202,12 +192,8 @@ footer a{color:var(--mute)}
     <button data-view="diary"><i>3</i>日记 Diary</button>
   </nav>
   <div class="tools">
-    <div class="pick">
-      <button id="engineBtn"><span class="dot" id="engineDot"></span><span id="engineName">Local · Mac</span><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 4l3 3 3-3" stroke="currentColor" fill="none" stroke-width="1.4"/></svg></button>
-      <div class="menu" id="engineMenu"></div>
-    </div>
+    <button class="voicepill" data-open-voices title="选择声音 · Choose a voice"><span class="dot" id="engineDot"></span><span class="voiceName"></span></button>
     <button class="iconbtn on" id="metricsBtn" title="Show latency metrics"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 16h14M5 13l3-4 3 2 4-6"/></svg></button>
-    <a class="iconbtn" href="/results/latest/listen.html" target="_blank" title="A/B results · blind listening"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12V10a6 6 0 0 1 12 0v2"/><rect x="3" y="11" width="3.5" height="6" rx="1.4"/><rect x="13.5" y="11" width="3.5" height="6" rx="1.4"/></svg></a>
   </div>
 </header>
 
@@ -217,29 +203,22 @@ footer a{color:var(--mute)}
     <div class="stage">
       <div class="eyebrow">Tonight · 今晚</div>
       <h2>今天过得怎么样？<br><span style="font-size:18px;color:var(--mute)">How was your day?</span></h2>
-      <div class="modes" id="modes"><button data-m="ptt" class="on">按住说话 Hold to talk</button><button data-m="live"><span class="livedot"></span>实时通话 Live</button></div>
-      <div class="engines" id="engines"><button data-e="doubao">豆包 Doubao</button><button data-e="aliyun">阿里云 Aliyun</button><button data-e="local">本地 Local</button></div>
+      <div class="engines" id="engines"></div>
       <div class="orbwrap">
-        <div class="orb idle" id="orb" title="按住说话 · Hold to talk">
+        <div class="orb idle" id="orb" title="轻点开始或结束通话 · Tap to start or end">
           <svg class="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
           <svg class="hang" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
         </div>
         <div class="ring"></div><div class="ring r2"></div>
       </div>
-      <div class="status" id="status">按住抱枕说话 · Hold the pillow to talk</div>
+      <div class="status" id="status">轻点抱枕开始通话 · Tap the pillow to start</div>
       <div class="captions">
         <div class="cap-user" id="capUser"></div>
         <div class="cap-bot empty" id="capBot">我在这儿陪你。说说今天吧。<br>I'm here. Tell me about your day.</div>
         <div class="chips" id="capChips"></div>
       </div>
-      <div class="suggest" id="suggest">
-        <button>今天加班到好晚，好累</button><button>I'm worried about tomorrow</button><button>今天的 meeting 好 stressful</button><button>我想睡了</button>
-      </div>
-      <div class="composer" style="margin-top:20px">
-        <input id="text" placeholder="或者打字 · or type a message…" autocomplete="off">
-        <button class="btn" id="sendBtn">发送</button>
-      </div>
-      <div class="hint" id="hint">按住光球或 <kbd>Space</kbd> 说话，松开发送 · Hold the orb or <kbd>Space</kbd>, release to send</div>
+      <button class="voicebtn" data-open-voices><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg><span>声音 Voice · <b class="voiceName"></b></span><em>更换 Change</em></button>
+      <div class="hint" id="hint">直接说话，随时可以打断；3 分钟没人说话会自动挂断 · Just talk, interrupt any time. Hangs up after 3 quiet minutes.</div>
     </div>
     <aside class="panel">
       <h3>今晚的对话 <small id="sessionInfo">Tonight's conversation</small></h3>
@@ -264,6 +243,7 @@ footer a{color:var(--mute)}
       <div class="medctl">
         <div class="ctlgroup"><label>时长 Length</label><div class="seg" id="segMin"><button data-v="2" class="on">2 min</button><button data-v="5">5</button><button data-v="8">8</button><button data-v="12">12</button></div></div>
         <div class="ctlgroup"><label>语言 Language</label><div class="seg" id="segLang"><button data-v="auto" class="on">自动 Auto</button><button data-v="zh">中文</button><button data-v="en">EN</button></div></div>
+        <div class="ctlgroup"><label>声音 Voice</label><button class="voicepill" data-open-voices><span class="voiceName"></span></button></div>
         <div class="ctlgroup"><label>音乐 Music</label><input id="musicVol" type="range" min="0" max="1" step="0.05" value="0.35"></div>
         <div class="ctlgroup"><label>&nbsp;</label><div style="display:flex;gap:8px"><button class="btn primary" id="medStart">开始冥想 Begin</button><button class="btn" id="medStop" disabled>淡出 Fade out</button></div></div>
       </div>
@@ -283,20 +263,25 @@ footer a{color:var(--mute)}
     <div class="entries" id="entries"><div class="noentries">还没有日记 · No diary yet</div></div>
   </section>
 </main>
-<footer>AMO Demo · engines: local Qwen (MLX) · Aliyun Bailian · Volcengine Doubao · <a href="/results/latest/listen.html" target="_blank">A/B blind listening</a></footer>
+<footer>AMO Demo · 豆包 Doubao · 阿里云 Aliyun · 本地 Local</footer>
+<dialog id="voices" aria-label="选择声音 Choose a voice">
+  <div class="vhead"><h2>选一个喜欢的声音 <small>Choose the voice you like</small></h2><button class="iconbtn" id="voicesClose" aria-label="关闭 Close">✕</button></div>
+  <div class="engines" id="venines"></div>
+  <p class="vnote" id="vnote"></p>
+  <div class="vgrid" id="vgrid" role="radiogroup"></div>
+</dialog>
+<audio id="preview" preload="none"></audio>
 <div class="toast" id="toast"></div>
 <audio id="music" src="/assets/music/ambient.wav" loop preload="auto"></audio>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const ENGINES = {
-  local: {name: "Local · Mac", desc: "Qwen3-ASR · Qwen3.5-4B · Qwen3-TTS (MLX, offline)"},
-  aliyun: {name: "Aliyun 百炼", desc: "qwen3-asr-flash · qwen3.8-flash · qwen3-tts-flash"},
-  volc: {name: "Volcengine 豆包", desc: "seedasr 2.0 · doubao-seed-2.1 · seed-tts-2.0"},
+  doubao: {name: "豆包 Doubao", note: "云端，边听边说 · Online, listens while it talks"},
+  aliyun: {name: "阿里云 Aliyun", note: "云端，会轻声附和；冥想由相近的声音朗读 · Online, murmurs along. The meditation is read by a similar voice"},
+  local: {name: "本地 Local", note: "离线、免费、回应最快 · Offline, free, quickest to answer"},
 };
-let avail = {local: true}, stack = localStorage.getItem("amo-stack") || "local";
-let ws, actx, outGain, outAna, nextT = 0, releasedAt = 0, gotFirstAudio = false;
-let turnEl = null, botText = "", latencies = [];
+let ws, actx, outGain, outAna, nextT = 0;
 
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),3200); }
 function ensureCtx(){
@@ -315,33 +300,50 @@ function show(v){
 document.querySelectorAll("nav.flow button").forEach(b=>b.onclick=()=>show(b.dataset.view));
 $("goMed").onclick=()=>show("med");
 
-/* ---------- engine picker */
-function stackValue(){ return stack==="custom" ? `asr=${$("m_asr").value},llm=${$("m_llm").value},tts=${$("m_tts").value}` : stack; }
-function renderMenu(){
-  const opts = Object.entries(ENGINES).map(([k,e])=>`<div class="opt ${k===stack?"sel":""} ${avail[k]?"":"disabled"}" data-k="${k}">
-     <span class="dot ${avail[k]?"":"off"}"></span><div><b>${e.name}${avail[k]?"":" · 未配置"}</b><small>${e.desc}</small></div></div>`).join("");
-  const sel = (id)=>`<select id="${id}">${Object.keys(ENGINES).map(k=>`<option ${avail[k]?"":"disabled"}>${k}</option>`).join("")}</select>`;
-  $("engineMenu").innerHTML = opts + `<div class="opt ${stack==="custom"?"sel":""}" data-k="custom"><span class="dot" style="background:var(--lav);box-shadow:0 0 8px var(--lav)"></span><div><b>Mix &amp; match 混合</b><small>Choose ASR / LLM / TTS separately</small></div></div>
-     <div class="mix ${stack==="custom"?"on":""}">${sel("m_asr")}${sel("m_llm")}${sel("m_tts")}</div>`;
-  $("engineMenu").querySelectorAll(".opt").forEach(o=>o.onclick=(e)=>{
-    const k=o.dataset.k; if (k!=="custom" && !avail[k]) return toast("这个引擎还没有配置 API key · not configured");
-    stack=k; localStorage.setItem("amo-stack",k); renderMenu(); applyStack(); if (k!=="custom") $("engineMenu").classList.remove("open");
+/* ---------- engine and voice: one choice for calls and meditation, remembered per engine */
+let VOICES={}, sessionId="", liveProblem={};
+let engine = ENGINES[localStorage.getItem("amo-live")] ? localStorage.getItem("amo-live") : "doubao";
+function voiceOf(e){ const list=VOICES[e]||[], id=localStorage.getItem("amo-voice-"+e); return list.find(v=>v.id===id) || list[0]; }
+const label=(v)=>!v ? "" : v.zh===v.en ? v.zh : `${v.zh} ${v.en}`;
+function renderVoices(){
+  for (const id of ["engines","venines"]) {
+    $(id).innerHTML = Object.entries(ENGINES).map(([k,e])=>`<button data-e="${k}" class="${k===engine?"on":""} ${liveProblem[k]?"off":""}" aria-pressed="${k===engine}">${e.name}</button>`).join("");
+    $(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{ setEngine(b.dataset.e); b.blur(); });
+  }
+  const v=voiceOf(engine);
+  document.querySelectorAll(".voiceName").forEach(x=>x.textContent=ENGINES[engine].name.split(" ")[0]+(v?" · "+v.zh:""));
+  $("vnote").textContent = liveProblem[engine] || ENGINES[engine].note;
+  $("vgrid").innerHTML = (VOICES[engine]||[]).map(x=>`<div class="vcard ${x.id===v.id?"on":""}" data-v="${esc(x.id)}">
+    <button class="vplay" ${x.preview?"":"disabled"} aria-label="试听 ${esc(label(x))} Preview"><svg class="play" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg><svg class="stop" viewBox="0 0 16 16" fill="currentColor"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg></button>
+    <button class="vpick" role="radio" aria-checked="${x.id===v.id}"><b>${esc(label(x))}</b><small>${esc(x.note)}</small></button></div>`).join("");
+  $("vgrid").querySelectorAll(".vcard").forEach(c=>{
+    const x=VOICES[engine].find(y=>y.id===c.dataset.v);
+    c.querySelector(".vplay").onclick=()=>preview(x,c); c.querySelector(".vpick").onclick=()=>setVoice(x);
   });
-  ["m_asr","m_llm","m_tts"].forEach(id=>{ const el=$(id); if(el) el.onchange=applyStack; });
 }
-function applyStack(){
-  $("engineName").textContent = stack==="custom" ? "Mix · "+stackValue().replace(/asr=|llm=|tts=/g,"") : ENGINES[stack].name;
-  $("engineDot").className = "dot";
-  if (ws && ws.readyState===1) ws.send(JSON.stringify({type:"config", stack: stackValue()}));
+function setEngine(e){ if (e===engine) return; endLive(); stopPreview(); engine=e; localStorage.setItem("amo-live",e); renderVoices(); }
+function setVoice(v){
+  const was=voiceOf(engine).id, calling=!!live; if (v.id===was) return;
+  localStorage.setItem("amo-voice-"+engine,v.id); renderVoices(); toast(`已换成 ${label(v)} · voice changed`);
+  if (calling){ endLive(); startLive(); }           // a voice cannot change within a call
 }
-$("engineBtn").onclick=(e)=>{ e.stopPropagation(); $("engineMenu").classList.toggle("open"); };
-document.addEventListener("click",(e)=>{ if(!e.target.closest(".pick")) $("engineMenu").classList.remove("open"); });
+function stopPreview(){ $("preview").pause(); document.querySelectorAll(".vcard.playing").forEach(c=>c.classList.remove("playing")); }
+function preview(v,card){
+  const again=card.classList.contains("playing"); stopPreview(); if (again) return;
+  endLive(); const a=$("preview"); a.src=v.preview; card.classList.add("playing");
+  a.play().catch(()=>{ card.classList.remove("playing"); toast("无法播放试听 · preview unavailable"); });
+}
+$("preview").onended=stopPreview;
+document.querySelectorAll("[data-open-voices]").forEach(b=>b.onclick=()=>{ renderVoices(); $("voices").showModal(); });
+$("voicesClose").onclick=()=>$("voices").close();
+$("voices").onclose=stopPreview;
+$("voices").onclick=(e)=>{ if (e.target===$("voices")) $("voices").close(); };
 $("metricsBtn").onclick=()=>{ document.body.classList.toggle("nometrics"); $("metricsBtn").classList.toggle("on"); };
 
 /* ---------- websocket */
 function connect(){
   ws = new WebSocket(`ws://${location.host}/ws`); ws.binaryType="arraybuffer";
-  ws.onopen = ()=> applyStack();
+  ws.onopen = ()=>{ $("engineDot").className="dot"; };
   ws.onclose = ()=>{ $("engineDot").className="dot off"; setTimeout(connect,1500); };
   ws.onmessage = (e)=> typeof e.data==="string" ? onEvent(JSON.parse(e.data)) : onAudio(e.data);
 }
@@ -360,30 +362,9 @@ function chip(label, v, good){ return v==null?"":`<span class="chip ${good===und
 
 function onEvent(ev){
   switch(ev.type){
-    case "hello":
-      avail = ev.available; sessionId = ev.session; liveProblem = ev.live_problem; $("sessionInfo").textContent = "session "+ev.session.slice(9,15);
-      if (stack!=="custom" && !avail[stack]) stack="local";
-      renderMenu(); applyStack(); break;
-    case "config_ok": break;
-    case "asr":
-      $("capUser").textContent = ev.text ? "“"+ev.text+"”" : "（没有听清 · didn't catch that）";
-      if (turnEl) turnEl.querySelector(".txt").textContent = ev.text || "…";
-      botText=""; $("capBot").className="cap-bot"; $("capBot").textContent="";
-      turnEl = addTurn("bot",""); setOrb("thinking","<b>思考中</b> · thinking…"); break;
-    case "token":
-      botText += ev.text; $("capBot").textContent = botText; if (turnEl) turnEl.querySelector(".txt").textContent = botText; break;
-    case "done": {
-      const t=ev.timings||{}; const felt = turnEl && turnEl.dataset.felt;
-      const html = chip("ASR",t.asr_s) + chip("LLM",t.llm_first_token_s) + chip("1st audio",t.first_audio_s, t.first_audio_s<1.5) + (felt?chip("felt",felt, felt<1.5):"") + (t.error?`<span class="chip warn">⚠ ${t.error.slice(0,60)}</span>`:"");
-      $("capChips").innerHTML = html;
-      if (turnEl){ const c=document.createElement("div"); c.className="chips"; c.innerHTML=`<span class="chip">${t.stack||""}</span>`+html; turnEl.appendChild(c); }
-      if (t.first_audio_s){ latencies.push(+felt||t.first_audio_s); const a=latencies.reduce((x,y)=>x+y,0)/latencies.length; $("avgInfo").textContent=`平均首音 avg first audio ${a.toFixed(2)}s · ${latencies.length} turns`; }
-      if (t.error){ toast("⚠ "+t.error.slice(0,90)); $("capBot").className="cap-bot empty"; $("capBot").textContent="连接出了点问题，换个引擎试试？· Something went wrong — try another engine."; }
-      turnEl=null;
-      if (!t.first_audio_s) setOrb("idle","按住抱枕说话 · Hold the pillow to talk");
-      break; }
-    case "error": toast("⚠ "+ev.text.slice(0,120)); setOrb("idle"); break;
-    case "med_start": $("medmeta").textContent = `${ev.stack} · ${ev.lang==="zh"?"中文":"English"} · 正在写冥想稿 writing script…`; break;
+    case "hello": sessionId=ev.session; liveProblem=ev.live_problem; $("sessionInfo").textContent="session "+ev.session.slice(9,15); renderVoices(); break;
+    case "error": toast("⚠ "+ev.text.slice(0,120)); if (medActive && !medNext) stopMedLocal(); break;
+    case "med_start": $("medmeta").textContent = `${ENGINES[engine].name} · ${label(voiceOf(engine))} · ${ev.lang==="zh"?"中文":"English"} · 正在写冥想稿 writing script…`; break;
     case "med_seg": medQueue.push({meta:ev, audio:null}); break;
     case "med_done": if(!ev.cancelled) $("medmeta").textContent = "冥想稿已生成 · script ready · " + ev.log.map(p=>`${p.phase} ${p.llm_s}s${p.fallback?" (fallback)":""}`).join(" · "); break;
   }
@@ -398,17 +379,13 @@ function playPCM(sr,f){
   const s=actx.createBufferSource(); s.buffer=b; s.connect(outGain);
   const now=actx.currentTime;
   if (!nextT) nextT=now+.15;                       // small head start
-  else if (nextT<now+.02){ nextT=now+(live ? 0.3 : 0.8); } // ran dry: one pause to refill, not many stutters
+  else if (nextT<now+.02){ nextT=now+.3; } // ran dry: one pause to refill, not many stutters
   s.start(nextT); nextT+=b.duration; playing.add(s); s.onended=()=>playing.delete(s);
 }
 function onAudio(buf){
   ensureCtx(); const {sr,f}=frameToPCM(buf);
   const last = medQueue.length ? medQueue[medQueue.length-1] : null;
   if (medActive && last && last.audio===null){ last.audio={sr,f}; scheduleMed(); return; }
-  if (!f.length) return;
-  if (!gotFirstAudio && releasedAt && turnEl){ turnEl.dataset.felt=((performance.now()-releasedAt)/1000).toFixed(2); gotFirstAudio=true; }
-  playPCM(sr,f);
-  setOrb("speaking","<b>说话中</b> · speaking");
 }
 
 /* ---------- orb animation: mic level while listening, output level while speaking */
@@ -419,71 +396,21 @@ function tick(){
   if (o.classList.contains("listening")){ const l=level(micAna); o.style.setProperty("--s",1+l*.22); o.style.setProperty("--glow",.5+l); }
   else if (o.classList.contains("speaking")){
     const l=level(outAna); o.style.setProperty("--s",1+l*.12); o.style.setProperty("--glow",.4+l);
-    if (actx && actx.currentTime > nextT+.25 && !turnEl){ live ? setOrb("listening",LISTEN) : setOrb("idle",mode==="live"?TAP:HOLD); o.style.removeProperty("--s"); }
+    if (actx && actx.currentTime > nextT+.25){ live ? setOrb("listening",LISTEN) : setOrb("idle",TAP); o.style.removeProperty("--s"); }
   } else { o.style.removeProperty("--s"); o.style.setProperty("--glow",.45); }
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
 
-/* ---------- push-to-talk */
-let micStream, micNode, micAna, micBuf=[], recording=false;
-async function startRec(){
-  if (recording) return; ensureCtx();
-  try { if(!micStream) micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
-  catch(e){ return toast("无法使用麦克风 · microphone blocked"); }
-  const src=actx.createMediaStreamSource(micStream);
-  micAna=actx.createAnalyser(); micAna.fftSize=512; src.connect(micAna);
-  micNode=actx.createScriptProcessor(4096,1,1); micBuf=[];
-  micNode.onaudioprocess=(e)=>micBuf.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-  src.connect(micNode); micNode.connect(actx.destination);
-  if (ws.readyState===1) ws.send(JSON.stringify({type:"warm"}));
-  stopReply(); recording=true; setOrb("listening","<b>正在听</b> · listening… 松开发送 release to send");
-}
-function stopRec(){
-  if (!recording) return; recording=false; micNode.disconnect();
-  const n=micBuf.reduce((a,b)=>a+b.length,0);
-  if (n < actx.sampleRate*.35){ setOrb("idle","太短了，再按住说一次 · hold a little longer"); return; }
-  const all=new Float32Array(n); let o=0; for(const b of micBuf){ all.set(b,o); o+=b.length; }
-  const r=actx.sampleRate/16000, out=new Int16Array(Math.floor(n/r));
-  for(let i=0;i<out.length;i++){ const s=all[Math.floor(i*r)]; out[i]=Math.max(-1,Math.min(1,s))*32767; }
-  beginTurn("…"); ws.send(out.buffer);
-}
 const playing=new Set();
 function stopReply(){ playing.forEach(s=>{ try{s.stop();}catch(e){} }); playing.clear(); nextT=0; }
-function beginTurn(userText){
-  stopReply();
-  releasedAt=performance.now(); nextT=0; gotFirstAudio=false;
-  $("capUser").textContent = userText==="…" ? "…" : "“"+userText+"”"; $("capChips").innerHTML="";
-  $("capBot").className="cap-bot empty"; $("capBot").textContent="";
-  turnEl = addTurn("user", userText); setOrb("thinking","<b>思考中</b> · thinking…");
-}
-function sendText(t){ t=t.trim(); if(!t) return; ensureCtx(); beginTurn(t); ws.send(JSON.stringify({type:"text",text:t})); }
-const orb=$("orb");
-orb.addEventListener("pointerdown",(e)=>{ e.preventDefault(); if(mode==="live"){ live?endLive():startLive(); } else startRec(); });
-["pointerup","pointerleave","pointercancel"].forEach(ev=>orb.addEventListener(ev,stopRec));
-document.addEventListener("keydown",(e)=>{ if(e.code==="Space" && document.activeElement!==$("text") && !e.repeat && $("v-chat").classList.contains("on")){ e.preventDefault(); if(mode==="live"){ live?endLive():startLive(); } else startRec(); } });
-document.addEventListener("keyup",(e)=>{ if(e.code==="Space" && document.activeElement!==$("text")){ e.preventDefault(); stopRec(); } });
-$("text").onfocus=()=>{ if (ws.readyState===1) ws.send(JSON.stringify({type:"warm"})); };
-$("text").onkeydown=(e)=>{ if(e.key==="Enter"){ sendText(e.target.value); e.target.value=""; } };
-$("sendBtn").onclick=()=>{ sendText($("text").value); $("text").value=""; };
-$("suggest").querySelectorAll("button").forEach(b=>b.onclick=()=>{ if(b.textContent==="我想睡了"){ sendText(b.textContent); setTimeout(()=>show("med"),4500); } else sendText(b.textContent); });
+const toggleCall=()=>live?endLive():startLive();
+$("orb").addEventListener("pointerdown",(e)=>{ e.preventDefault(); toggleCall(); });
+document.addEventListener("keydown",(e)=>{ if(e.code==="Space" && !e.repeat && $("v-chat").classList.contains("on") && !$("voices").open && !e.target.closest("button,input")){ e.preventDefault(); toggleCall(); } });
 
 /* ---------- live talk: one open call, the model decides when to answer; talk over it any time */
-const HOLD="按住抱枕说话 · Hold the pillow to talk", TAP="轻点抱枕开始通话 · Tap the pillow to start", LISTEN="<b>正在听</b> · listening, just talk";
-let liveEngine=["aliyun","local"].includes(localStorage.getItem("amo-live"))?localStorage.getItem("amo-live"):"doubao", mode="ptt", live=null, sessionId="", liveProblem={};
-function setMode(m){
-  if (m===mode) return; endLive(); stopRec(); stopReply(); mode=m; turnEl=null;
-  document.body.classList.toggle("live",m==="live");
-  document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
-  $("orb").title = m==="live" ? "轻点开始或结束通话 · Tap to start or end" : "按住说话 · Hold to talk";
-  $("hint").innerHTML = m==="live" ? "无需按键，直接说话，随时可以打断；3 分钟没人说话会自动挂断 · Just talk, interrupt any time. Hangs up after 3 quiet minutes." : HINT;
-  setOrb("idle", m==="live"?TAP:HOLD);
-}
-const HINT=$("hint").innerHTML;
-function setEngine(e){ if (e!==liveEngine) endLive(); liveEngine=e; localStorage.setItem("amo-live",e);
-  document.querySelectorAll("#engines button").forEach(b=>b.classList.toggle("on",b.dataset.e===e)); }
-document.querySelectorAll("#engines button").forEach(b=>b.onclick=()=>{ b.blur(); setEngine(b.dataset.e); }); setEngine(liveEngine);
-document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>{ b.blur(); setMode(b.dataset.m); });
+const TAP="轻点抱枕开始通话 · Tap the pillow to start", LISTEN="<b>正在听</b> · listening, just talk";
+let live=null, micAna, latencies=[];
 
 // 16 kHz int16 in 20 ms blocks, off the main thread
 const WORKLET=`registerProcessor("mic16k",class extends AudioWorkletProcessor{
@@ -494,9 +421,9 @@ const WORKLET=`registerProcessor("mic16k",class extends AudioWorkletProcessor{
 
 async function startLive(){
   if (live) return;
-  if (liveProblem[liveEngine]) return toast(liveProblem[liveEngine]);
-  ensureCtx(); stopReply();
-  const call = live = {user:null, bots:{}, off:[], engine:liveEngine};
+  if (liveProblem[engine]) return toast(liveProblem[engine]);
+  ensureCtx(); stopReply(); stopPreview();
+  const call = live = {user:null, bots:{}, off:[], engine};
   document.body.classList.add("incall"); setOrb("thinking","<b>接通中</b> · connecting…");
   $("capUser").textContent=""; $("capChips").innerHTML=""; $("capBot").className="cap-bot empty"; $("capBot").textContent="";
   try {
@@ -509,7 +436,7 @@ async function startLive(){
     const src=actx.createMediaStreamSource(stream), node=new AudioWorkletNode(actx,"mic16k",{numberOfOutputs:1});
     micAna=actx.createAnalyser(); micAna.fftSize=512; src.connect(micAna); src.connect(node); node.connect(actx.destination);
     call.off.push(()=>{ src.disconnect(); node.disconnect(); node.port.onmessage=null; });
-    const sock = call.ws = new WebSocket(`${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws/live?engine=${liveEngine}&session=${encodeURIComponent(sessionId)}`);
+    const sock = call.ws = new WebSocket(`${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws/live?engine=${engine}&voice=${encodeURIComponent(voiceOf(engine)?.id||"")}&session=${encodeURIComponent(sessionId)}`);
     sock.binaryType="arraybuffer";
     node.port.onmessage=(e)=>{ if (sock.readyState===1 && sock.bufferedAmount<64000) sock.send(e.data); };
     sock.onmessage=(e)=>{ if (live!==call) return;
@@ -522,7 +449,7 @@ function closeCall(call){ call.off.forEach(f=>f()); call.off=[]; }
 function endLive(note){
   const call=live; if (!call) return; live=null; closeCall(call); stopReply(); duck(call,false);
   if (call.ws && call.ws.readyState<2) call.ws.readyState===1 ? call.ws.send(JSON.stringify({type:"stop"})) : call.ws.close();
-  document.body.classList.remove("incall"); setOrb("idle", note || (mode==="live"?TAP:HOLD));
+  document.body.classList.remove("incall"); setOrb("idle", note || TAP);
 }
 function duck(call, on){
   clearTimeout(call.duck); if (!outGain) return;
@@ -546,6 +473,7 @@ function onLive(call, ev){
     case "bot_final": {
       const h='<span class="chip">live · '+call.engine+'</span>'+(ev.first_audio_s==null?"":chip("reply",ev.first_audio_s,ev.first_audio_s<1.5));
       $("capChips").innerHTML=h; if (bots[id]){ fill(bots[id],ev.text); const c=document.createElement("div"); c.className="chips"; c.innerHTML=h; bots[id].appendChild(c); }
+      if (ev.first_audio_s!=null){ latencies.push(ev.first_audio_s); $("avgInfo").textContent=`平均回应 avg reply ${(latencies.reduce((x,y)=>x+y,0)/latencies.length).toFixed(1)}s · ${latencies.length}`; }
       delete bots[id]; break; }
     case "error": toast("⚠ "+ev.text.slice(0,140)); break;
     case "ended": endLive(ev.reason==="idle" ? "很安静，已自动挂断，晚安 · quiet for a while, hung up. Good night" : undefined); break;
@@ -599,7 +527,7 @@ function startMed(){
   const m=$("music"); m.volume=+$("musicVol").value; m.currentTime=0; m.play();
   $("medStart").disabled=true; $("medStop").disabled=false; setPhase("settle");
   $("medline").textContent="正在为你写冥想稿… · writing your meditation…";
-  ws.send(JSON.stringify({type:"meditate", minutes:+segVal("segMin"), lang:segVal("segLang")}));
+  ws.send(JSON.stringify({type:"meditate", minutes:+segVal("segMin"), lang:segVal("segLang"), engine, voice:voiceOf(engine)?.id}));
 }
 function fadeOutMed(sec=6){
   if (!medActive) return; ws.send(JSON.stringify({type:"stop"}));
@@ -639,13 +567,13 @@ async function loadDiaries(){
 }
 $("diaryBtn").onclick=async()=>{
   $("diaryBtn").setAttribute("disabled",""); $("diaryStat").textContent="正在写日记… writing…";
-  try{ const r=await fetch("/api/diary",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({stack:stackValue()})});
+  try{ const r=await fetch("/api/diary",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({engine})});
     const j=await r.json(); $("diaryStat").textContent = j.error ? "⚠ "+j.error : `完成 · done in ${(j._meta||{}).seconds}s`; await loadDiaries(); }
   catch(e){ $("diaryStat").textContent="⚠ "+e; }
   $("diaryBtn").removeAttribute("disabled");
 };
 
-renderMenu(); connect();
+fetch("/api/voices").then(r=>r.json()).then(v=>{ VOICES=v; renderVoices(); }); connect();
 </script>
 </body>
 </html>

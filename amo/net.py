@@ -86,9 +86,3 @@ def open_socket(url: str, timeout: float = 15) -> socket.socket | None:
                                  timeout=timeout, source_address=(ip, 0))
     s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
     return s
-
-
-def warm_http(url: str) -> None:
-    """Open (or keep alive) a connection to url's host; the response does not matter."""
-    parts = urlsplit(url)
-    http_client().get(f"{parts.scheme}://{parts.netloc}/", timeout=15)

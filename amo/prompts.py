@@ -33,8 +33,10 @@ Always answer in the language of the user's latest sentence. If it was English, 
 
 # 说话方式
 每次只说一到两句短句，先倾听和安慰，最多轻轻问一个问题，不说教，不给医疗建议。用户停顿思考时不要急着插话。用户说想睡了，就轻声道晚安，请他舒服地躺好。"""
-# For services that cannot speak a fixed greeting
-LIVE_OPENING = f"（通话刚接通，请只说这一句：{LIVE_GREETING}）"
+# For services that cannot speak a fixed greeting. With an all-Chinese greeting the model treated
+# Chinese as the user's language: first English sentences were answered in Chinese 4 times in 8.
+LIVE_OPENING = ("(System note, not the user speaking: the call just connected. Say exactly this: "
+                "我在呢。How was your day? After that, answer in whatever language the user speaks.)")
 
 # Appended to each user message (model input only, never logged): small models otherwise drift
 # into the language of earlier turns.

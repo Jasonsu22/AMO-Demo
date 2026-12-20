@@ -3,14 +3,11 @@
 Run:  .venv/bin/python -m uvicorn server.app:app --port 8765
 Open: http://localhost:8765
 
-WebSocket /ws protocol
-  client -> server  JSON {"type":"config","stack":"local"}            choose engines
-                    binary  int16 PCM, 16 kHz mono                      one utterance (push-to-talk)
-                    JSON {"type":"text","text":"..."}                   typed message
-                    JSON {"type":"meditate","minutes":3,"lang":"auto"}  start meditation
-                    JSON {"type":"stop"}                                stop meditation
-  server -> client  JSON events (asr, token, sentence, done, med_seg, med_done, error)
-                    binary  [uint32 sample_rate][int16 PCM]             audio for the last event
+WebSocket /ws/live?engine=&voice=&session=   a live call (see ws_live)
+WebSocket /ws   meditation
+  client -> server  {"type":"meditate","minutes":3,"lang":"auto","engine":"local","voice":"vivian"}, {"type":"stop"}
+  server -> client  JSON events (hello, med_start, med_seg, med_done, error)
+                    binary  [uint32 sample_rate][int16 PCM]             audio for the last med_seg
 """
 from __future__ import annotations
 
@@ -35,15 +32,15 @@ from amo.live_local import LocalLiveSession  # noqa: E402
 from amo import meditation as med  # noqa: E402
 from amo import store  # noqa: E402
 from amo.audio import to_pcm16  # noqa: E402
-from amo.pipeline import Conversation, chat_turn  # noqa: E402
-from amo.registry import available, build, parse, prewarm  # noqa: E402
+from amo.pipeline import chat_turn  # noqa: E402
+from amo.registry import build, build_voice  # noqa: E402
+from amo.voices import catalog  # noqa: E402
 
 app = FastAPI(title="AMO pillow voice demo")
+ENGINE_STACK = {"doubao": "volc", "aliyun": "aliyun", "local": "local"}
 ACTIVE_MED: set = set()  # running meditations; the last one out frees the meditation voice
 app.mount("/static", StaticFiles(directory=ROOT / "server" / "static"), name="static")
 app.mount("/assets", StaticFiles(directory=ROOT / "assets"), name="assets")
-(ROOT / "bench" / "results").mkdir(parents=True, exist_ok=True)
-app.mount("/results", StaticFiles(directory=ROOT / "bench" / "results", html=True), name="results")
 
 
 @app.on_event("startup")
@@ -74,15 +71,9 @@ async def index():
     return FileResponse(ROOT / "server" / "static" / "index.html", headers={"Cache-Control": "no-cache"})
 
 
-@app.get("/api/status")
-async def status():
-    from amo.config import SETTINGS as S
-    return {"available": available(), "models": {
-        "local": {"asr": S.local.asr.split("/")[-1], "llm": S.local.llm, "tts": f"{S.local.tts} / {S.local.tts_voice}"},
-        "aliyun": {"asr": S.online.asr, "llm": f"{S.online.llm_chat} | {S.online.llm_long}",
-                   "tts": f"{S.online.tts} / {S.online.tts_voice}"},
-        "volc": {"asr": S.volc.asr_resource, "llm": f"{S.volc.llm_chat} | {S.volc.llm_long}",
-                 "tts": f"{S.volc.tts_resource} / {S.volc.tts_voice}"}}}
+@app.get("/api/voices")
+async def voices():
+    return catalog()
 
 
 @app.get("/api/diaries")
@@ -95,7 +86,7 @@ async def make_diary(body: dict):
     from amo.diary import run
     night = body.get("night") or store.current_night()
     try:
-        entry = await asyncio.to_thread(run, night, body.get("stack", "local"))
+        entry = await asyncio.to_thread(run, night, ENGINE_STACK.get(body.get("engine"), "local"))
         return entry
     except SystemExit as e:
         return JSONResponse({"error": str(e)}, status_code=404)
@@ -133,7 +124,7 @@ def same_origin(sock: WebSocket) -> bool:
 
 
 @app.websocket("/ws/live")
-async def ws_live(sock: WebSocket, session: str = "", engine: str = "doubao"):
+async def ws_live(sock: WebSocket, session: str = "", engine: str = "doubao", voice: str = ""):
     """Live talk (engine: doubao | aliyun | local). client -> binary int16 16 kHz mic audio, {"type":"stop"};
     server -> JSON events (see amo/live.py) and the same binary audio frames as /ws."""
     if not same_origin(sock):
@@ -152,16 +143,16 @@ async def ws_live(sock: WebSocket, session: str = "", engine: str = "doubao"):
                 gone = True
                 call.hang_up("disconnected")
 
-    if engine not in ("doubao", "aliyun", "local"):
+    if engine not in ENGINE_STACK:
         await sock.close(code=1008)
         return
     local = engine == "local"
-    stack = build("local") if local else None
+    stack = await asyncio.to_thread(build_voice, "local", voice) if local else None
     header = struct.pack("<I", stack.tts.sample_rate if local else live.OUT_RATE)
     outlets = (lambda ev: send(sock.send_text, json.dumps(ev, ensure_ascii=False)),
                lambda pcm: send(sock.send_bytes, header + pcm))
     call = (LocalLiveSession(sid, *outlets, stack) if local
-            else (AliyunLiveSession if engine == "aliyun" else live.LiveSession)(sid, *outlets))
+            else (AliyunLiveSession if engine == "aliyun" else live.LiveSession)(sid, *outlets, voice))
 
     async def read_browser():
         while True:
@@ -189,10 +180,8 @@ async def ws(sock: WebSocket):
         return
     await sock.accept()
     loop = asyncio.get_running_loop()
-    state = {"stack": "local"}
-    conv = Conversation(store.new_session(device="web-sim", stack=state["stack"]))
+    sid = store.new_session(device="web-sim")
     med_cancel = threading.Event()
-    chat = {"cancel": threading.Event()}
     send_lock = asyncio.Lock()
 
     async def send_json(obj):
@@ -203,33 +192,14 @@ async def ws(sock: WebSocket):
         async with send_lock:
             await sock.send_bytes(audio_frame(chunk, sr))
 
-    async def do_chat(audio16k=None, text=None):
-        chat["cancel"].set()  # talking again interrupts the previous reply
-        cancel = chat["cancel"] = threading.Event()
-        try:
-            stack = build(state["stack"])
-        except Exception as e:
-            await send_json({"type": "error", "text": str(e)}); return
-        q: asyncio.Queue = asyncio.Queue()
-        run_in_thread(lambda: chat_turn(stack, conv, audio16k=audio16k, text=text), loop, q, cancel)
-        while (ev := await q.get()) is not None:
-            if cancel.is_set():
-                continue
-            if isinstance(ev, tuple):
-                await send_json({"type": "error", "text": ev[1]}); continue
-            if ev.type == "audio":
-                await send_audio(ev.audio, ev.sample_rate)
-            else:
-                await send_json({"type": ev.type, "text": ev.text, "timings": ev.timings})
-
-    async def do_meditate(minutes: float, lang: str):
+    async def do_meditate(minutes: float, lang: str, engine: str, voice: str | None):
         med_cancel.clear()
         token = object()
         try:
-            stack = build(state["stack"])
+            stack = await asyncio.to_thread(build_voice, engine, voice, True)
         except Exception as e:
             await send_json({"type": "error", "text": str(e)}); return
-        turns = store.session_turns(conv.session_id) or store.night_turns(store.current_night())
+        turns = store.session_turns(sid) or store.night_turns(store.current_night())
         plan = med.MeditationPlan(lang=med.choose_lang(turns) if lang == "auto" else lang,
                                   minutes=minutes, recap=med.recap_from_turns(turns))
         await send_json({"type": "med_start", "lang": plan.lang, "minutes": minutes, "stack": stack.label})
@@ -261,32 +231,18 @@ async def ws(sock: WebSocket):
         t = asyncio.create_task(coro); tasks.add(t); t.add_done_callback(tasks.discard)
 
     try:
-        await send_json({"type": "hello", "session": conv.session_id, "available": available(),
+        await send_json({"type": "hello", "session": sid,
                          "live_problem": {"doubao": live.problem(), "aliyun": AliyunLiveSession.problem()}})
         while True:
             msg = await sock.receive()
             if msg.get("type") == "websocket.disconnect":
                 break
-            if msg.get("bytes") is not None:
-                pcm = np.frombuffer(msg["bytes"], dtype="<i2").astype(np.float32) / 32768.0
-                spawn(do_chat(audio16k=pcm))
-                continue
             data = json.loads(msg.get("text") or "{}")
-            kind = data.get("type")
-            if kind == "config":
-                parse(data.get("stack", "local"))  # validates
-                state["stack"] = data.get("stack", "local")
-                await send_json({"type": "config_ok", "stack": state["stack"]})
-            elif kind == "text":
-                spawn(do_chat(text=data.get("text", "")))
-            elif kind == "meditate":
-                spawn(do_meditate(float(data.get("minutes", 3)), data.get("lang", "auto")))
-            elif kind == "warm":  # the user started talking: connect to online engines now
-                spawn(asyncio.to_thread(lambda: prewarm(build(state["stack"]))))
-            elif kind == "stop":
+            if data.get("type") == "meditate" and data.get("engine") in ENGINE_STACK:
+                spawn(do_meditate(float(data.get("minutes", 3)), data.get("lang", "auto"), data["engine"], data.get("voice")))
+            elif data.get("type") == "stop":
                 med_cancel.set()
     except WebSocketDisconnect:
         pass
     finally:
         med_cancel.set()
-        chat["cancel"].set()

@@ -13,7 +13,7 @@ from amo import store
 from amo.audio import read_wav, to_pcm16
 from amo.live_aliyun import AliyunLiveSession
 
-x = read_wav(ROOT / "bench/audio/zh1.wav")[0]; h = np.flatnonzero(np.abs(x) > .02); SPEECH = to_pcm16(x[h[0]:h[-1]])
+x = read_wav(ROOT / "tests/audio/zh1.wav")[0]; h = np.flatnonzero(np.abs(x) > .02); SPEECH = to_pcm16(x[h[0]:h[-1]])
 TONE = (6000 * np.sin(np.arange(3840) / 12)).astype("<i2").tobytes()
 seen = {"frames": 0, "bad": 0, "closed": False}
 

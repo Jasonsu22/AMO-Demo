@@ -41,7 +41,6 @@ class OnlineModels:
     # wss://<WorkspaceId>.cn-beijing.maas.aliyuncs.com/api-ws/v1/live; this older one needs no id.
     live_url: str = _env("ONLINE_LIVE_URL", "wss://dashscope.aliyuncs.com/api-ws/v1/realtime")
     live_model: str = _env("ONLINE_LIVE_MODEL", "qwen-audio-4.0-realtime-preview")
-    live_voice: str = _env("ONLINE_LIVE_VOICE", "zhixia")
 
     @property
     def base_url(self) -> str:
@@ -86,7 +85,6 @@ class VolcModels:
     # Live talk (豆包端到端实时语音 3.0 / Seeduplex, full duplex); uses speech_api_key
     live_url: str = _env("VOLC_LIVE_URL", "wss://openspeech.bytedance.com/api/v3/duplex/realtime/dialogue")
     live_model: str = _env("VOLC_LIVE_MODEL", "1.2.6.1")
-    live_voice: str = _env("VOLC_LIVE_VOICE", _env("VOLC_TTS_VOICE", "zh_female_vv_uranus_bigtts"))
     live_speed: int = int(_env("VOLC_LIVE_SPEED", "-10"))  # -50 (half speed) .. 100
     live_idle_s: float = float(_env("VOLC_LIVE_IDLE_S", "180"))  # hang up after this much silence
 

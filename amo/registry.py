@@ -1,7 +1,7 @@
 """Build engine stacks by name. A stack spec is either a preset name or per-stage picks:
 
     "local" | "aliyun" | "volc"
-    "asr=local,llm=volc,tts=aliyun"      (mix-and-match for A/B)
+    "asr=local,llm=volc,tts=aliyun"      (mix-and-match)
 
 Providers are created once and reused (local models stay loaded)."""
 from __future__ import annotations
@@ -80,29 +80,29 @@ def parse(spec: str) -> dict[str, str]:
     return picks
 
 
+def build_voice(engine: str, voice: str | None, reading: bool = False) -> Stack:
+    """The engines behind a live choice (doubao | aliyun | local), speaking in the chosen voice.
+    `reading` prepares the meditation voice, which for local is a separate 3 GB model."""
+    from .voices import pick
+
+    v = pick(engine, voice)
+    s = build("volc" if engine == "doubao" else engine)
+    if engine == "local":
+        if reading:
+            return Stack(s.label, s.asr, s.llm, s.tts, s.med_tts.with_voice(v.id))
+        return Stack(s.label, s.asr, s.llm, s.tts.with_voice(v.id))
+    if engine == "aliyun":
+        from .providers.aliyun import AliyunTTS
+        return Stack(s.label, s.asr, s.llm, AliyunTTS(voice=v.read))
+    from .providers.volc import VolcTTS
+    return Stack(s.label, s.asr, s.llm, VolcTTS(voice=v.id))
+
+
 def build(spec: str) -> Stack:
     p = parse(spec)
     label = p["asr"] if len(set(p.values())) == 1 else f"asr={p['asr']},llm={p['llm']},tts={p['tts']}"
     med = get_tts("local-med") if p["tts"] == "local" else get_tts(p["tts"])
     return Stack(label, get_asr(p["asr"]), get_llm(p["llm"]), get_tts(p["tts"]), med)
-
-
-def prewarm(stack: Stack) -> list:
-    """Open each online engine's connection in the background (called when the user starts
-    talking, so connecting does not add to the wait). Failures surface on the real call."""
-    import threading
-
-    def run(fn):
-        try:
-            fn()
-        except Exception:
-            pass
-
-    jobs = [threading.Thread(target=run, args=(c.warm,), daemon=True)
-            for c in (stack.asr, stack.llm, stack.tts) if hasattr(c, "warm")]
-    for j in jobs:
-        j.start()
-    return jobs
 
 
 def available() -> dict[str, bool]:

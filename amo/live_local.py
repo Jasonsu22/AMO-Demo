@@ -52,6 +52,8 @@ class Reply:
 
 
 class LocalLiveSession(LiveSession):
+    ENGINE = "local"  # its voice comes with the stack
+
     def __init__(self, session_id, send_event, send_audio, stack, label: str = "live:local"):
         super().__init__(session_id, send_event, send_audio)
         self.stack, self.label = stack, label

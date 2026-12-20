@@ -191,6 +191,7 @@ class LocalTTS:
         self.name = f"local:{self.model_id.split('/')[-1]}/{self.voice}"
         self.sample_rate = 24000
         self._m = None
+        self._owner: LocalTTS | None = None  # set on copies made by with_voice
 
     def load(self):
         with _LOAD_LOCK:
@@ -203,8 +204,18 @@ class LocalTTS:
                 list(self.stream("你好。"))  # warm-up
         return self
 
+    def with_voice(self, voice: str) -> "LocalTTS":
+        """The same model speaking as someone else; the weights are shared."""
+        self.load()
+        other = copy.copy(self)
+        other.voice, other.name, other._owner = voice, f"{self.name.rsplit('/', 1)[0]}/{voice}", self
+        return other
+
     def unload(self):
         """Free the weights (the 3 GB meditation voice is only needed during a session)."""
+        if self._owner:
+            self._m = None
+            return self._owner.unload()
         import mlx.core as mx
 
         with _LOAD_LOCK:

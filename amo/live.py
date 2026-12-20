@@ -26,6 +26,7 @@ from .config import SETTINGS
 from .net import open_socket
 from .prompts import LIVE_GREETING, LIVE_SYSTEM
 from .turns import BLOCK, VoiceDetector
+from .voices import pick
 
 FRAME = 640  # 20 ms of 16 kHz int16 mono, the size the service asks for
 FRAME_S = 0.02
@@ -49,11 +50,14 @@ class LiveSession:
     Subclasses change the service by overriding _endpoint, _open, _receive and MIC_EVENT."""
 
     LABEL = LABEL
+    ENGINE = "doubao"
     MIC_EVENT = "input_audio_buffer.append"
     problem = staticmethod(problem)
 
-    def __init__(self, session_id: str, send_event: Callable[[dict], Awaitable], send_audio: Callable[[bytes], Awaitable]):
+    def __init__(self, session_id: str, send_event: Callable[[dict], Awaitable], send_audio: Callable[[bytes], Awaitable],
+                 speaker: str | None = None):
         self.session_id, self.send_event, self.send_audio = session_id, send_event, send_audio
+        self.speaker = pick(self.ENGINE, speaker).id
         self.mic = bytearray()
         self.stop = asyncio.Event()
         self.reason = "hangup"
@@ -141,10 +145,10 @@ class LiveSession:
             "model": v.live_model, "instructions": LIVE_SYSTEM,
             "audio": {"input": {"format": {"type": "pcm", "rate": 16000}},
                       "output": {"format": {"type": "pcm_s16le", "rate": OUT_RATE},
-                                 "voice": v.live_voice, "speed": v.live_speed}}},
+                                 "voice": self.speaker, "speed": v.live_speed}}},
             extension={"asr": {}, "tts": {}, "dialog": {}})
         await self._expect(ws, "session.created")
-        await self.send_event({"type": "ready", "greeting": LIVE_GREETING, "voice": v.live_voice})
+        await self.send_event({"type": "ready", "greeting": LIVE_GREETING, "voice": self.speaker})
         store.add_turn(self.session_id, "assistant", LIVE_GREETING, detect_lang(LIVE_GREETING), self.LABEL)
         await self._send(ws, "speech_text_buffer.commit", text=LIVE_GREETING)
 

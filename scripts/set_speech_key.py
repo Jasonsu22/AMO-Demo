@@ -40,15 +40,15 @@ def main() -> int:
     os.environ[NAME] = key  # config reads the environment first, so this checks the new key
     sys.path.insert(0, str(ROOT))
     from amo import live
-    from amo.audio import read_wav
-    from amo.providers.volc import VolcASR
+    from amo.providers.base import synth
+    from amo.providers.volc import VolcTTS
 
     if problem := live.problem():
         print("✗", problem, "\n  .env is unchanged.")
         return 1
     print("Checking it with Doubao…")
     try:
-        heard = VolcASR().transcribe(read_wav(ROOT / "bench" / "audio" / "zh1.wav")[0]).text
+        seconds = len(synth(VolcTTS(), "晚安。")) / VolcTTS.sample_rate
     except Exception as e:
         if "Invalid X-Api-Key" in str(e):
             print("✗ Doubao rejected this key; .env is unchanged.")
@@ -57,7 +57,7 @@ def main() -> int:
         print("✓ Saved, but the test call failed for another reason:", str(e)[:200])
         return 0
     save(ROOT / ".env", key)
-    print("✓ Saved and working. Doubao heard:", heard)
+    print(f"✓ Saved and working. Doubao spoke for {seconds:.1f} s.")
     return 0
 
 

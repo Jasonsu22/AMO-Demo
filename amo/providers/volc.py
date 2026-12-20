@@ -26,7 +26,7 @@ import numpy as np
 
 from ..audio import to_pcm16, wav_bytes
 from ..config import SETTINGS
-from ..net import http_client, open_socket, warm_http
+from ..net import http_client, open_socket
 from .base import ASRResult
 
 SPEECH = "https://openspeech.bytedance.com/api/v3"
@@ -74,8 +74,6 @@ class VolcASR:
     def __init__(self, resource: str | None = None):
         self.resource = resource or V.asr_resource
         self.name = f"volc:{self.resource}"
-        self._lock = threading.Lock()
-        self._spare = None  # (opened_at, socket) connected while the user is still talking
 
     def transcribe(self, audio16k: np.ndarray) -> ASRResult:
         return self._stream(audio16k) if ".sauc." in self.resource else self._flash(audio16k)
@@ -87,38 +85,12 @@ class VolcASR:
         return connect(ASR_WS, additional_headers=h, open_timeout=15, close_timeout=1, max_size=None,
                        sock=open_socket(ASR_WS))
 
-    def warm(self) -> None:
-        if ".sauc." not in self.resource:
-            return
-        with self._lock:
-            if self._spare and time.monotonic() - self._spare[0] < 20:
-                return
-            old, self._spare = self._spare, None
-            self._spare = (time.monotonic(), self._connect())
-        if old:
-            old[1].close()
-
-    def _take(self):
-        with self._lock:  # waits for a warm-up that is still connecting
-            spare, self._spare = self._spare, None
-        if spare and time.monotonic() - spare[0] < 60:
-            return spare[1], True
-        if spare:
-            spare[1].close()
-        return self._connect(), False
-
     def _stream(self, audio16k: np.ndarray) -> ASRResult:
-        from websockets.exceptions import ConnectionClosed, InvalidStatus
+        from websockets.exceptions import InvalidStatus
 
         t = time.perf_counter()
         try:
-            ws, reused = self._take()
-            try:
-                text = self._recognize(ws, audio16k)
-            except (ConnectionClosed, TimeoutError, RuntimeError):
-                if not reused:
-                    raise
-                text = self._recognize(self._connect(), audio16k)  # the spare had gone stale
+            text = self._recognize(self._connect(), audio16k)
         except InvalidStatus as e:
             detail = (e.response.body or b"").decode(errors="replace")[:300]
             raise RuntimeError(f"Volc ASR HTTP {e.response.status_code}: {detail}") from None
@@ -165,9 +137,6 @@ class VolcLLM:
         self.name = f"volc:{self.chat_model}"
         self._c = None
 
-    def warm(self) -> None:
-        warm_http(V.ark_base_url)
-
     def stream(self, messages, max_tokens=300, temperature=0.7, long=False) -> Iterator[str]:
         if self._c is None:
             from openai import OpenAI
@@ -190,9 +159,6 @@ class VolcTTS:
         self.voice = voice or V.tts_voice
         self.resource = resource or V.tts_resource
         self.name = f"volc:{self.resource}/{self.voice}"
-
-    def warm(self) -> None:
-        warm_http(SPEECH)
 
     def stream(self, text: str, style: str | None = None, lang: str = "auto") -> Iterator[np.ndarray]:
         if not text.strip():

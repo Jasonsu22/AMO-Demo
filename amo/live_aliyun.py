@@ -38,6 +38,7 @@ class Segment:
 
 class AliyunLiveSession(LiveSession):
     LABEL = "live:aliyun"
+    ENGINE = "aliyun"
     MIC_EVENT = "session.input_audio.append"
 
     def __init__(self, *args):
@@ -62,10 +63,10 @@ class AliyunLiveSession(LiveSession):
     async def _open(self, ws) -> None:
         o = SETTINGS.online
         await self._send(ws, "session.update", session={
-            "model": o.live_model, "modalities": ["text", "audio"], "voice": o.live_voice,
+            "model": o.live_model, "modalities": ["text", "audio"], "voice": self.speaker,
             "instructions": LIVE_SYSTEM_QWEN, "turn_detection": {"type": "duplex"}, "delegation": {"type": "client"}})
         await self._expect(ws, "session.updated")
-        await self.send_event({"type": "ready", "greeting": "", "voice": o.live_voice})
+        await self.send_event({"type": "ready", "greeting": "", "voice": self.speaker})
         await self._send(ws, "session.item.create", item={
             "role": "user", "type": "message", "content": [{"type": "input_text", "text": LIVE_OPENING}]})
 

@@ -1,0 +1,17 @@
+# Versions the demo was tested with (Python 3.12)
+fastapi==0.168.1
+uvicorn[standard]==0.58.0
+websockets==17.4
+httpx==0.29.0
+openai==3.72.0
+dashscope==2.1.6
+python-dotenv==1.2.4
+numpy==2.5.5
+soundfile==0.14.0
+onnxruntime==1.32.0
+transformers==5.27.1
+huggingface_hub
+
+# Local models: Macs with Apple silicon only. Everywhere else the online engines still work.
+mlx-lm==0.32.2; sys_platform == "darwin" and platform_machine == "arm64"
+mlx-audio==0.6.12; sys_platform == "darwin" and platform_machine == "arm64"
