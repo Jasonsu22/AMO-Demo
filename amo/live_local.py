@@ -263,7 +263,7 @@ class LocalLiveSession(LiveSession):
         if not reply.user_text:
             return
         heard_s = 0.0 if reply.started is None else (time.monotonic() - reply.started if cut else reply.sent_s + 1)
-        said = "".join(s for s, at in reply.sentences if at < heard_s)
+        said = reply.text.strip() if not cut else self._heard_part(reply, heard_s)
         if cut and heard_s < MIN_HEARD_S:
             self.unanswered = f"{self.unanswered} {reply.user_text}".strip()
             return
@@ -273,6 +273,18 @@ class LocalLiveSession(LiveSession):
         store.add_turn(self.session_id, "assistant", said, detect_lang(said), self.label,
                        {"first_audio_s": reply.first_audio_s, "interrupted": cut})
         self._read_ahead()
+
+    @staticmethod
+    def _heard_part(reply: Reply, heard_s: float) -> str:
+        """About how much of the text was spoken before the user cut in, up to a natural break."""
+        if reply.sentences:
+            return "".join(s for s, at in reply.sentences if at < heard_s)
+        text = reply.text.strip()
+        pace = 4 if detect_lang(text) != "en" else 13  # characters per second, while the length is unknown
+        total = reply.sent_s if reply.complete else max(reply.sent_s, len(text) / pace)
+        done = int(len(text) * min(1.0, heard_s / max(total, 0.1)))
+        end = next((i + 1 for i in range(done, len(text)) if text[i] in "，。！？,.!?;；"), len(text))
+        return text[:end]
 
     def _read_ahead(self) -> None:
         """Let the model read the conversation so far now, not after the user's next turn."""

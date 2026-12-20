@@ -4,6 +4,8 @@ Yields events so the web demo can play audio as it arrives and the benchmark can
 every stage. Timings are measured from the moment the user's speech ended (t0)."""
 from __future__ import annotations
 
+import queue
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Iterator
@@ -14,7 +16,7 @@ from . import store
 from .audio import SentenceSplitter, clean_for_tts, detect_lang, trim_stream
 from .config import SETTINGS
 from .prompts import CHAT_SYSTEM, REPLY_HINT
-from .providers.local import threaded
+from .providers.local import TextFeed, threaded
 from .registry import Stack
 
 
@@ -80,7 +82,55 @@ def chat_turn(stack: Stack, conv: Conversation | None, *, audio16k: np.ndarray |
             audio_total += len(chunk)
             yield Event("audio", audio=chunk, sample_rate=tts_rate)
 
-    try:
+    def in_one_take() -> Iterator[Event]:
+        """For voices that can speak a reply while it is being written (steadier tone)."""
+        nonlocal reply, audio_total
+        feed, written, stop, failed = TextFeed(), queue.Queue(), threading.Event(), []
+
+        def write():
+            source = stack.llm.stream(messages, max_tokens=max_tokens, temperature=0.7)
+            try:
+                for delta in source:
+                    if stop.is_set():
+                        source.close()
+                        break
+                    tm.setdefault("llm_first_token_s", el())
+                    written.put(delta)
+                    feed.put(delta)
+                tm["llm_done_s"] = el()
+            except Exception as e:
+                failed.append(e)
+            finally:
+                feed.close()
+
+        def new_words() -> Iterator[Event]:
+            nonlocal reply
+            while not written.empty():
+                delta = written.get()
+                reply += delta
+                yield Event("token", text=delta)
+
+        writer = threading.Thread(target=write, daemon=True)
+        writer.start()
+        voice = stack.tts.say(feed, style=SETTINGS.chat_style, lang=lang)
+        try:
+            for chunk in trim_stream(voice, tts_rate):
+                yield from new_words()
+                if len(chunk):
+                    tm.setdefault("first_sentence_s", el())
+                    tm.setdefault("first_audio_s", el())
+                    audio_total += len(chunk)
+                    yield Event("audio", audio=chunk, sample_rate=tts_rate)
+            writer.join()
+            yield from new_words()
+            if failed:
+                raise failed[0]
+        finally:
+            stop.set()
+            voice.close()
+
+    def in_sentences() -> Iterator[Event]:
+        nonlocal reply
         for delta in threaded(stack.llm.stream(messages, max_tokens=max_tokens, temperature=0.7)):
             tm.setdefault("llm_first_token_s", el())
             reply += delta
@@ -90,6 +140,9 @@ def chat_turn(stack: Stack, conv: Conversation | None, *, audio16k: np.ndarray |
         tm["llm_done_s"] = el()
         for s in splitter.flush():
             yield from speak(s)
+
+    try:
+        yield from (in_one_take() if hasattr(stack.tts, "say") else in_sentences())
     except Exception as e:  # keep the demo alive; report the failing stage
         tm["error"] = f"{type(e).__name__}: {e}"
         yield Event("error", text=tm["error"])

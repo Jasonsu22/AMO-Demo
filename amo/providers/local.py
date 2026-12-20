@@ -15,6 +15,7 @@ from typing import Callable, Iterator
 
 import numpy as np
 
+from ..audio import clean_for_tts
 from ..config import SETTINGS
 from .base import ASRResult
 
@@ -162,6 +163,27 @@ class LocalLLM:
                 yield piece
 
 
+class TextFeed:
+    """Text that is still being written, for a voice that starts speaking meanwhile."""
+
+    def __init__(self):
+        self.text, self.closed, self._change = "", False, threading.Condition()
+
+    def put(self, delta: str) -> None:
+        with self._change:
+            self.text += delta
+            self._change.notify_all()
+
+    def close(self) -> None:
+        with self._change:
+            self.closed = True
+            self._change.notify_all()
+
+    def wait(self, seen: int) -> None:
+        with self._change:
+            self._change.wait_for(lambda: self.closed or len(self.text) > seen, timeout=30)
+
+
 class LocalTTS:
     def __init__(self, model: str | None = None, voice: str | None = None):
         self.model_id = model or SETTINGS.local.tts
@@ -204,10 +226,113 @@ class LocalTTS:
                 lang_code=lang_code,
                 stream=True,
                 streaming_interval=0.4,
+                max_tokens=self._limit(len(self._m.tokenizer.encode(text))),
             ):
                 yield np.array(r.audio, dtype=np.float32)
 
         yield from mlx_iter(gen)
+
+    @staticmethod
+    def _limit(text_tokens: int) -> int:
+        """Most 80 ms steps a text can need; now and then the model would go on for minutes."""
+        return max(75, 10 * text_tokens)
+
+    def say(self, feed: TextFeed, style: str | None = None, lang: str = "auto") -> Iterator[np.ndarray]:
+        """Speak a reply in ONE take while it is being written. Separate takes per sentence each
+        pick their own pitch and mood, which sounds like the speaker keeps changing.
+
+        Uses the model's text-streaming mode (one text token per 80 ms step), which mlx-audio
+        does not expose; the loop follows its _generate_with_instruct (mlx-audio 0.6.12)."""
+        self.load()
+        seen = 0
+        for chunk in mlx_iter(lambda: self._take(feed, style, lang)):
+            if chunk is None:  # caught up with the writer; let it use the GPU
+                feed.wait(seen)
+                seen = len(feed.text)
+            else:
+                yield chunk
+
+    def _take(self, feed: TextFeed, style: str | None, lang: str):
+        import mlx.core as mx
+
+        m, talker, cfg = self._m, self._m.talker, self._m.config.talker_config
+        fed: list[int] = []
+
+        def unread() -> list[int]:
+            closed, text = feed.closed, clean_for_tts(feed.text)
+            ids = m.tokenizer.encode(text) if text else []
+            return ids[len(fed) :] if closed else ids[len(fed) : -2]  # the last tokens may still change
+
+        while not feed.closed and len(unread()) < 3:
+            yield None
+        ids = unread()
+        if not ids:
+            return
+        embed = lambda t: talker.text_projection(talker.get_text_embeddings()(mx.array([t])))  # noqa: E731
+        end_mark, pad = embed([m.config.tts_eos_token_id]), embed([m.config.tts_pad_token_id])
+        # everything up to the text is the same as for a one-letter text; keep only that part
+        whole, _, _ = m._prepare_generation_inputs(
+            text="a", language={"zh": "chinese", "en": "english"}.get(lang, "auto"), speaker=self.voice, instruct=style)
+        start = talker.get_input_embeddings()(mx.array([[cfg.codec_bos_id]]))
+        x = mx.concatenate([whole[:, :-3], embed(ids[:1]) + start], axis=1)
+        fed.append(ids[0])
+
+        opts = m._resolve_generation_options(None, None, None, None, None)
+        pick = {k: opts[k] for k in ("temperature", "top_k", "top_p")}
+        eos, vocab = cfg.codec_eos_token_id, cfg.vocab_size
+        special = [i for i in range(vocab - 1024, vocab) if i != eos]
+        cache, code_cache = talker.make_cache(), talker.code_predictor.make_cache()
+        decoder = m.speech_tokenizer.decoder
+        decoder.reset_streaming_state()
+        firsts, codes, ended, steps = [], [], False, 0
+
+        def sound():
+            wav = decoder.streaming_step(mx.transpose(mx.stack(codes, axis=1), (0, 2, 1))).squeeze(1)[0]
+            codes.clear()
+            return np.array(wav, dtype=np.float32)
+
+        try:
+            while not ended or steps < self._limit(len(fed)):
+                logits, hidden = talker(x, cache=cache)
+                first = m._sample_token(logits, **pick, repetition_penalty=opts["repetition_penalty"],
+                                        generated_tokens=firsts or None,
+                                        suppress_tokens=special if ended else [*special, eos])
+                tokens = [first]
+                for c in code_cache:
+                    c.keys = c.values = None
+                    c.offset = 0
+                for i in range(cfg.num_code_groups - 1):
+                    q = (mx.concatenate([hidden[:, -1:, :], talker.get_input_embeddings()(first)], axis=1) if i == 0
+                         else talker.code_predictor.codec_embedding[i - 1](tokens[-1]))
+                    guess, code_cache, _ = talker.code_predictor(q, cache=code_cache, generation_step=i)
+                    tokens.append(m._sample_token(guess, **pick))
+                spoken = talker.get_input_embeddings()(first)
+                for i, code in enumerate(tokens[1:]):
+                    spoken = spoken + talker.code_predictor.codec_embedding[i](code)
+                mx.eval(spoken, first)
+                if int(first[0, 0]) == eos:
+                    break
+                firsts.append(int(first[0, 0]))
+                codes.append(mx.concatenate(tokens, axis=1))
+                steps += 1
+                if len(codes) >= 5:
+                    yield sound()
+                if ended:
+                    x = pad + spoken
+                    continue
+                while not (ids := unread()) and not feed.closed:
+                    yield None
+                if ids:
+                    fed.append(ids[0])
+                    x = embed(ids[:1]) + spoken
+                else:
+                    ended = True
+                    x = end_mark + spoken
+            if codes:
+                yield sound()
+        finally:
+            decoder.reset_streaming_state()
+            mx.clear_cache()
 
 
 def threaded(it: Iterator) -> Iterator:

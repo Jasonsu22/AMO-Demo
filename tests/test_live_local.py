@@ -33,6 +33,15 @@ class TalkingTTS:  # a real voice, for the self-hearing test
         x = np.interp(np.arange(int(len(x) * 1.5)) / 1.5, np.arange(len(x)), x).astype(np.float32)
         for i in range(0, len(x), 9600): time.sleep(.12); yield x[i:i + 9600]
 
+class OneTakeTTS:  # speaks while the text is written, like the local voice
+    name, sample_rate = "fake", 24000
+    def say(self, feed, style=None, lang="auto"):
+        n = 0
+        while not feed.closed or n < 10:
+            if len(feed.text) < 5: feed.wait(len(feed.text)); continue
+            time.sleep(.06); n += 1; yield np.full(9600, .2, np.float32)
+    def stream(self, text, style=None, lang="auto"): yield np.full(24000, .2, np.float32)
+
 class TTS:
     name, sample_rate = "fake", 24000
     def stream(self, text, style=None, lang="auto"):
@@ -113,6 +122,8 @@ async def main():
         stop = time.monotonic(); await wait("user_final", 2); assert not [1 for x, kk, _ in log if kk == "audio" and stop + .05 < x < stop + 1.5], "old reply kept talking"; await wait("bot_final", 2); await asyncio.sleep(.2)
     log, rows = await call(cut); print("interrupted reply keeps only what was heard:", rows[1]); assert rows[1] == ("assistant", "First sentence here.")
 
+    log, rows = await call(cut, OneTakeTTS); print("same with a one-take voice:", rows[1]); assert rows[1] == ("assistant", "First sentence here.")
+    log, rows = await call(plain, OneTakeTTS); assert [r for r, _ in rows] == ["user", "assistant"] * 3 and rows[1][1].split() == "First sentence here. Second sentence here.".split(), rows
     LLM.asked.clear()
     async def early(say, wait, log):  # the pillow starts, but the user was only thinking
         await say(speech("zh1", 0, .5)); await wait("bot_partial", 1); await say(speech("zh1", .5, 1)); await wait("user_final", 2); await wait("bot_final", 1); await asyncio.sleep(.2)
