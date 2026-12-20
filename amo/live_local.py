@@ -180,7 +180,7 @@ class LocalLiveSession(LiveSession):
         if not text or reply.cancel.is_set():
             return
         asked = f"{self.unanswered} {text}".strip()
-        conv = Conversation(self.session_id, list(self.conv.history))
+        conv = Conversation(self.session_id, list(self.conv.history), role_note=self.role_note)
         events = chat_turn(self.stack, conv, text=asked, log=False)
         try:
             for ev in events:
@@ -291,5 +291,6 @@ class LocalLiveSession(LiveSession):
     def _read_ahead(self) -> None:
         """Let the model read the conversation so far now, not after the user's next turn."""
         if hasattr(self.stack.llm, "prime"):
+            self.conv.role_note = self.role_note
             messages = self.conv.messages("")[:-1]
             threading.Thread(target=lambda: self.stack.llm.prime(messages), daemon=True).start()

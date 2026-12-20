@@ -1,5 +1,8 @@
 """Browser demo: the web page plays the pillow (mic + speaker), this server plays the cloud.
 
+The app:          index.html is the designer's file, connect.js joins it to the engines, companion.py answers it
+The earlier page: http://localhost:8765/pillow
+
 Run:  .venv/bin/python -m uvicorn server.app:app --port 8765
 Open: http://localhost:8765
 
@@ -20,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,9 +37,12 @@ from amo import store  # noqa: E402
 from amo.audio import to_pcm16  # noqa: E402
 from amo.pipeline import chat_turn  # noqa: E402
 from amo.registry import build, build_voice  # noqa: E402
+from amo.prompts import ROLES  # noqa: E402
 from amo.voices import catalog  # noqa: E402
+from server.companion import router  # noqa: E402
 
 app = FastAPI(title="AMO pillow voice demo")
+app.include_router(router)
 ENGINE_STACK = {"doubao": "volc", "aliyun": "aliyun", "local": "local"}
 ACTIVE_MED: set = set()  # running meditations; the last one out frees the meditation voice
 app.mount("/static", StaticFiles(directory=ROOT / "server" / "static"), name="static")
@@ -68,7 +74,18 @@ async def warm_local():
 
 @app.get("/")
 async def index():
-    return FileResponse(ROOT / "server" / "static" / "index.html", headers={"Cache-Control": "no-cache"})
+    """The app. Its own files get their date in the address, so a browser never keeps an old copy."""
+    static = ROOT / "server" / "static"
+    page = (static / "index.html").read_text(encoding="utf-8")
+    for name in ("connect.js", "connect.css"):
+        page = page.replace(f"/static/{name}", f"/static/{name}?v={int((static / name).stat().st_mtime)}")
+    return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/pillow")
+async def pillow():
+    """The earlier page: shows the airbag moving with the meditation."""
+    return FileResponse(ROOT / "server" / "static" / "pillow.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/voices")
@@ -124,7 +141,7 @@ def same_origin(sock: WebSocket) -> bool:
 
 
 @app.websocket("/ws/live")
-async def ws_live(sock: WebSocket, session: str = "", engine: str = "doubao", voice: str = ""):
+async def ws_live(sock: WebSocket, session: str = "", engine: str = "doubao", voice: str = "", role: str = ""):
     """Live talk (engine: doubao | aliyun | local). client -> binary int16 16 kHz mic audio, {"type":"stop"};
     server -> JSON events (see amo/live.py) and the same binary audio frames as /ws."""
     if not same_origin(sock):
@@ -153,6 +170,7 @@ async def ws_live(sock: WebSocket, session: str = "", engine: str = "doubao", vo
                lambda pcm: send(sock.send_bytes, header + pcm))
     call = (LocalLiveSession(sid, *outlets, stack) if local
             else (AliyunLiveSession if engine == "aliyun" else live.LiveSession)(sid, *outlets, voice))
+    call.role_note = ROLES.get(role, "")
 
     async def read_browser():
         while True:

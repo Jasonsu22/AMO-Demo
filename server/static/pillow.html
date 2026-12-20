@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMO · 睡眠抱枕 Demo</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M20 4a12 12 0 1 0 8 20A10 10 0 0 1 20 4z' fill='%23f3d9a4'/></svg>">
+<style>
+:root{
+  --ink:#0b0d1f; --night:#11143a; --deep:#1a1d4e;
+  --glass:rgba(255,255,255,.055); --glass-2:rgba(255,255,255,.09); --hair:rgba(255,255,255,.10);
+  --text:#ecebf7; --mute:#a3a5c8; --faint:#6d7099;
+  --moon:#f3d9a4; --lav:#b8a6ff; --lav-2:#8f7cf0; --mint:#8fe0c0; --rose:#ff9fb4;
+  --serif: "Songti SC","New York","Iowan Old Style",ui-serif,Georgia,serif;
+  --sans: -apple-system,"PingFang SC","Helvetica Neue","Hiragino Sans GB",sans-serif;
+  --r: 22px;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:15px/1.6 var(--sans);color:var(--text);background:radial-gradient(1200px 700px at 70% -10%,#2b2a6e 0%,transparent 60%),radial-gradient(900px 600px at 0% 110%,#2a1d55 0%,transparent 55%),linear-gradient(180deg,var(--night),var(--ink));overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.sky{position:fixed;inset:0;pointer-events:none;opacity:.55;background-image:
+  radial-gradient(1px 1px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 28% 62%,#fff 50%,transparent 51%),
+  radial-gradient(1.5px 1.5px at 44% 12%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 63% 38%,#fff 50%,transparent 51%),
+  radial-gradient(1px 1px at 81% 22%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 91% 71%,#fff 50%,transparent 51%),
+  radial-gradient(1px 1px at 7% 84%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 52% 88%,#fff 50%,transparent 51%),
+  radial-gradient(1px 1px at 73% 93%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 35% 33%,#fff 50%,transparent 51%);
+  animation:twinkle 9s ease-in-out infinite alternate}
+@keyframes twinkle{to{opacity:.25}}
+
+/* ---------- header */
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;padding:16px 32px;backdrop-filter:blur(18px);background:linear-gradient(180deg,rgba(11,13,31,.75),rgba(11,13,31,.35));border-bottom:1px solid var(--hair)}
+.brand{display:flex;align-items:center;gap:10px;min-width:210px}
+.brand svg{width:26px;height:26px;filter:drop-shadow(0 0 10px rgba(243,217,164,.55))}
+.brand b{font:600 19px/1 var(--serif);letter-spacing:.14em}
+.brand span{color:var(--mute);font-size:12.5px;letter-spacing:.06em}
+nav.flow{flex:1;display:flex;justify-content:center;gap:6px}
+nav.flow button{all:unset;cursor:pointer;display:flex;align-items:center;gap:9px;padding:8px 16px;border-radius:999px;color:var(--mute);font-size:14px;transition:.25s}
+nav.flow button i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:1px solid var(--hair)}
+nav.flow button:hover{color:var(--text)}
+nav.flow button.on{background:var(--glass-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--hair)}
+nav.flow button.on i{background:var(--moon);color:var(--ink);border-color:transparent}
+nav.flow .sep{align-self:center;width:22px;height:1px;background:var(--hair)}
+.tools{display:flex;align-items:center;gap:10px;min-width:210px;justify-content:flex-end}
+
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.dot.off{background:#555a80;box-shadow:none}
+.iconbtn{all:unset;cursor:pointer;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--glass);box-shadow:inset 0 0 0 1px var(--hair);color:var(--mute)}
+.iconbtn:hover{color:var(--text);background:var(--glass-2)} .iconbtn.on{color:var(--moon)}
+.iconbtn svg{width:17px;height:17px}
+
+/* ---------- views */
+main{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:22px 32px 40px}
+.view{display:none;animation:fade .5s ease} .view.on{display:grid}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+#v-chat{grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:stretch}
+.stage{position:relative;min-height:600px;border-radius:32px;background:radial-gradient(500px 380px at 50% 40%,rgba(143,124,240,.16),transparent 70%),var(--glass);box-shadow:inset 0 0 0 1px var(--hair);display:flex;flex-direction:column;align-items:center;padding:30px 40px 26px;overflow:hidden}
+.eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--faint)}
+.stage h2{font:500 26px/1.35 var(--serif);margin-top:8px;text-align:center;letter-spacing:.02em}
+
+/* the pillow orb */
+.orbwrap{position:relative;width:250px;height:250px;margin:18px 0 12px;display:grid;place-items:center}
+.orb{--s:1;--glow:.45;width:176px;height:176px;border-radius:50%;cursor:pointer;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(circle at 35% 30%,#fff7e6 0%,#e9dcff 18%,#b6a2ff 45%,#6c58d8 75%,#3a2d8f 100%);
+  box-shadow:0 0 calc(40px + 60px*var(--glow)) rgba(155,135,255,calc(.35 + .4*var(--glow))),inset -18px -22px 50px rgba(30,15,90,.55),inset 10px 12px 30px rgba(255,255,255,.35);
+  transform:scale(var(--s));transition:transform .12s linear,box-shadow .3s;display:grid;place-items:center}
+.orb.idle{animation:breathe 7s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(.96)}45%{transform:scale(1.04)}}
+.orb .mic{width:34px;height:34px;opacity:.85;color:#2b1f7a;transition:.3s}
+.orb.thinking .mic,.orb.speaking .mic{opacity:0}
+.ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(184,166,255,.25);transform:scale(.8);opacity:0;pointer-events:none}
+.orb.listening ~ .ring{animation:ripple 1.8s ease-out infinite} .orb.listening ~ .ring.r2{animation-delay:.9s}
+@keyframes ripple{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+.orb.thinking{animation:think 1.6s ease-in-out infinite}
+@keyframes think{0%,100%{filter:hue-rotate(0) brightness(1)}50%{filter:hue-rotate(-25deg) brightness(1.15)}}
+.status{min-height:22px;text-align:center;font-size:13px;color:var(--mute);letter-spacing:.04em}
+.status b{color:var(--moon);font-weight:500}
+
+.captions{width:100%;max-width:620px;margin-top:12px;min-height:128px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+.cap-user{color:var(--mute);font-size:15px;min-height:24px}
+.cap-bot{font:400 21px/1.6 var(--serif);color:var(--text);min-height:68px;transition:opacity .4s}
+.cap-bot.empty{color:var(--faint);font-size:17px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:24px}
+.chip{font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--hair);color:var(--mute);font-variant-numeric:tabular-nums}
+.chip.good{color:var(--mint);box-shadow:inset 0 0 0 1px rgba(143,224,192,.35)} .chip.warn{color:#f6c58a;box-shadow:inset 0 0 0 1px rgba(246,197,138,.35)}
+body.nometrics .chips{visibility:hidden}
+
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:14px;font-size:14px;font-weight:500;background:var(--glass-2);box-shadow:inset 0 0 0 1px var(--hair);transition:.2s;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.14)}
+.btn.primary{background:linear-gradient(135deg,var(--moon),#e8b98a);color:#2a1e10;box-shadow:0 8px 24px rgba(243,217,164,.25)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.hint{margin-top:12px;font-size:12px;color:var(--faint)} kbd{font:11px var(--sans);padding:1px 6px;border-radius:5px;border:1px solid var(--hair);color:var(--mute)}
+
+.engines{display:flex;gap:16px;justify-content:center;margin-top:14px;font-size:13px;color:var(--faint)}
+.engines button{all:unset;cursor:pointer;padding:3px 2px;border-bottom:1.5px solid transparent;transition:.2s}
+.engines button.on{color:var(--moon);border-color:var(--moon)} .engines button.off{opacity:.45}
+.orb .hang{display:none;width:34px;height:34px;color:#2b1f7a}
+body.incall .orb .mic{display:none} body.incall .orb:hover .hang{display:block}
+.voicebtn,.voicepill{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;color:var(--mute);background:var(--glass);box-shadow:inset 0 0 0 1px var(--hair);transition:.2s}
+.voicebtn{margin-top:20px;padding:10px 16px;border-radius:999px;font-size:13.5px} .voicebtn svg{width:18px;height:18px;color:var(--lav)} .voicebtn b{color:var(--text);font-weight:600} .voicebtn em{font-style:normal;color:var(--moon);font-size:12.5px}
+.voicepill{padding:7px 12px;border-radius:12px;font-size:13px;color:var(--text);white-space:nowrap}
+.voicebtn:hover,.voicepill:hover{background:var(--glass-2)}
+.engines button:focus-visible,.voicebtn:focus-visible,.voicepill:focus-visible,.vcard:focus-within{outline:2px solid var(--lav);outline-offset:2px}
+dialog#voices{margin:auto;border:0;padding:24px 26px 26px;width:min(760px,calc(100vw - 24px));max-height:min(86vh,760px);overflow-y:auto;border-radius:26px;color:var(--text);background:linear-gradient(180deg,#20235a,#14173c);box-shadow:0 30px 90px rgba(0,0,0,.6),inset 0 0 0 1px var(--hair)}
+dialog#voices::backdrop{background:rgba(6,7,20,.6);backdrop-filter:blur(6px)}
+.vhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px} .vhead h2{font:500 21px/1.35 var(--serif)} .vhead small{display:block;font:13px var(--sans);color:var(--mute)}
+#voices .engines{justify-content:flex-start;font-size:14px;gap:20px} .vnote{color:var(--mute);font-size:12.5px;margin:12px 0 14px;min-height:20px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.vcard{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px var(--hair);transition:.2s}
+.vcard:hover{background:var(--glass-2)} .vcard.on{box-shadow:inset 0 0 0 2px var(--moon);background:rgba(243,217,164,.08)}
+.vplay{all:unset;cursor:pointer;flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#2b1f7a;background:radial-gradient(circle at 35% 30%,#fff7e6,#cdbcff 55%,#8f7cf0)} .vplay svg{width:16px;height:16px} .vplay .stop{display:none} .vcard.playing .vplay .play{display:none} .vcard.playing .vplay .stop{display:block}
+.vplay[disabled]{opacity:.35;cursor:default}
+.vpick{all:unset;cursor:pointer;flex:1;min-width:0} .vpick b{display:block;font-weight:600;font-size:14.5px} .vpick small{color:var(--mute);font-size:12px}
+
+/* transcript panel */
+.panel{border-radius:var(--r);background:var(--glass);box-shadow:inset 0 0 0 1px var(--hair);padding:20px 20px 14px;display:flex;flex-direction:column;min-height:0;max-height:calc(100vh - 130px)}
+.panel h3{font:500 16px var(--serif);display:flex;justify-content:space-between;align-items:baseline}
+.panel h3 small{font:12px var(--sans);color:var(--faint)}
+.log{margin-top:14px;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:14px;padding-right:4px;flex:1}
+.log::-webkit-scrollbar{width:6px} .log::-webkit-scrollbar-thumb{background:var(--hair);border-radius:3px}
+.turn .who{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:3px}
+.turn .txt{font-size:14px;line-height:1.55}
+.turn.user .txt{color:var(--mute)}
+.turn .chips{justify-content:flex-start;margin-top:6px;min-height:0}
+.empty-log{color:var(--faint);font-size:13px;text-align:center;margin:auto 0;padding:30px 10px}
+.panel .foot{border-top:1px solid var(--hair);margin-top:12px;padding-top:12px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--faint)}
+
+/* ---------- meditation */
+#v-med{grid-template-columns:1fr}
+.medstage{min-height:690px;border-radius:32px;position:relative;overflow:hidden;background:radial-gradient(600px 420px at 50% 45%,rgba(108,88,216,.22),transparent 70%),linear-gradient(180deg,rgba(10,12,32,.5),rgba(5,6,18,.85));box-shadow:inset 0 0 0 1px var(--hair);display:flex;flex-direction:column;align-items:center;padding:36px 40px}
+.phases{display:flex;gap:8px;margin-top:4px}
+.phases span{font-size:12px;padding:4px 12px;border-radius:999px;color:var(--faint);box-shadow:inset 0 0 0 1px var(--hair);transition:.4s}
+.phases span.on{color:var(--ink);background:var(--lav);box-shadow:none} .phases span.done{color:var(--mute)}
+.breath{position:relative;width:340px;height:340px;margin:34px 0 10px;display:grid;place-items:center}
+.halo{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(184,166,255,.18),transparent 65%);transform:scale(.7);transition:transform 4s ease-in-out}
+.borb{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff8ea,#d8caff 30%,#8f7cf0 70%,#4a3aa8);box-shadow:0 0 80px rgba(155,135,255,.55);transform:scale(1);transition:transform 4s ease-in-out}
+.bcue{position:absolute;bottom:-4px;font:500 15px var(--serif);letter-spacing:.3em;color:var(--lav);height:24px}
+.bcount{position:absolute;font:300 34px var(--serif);color:rgba(30,20,90,.75)}
+.medline{max-width:640px;min-height:80px;text-align:center;font:400 22px/1.7 var(--serif);color:#e7e2ff;transition:opacity 1.2s}
+.airbag{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);margin-top:8px}
+.airbag .bar{width:120px;height:6px;border-radius:3px;background:var(--hair);overflow:hidden}
+.airbag .bar i{display:block;height:100%;width:30%;background:linear-gradient(90deg,var(--lav-2),var(--moon));transition:width 4s ease-in-out}
+.medctl{margin-top:auto;display:flex;flex-wrap:wrap;gap:22px;align-items:center;justify-content:center;padding-top:26px}
+.seg{display:flex;padding:4px;border-radius:13px;background:rgba(0,0,0,.2);box-shadow:inset 0 0 0 1px var(--hair)}
+.seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:9px;font-size:13px;color:var(--mute)}
+.seg button.on{background:var(--glass-2);color:var(--text)}
+.ctlgroup{display:flex;flex-direction:column;gap:6px;align-items:center} .ctlgroup label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+input[type=range]{accent-color:var(--lav);width:130px}
+.medmeta{margin-top:14px;font-size:12px;color:var(--faint);min-height:18px;text-align:center}
+body.meditating header{opacity:.25;transition:opacity 1.5s} body.meditating header:hover{opacity:1}
+
+/* ---------- diary (morning, warm paper) */
+#v-diary{grid-template-columns:320px 1fr;gap:28px;align-items:start}
+.morning{border-radius:var(--r);padding:26px;background:linear-gradient(160deg,rgba(255,204,150,.16),rgba(255,160,180,.08) 50%,var(--glass));box-shadow:inset 0 0 0 1px var(--hair);position:sticky;top:96px}
+.morning h2{font:500 24px/1.35 var(--serif);margin:6px 0 10px}
+.morning p{color:var(--mute);font-size:13.5px}
+.morning .btn{margin-top:20px;width:100%;justify-content:center;box-sizing:border-box}
+.morning .stat{margin-top:12px;font-size:12.5px;color:var(--mute);min-height:20px}
+.entries{display:flex;flex-direction:column;gap:22px}
+.entry{border-radius:var(--r);background:#faf5ec;color:#2b2533;padding:30px 34px;box-shadow:0 24px 60px rgba(0,0,0,.35);position:relative}
+.entry .date{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#a08a74}
+.entry h3{font:600 23px/1.4 var(--serif);margin:6px 0 12px;color:#2a2030}
+.mood{display:flex;align-items:center;gap:10px;font-size:13px;color:#7b6a80;margin-bottom:14px}
+.mood i{width:9px;height:9px;border-radius:50%;background:#e6dccd;display:inline-block;margin-right:3px} .mood i.f{background:#c9a36b}
+.entry .sum{font:400 16px/1.85 var(--serif);color:#3a3140}
+.entry .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.entry .cols h4{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#a08a74;margin-bottom:6px;font-weight:600}
+.entry ul{padding-left:16px;font-size:14px;color:#4a4050;line-height:1.7}
+.note{margin-top:20px;padding:14px 18px;border-radius:14px;background:#f1e6d4;font:italic 15px/1.7 var(--serif);color:#5b4630}
+.entry .meta{margin-top:16px;font-size:11.5px;color:#b3a291}
+.noentries{color:var(--faint);text-align:center;padding:80px 0}
+
+footer{position:relative;z-index:1;text-align:center;color:var(--faint);font-size:12px;padding:0 0 30px}
+footer a{color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;background:#2a2d63;padding:10px 18px;border-radius:12px;font-size:13px;box-shadow:0 10px 40px rgba(0,0,0,.4);transition:.35s;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media (max-width:560px){header{flex-wrap:wrap;gap:8px 12px;padding:12px 14px}.brand,.tools{min-width:0}.tools{margin-left:auto}nav.flow{order:3;flex:1 0 100%;gap:2px}nav.flow button{padding:6px 9px;font-size:12px;gap:6px}.medstage{padding:24px 14px}.phases{flex-wrap:wrap;justify-content:center}.breath{width:min(300px,100%)}.entry{padding:22px 20px}.entry .cols{grid-template-columns:1fr}main{padding:14px 12px 30px}.stage{padding:22px 14px}.voicebtn{font-size:12.5px;padding:9px 13px}.tools .voicepill{display:none}}
+@media (max-width:980px){#v-chat,#v-diary{grid-template-columns:1fr}.brand span,nav.flow .sep{display:none}.morning{position:static}}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32"><path d="M20 4a12 12 0 1 0 8 20A10 10 0 0 1 20 4z" fill="#f3d9a4"/></svg>
+    <div><b>AMO</b><br><span>睡眠抱枕 · Voice Demo</span></div>
+  </div>
+  <nav class="flow">
+    <button data-view="chat" class="on"><i>1</i>睡前聊天 Chat</button><span class="sep"></span>
+    <button data-view="med"><i>2</i>冥想 Wind-down</button><span class="sep"></span>
+    <button data-view="diary"><i>3</i>日记 Diary</button>
+  </nav>
+  <div class="tools">
+    <button class="voicepill" data-open-voices title="选择声音 · Choose a voice"><span class="dot" id="engineDot"></span><span class="voiceName"></span></button>
+    <button class="iconbtn on" id="metricsBtn" title="Show latency metrics"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 16h14M5 13l3-4 3 2 4-6"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <!-- 1 · CHAT -->
+  <section class="view on" id="v-chat">
+    <div class="stage">
+      <div class="eyebrow">Tonight · 今晚</div>
+      <h2>今天过得怎么样？<br><span style="font-size:18px;color:var(--mute)">How was your day?</span></h2>
+      <div class="engines" id="engines"></div>
+      <div class="orbwrap">
+        <div class="orb idle" id="orb" title="轻点开始或结束通话 · Tap to start or end">
+          <svg class="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+          <svg class="hang" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
+        </div>
+        <div class="ring"></div><div class="ring r2"></div>
+      </div>
+      <div class="status" id="status">轻点抱枕开始通话 · Tap the pillow to start</div>
+      <div class="captions">
+        <div class="cap-user" id="capUser"></div>
+        <div class="cap-bot empty" id="capBot">我在这儿陪你。说说今天吧。<br>I'm here. Tell me about your day.</div>
+        <div class="chips" id="capChips"></div>
+      </div>
+      <button class="voicebtn" data-open-voices><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg><span>声音 Voice · <b class="voiceName"></b></span><em>更换 Change</em></button>
+      <div class="hint" id="hint">直接说话，随时可以打断；3 分钟没人说话会自动挂断 · Just talk, interrupt any time. Hangs up after 3 quiet minutes.</div>
+    </div>
+    <aside class="panel">
+      <h3>今晚的对话 <small id="sessionInfo">Tonight's conversation</small></h3>
+      <div class="log" id="log"><div class="empty-log">对话会记录在这里，明早用来生成日记。<br>Every turn is saved for tomorrow's diary.</div></div>
+      <div class="foot"><span id="avgInfo">—</span><button class="btn" style="padding:7px 12px;font-size:12.5px" id="goMed">准备睡觉 → 冥想</button></div>
+    </aside>
+  </section>
+
+  <!-- 2 · MEDITATION -->
+  <section class="view" id="v-med">
+    <div class="medstage">
+      <div class="eyebrow">Wind-down · 睡前冥想</div>
+      <div class="phases" id="phases"><span data-p="settle">放下 Settle</span><span data-p="breath">呼吸 Breathe</span><span data-p="body">放松 Relax</span><span data-p="drift">入睡 Drift</span><span data-p="music">轻音乐 Music</span></div>
+      <div class="breath">
+        <div class="halo" id="halo"></div>
+        <div class="borb" id="borb"></div>
+        <div class="bcount" id="bcount"></div>
+        <div class="bcue" id="bcue"></div>
+      </div>
+      <div class="medline" id="medline">根据今晚的聊天，为你生成一段专属的睡前冥想。<br><span style="font-size:16px;color:var(--mute)">A meditation written from tonight's conversation.</span></div>
+      <div class="airbag"><span>气囊 Airbag</span><span class="bar"><i id="airbar"></i></span><span id="airstate">待机 idle</span></div>
+      <div class="medctl">
+        <div class="ctlgroup"><label>时长 Length</label><div class="seg" id="segMin"><button data-v="2" class="on">2 min</button><button data-v="5">5</button><button data-v="8">8</button><button data-v="12">12</button></div></div>
+        <div class="ctlgroup"><label>语言 Language</label><div class="seg" id="segLang"><button data-v="auto" class="on">自动 Auto</button><button data-v="zh">中文</button><button data-v="en">EN</button></div></div>
+        <div class="ctlgroup"><label>声音 Voice</label><button class="voicepill" data-open-voices><span class="voiceName"></span></button></div>
+        <div class="ctlgroup"><label>音乐 Music</label><input id="musicVol" type="range" min="0" max="1" step="0.05" value="0.35"></div>
+        <div class="ctlgroup"><label>&nbsp;</label><div style="display:flex;gap:8px"><button class="btn primary" id="medStart">开始冥想 Begin</button><button class="btn" id="medStop" disabled>淡出 Fade out</button></div></div>
+      </div>
+      <div class="medmeta" id="medmeta"></div>
+    </div>
+  </section>
+
+  <!-- 3 · DIARY -->
+  <section class="view" id="v-diary">
+    <div class="morning">
+      <div class="eyebrow">Good morning · 早安</div>
+      <h2>昨晚的你，<br>被温柔地记下了。</h2>
+      <p>把昨晚和抱枕的对话整理成一篇私密日记，推送到小程序。<br>Last night's conversation, turned into a private diary entry.</p>
+      <button class="btn primary" id="diaryBtn">生成昨晚的日记 · Write diary</button>
+      <div class="stat" id="diaryStat"></div>
+    </div>
+    <div class="entries" id="entries"><div class="noentries">还没有日记 · No diary yet</div></div>
+  </section>
+</main>
+<footer>AMO Demo · 豆包 Doubao · 阿里云 Aliyun · 本地 Local</footer>
+<dialog id="voices" aria-label="选择声音 Choose a voice">
+  <div class="vhead"><h2>选一个喜欢的声音 <small>Choose the voice you like</small></h2><button class="iconbtn" id="voicesClose" aria-label="关闭 Close">✕</button></div>
+  <div class="engines" id="venines"></div>
+  <p class="vnote" id="vnote"></p>
+  <div class="vgrid" id="vgrid" role="radiogroup"></div>
+</dialog>
+<audio id="preview" preload="none"></audio>
+<div class="toast" id="toast"></div>
+<audio id="music" src="/assets/music/ambient.wav" loop preload="auto"></audio>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const ENGINES = {
+  doubao: {name: "豆包 Doubao", note: "云端，边听边说 · Online, listens while it talks"},
+  aliyun: {name: "阿里云 Aliyun", note: "云端，会轻声附和；冥想由相近的声音朗读 · Online, murmurs along. The meditation is read by a similar voice"},
+  local: {name: "本地 Local", note: "离线、免费、回应最快 · Offline, free, quickest to answer"},
+};
+let ws, actx, outGain, outAna, nextT = 0;
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),3200); }
+function ensureCtx(){
+  if (!actx){ actx = new (window.AudioContext||window.webkitAudioContext)();
+    outAna = actx.createAnalyser(); outAna.fftSize = 512; outGain = actx.createGain(); outGain.connect(outAna); outAna.connect(actx.destination); }
+  if (actx.state === "suspended") actx.resume();
+}
+
+/* ---------- views */
+function show(v){
+  document.querySelectorAll("nav.flow button").forEach(b=>b.classList.toggle("on", b.dataset.view===v));
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on", s.id==="v-"+v));
+  if (v!=="chat") endLive();
+  if (v==="diary") loadDiaries();
+}
+document.querySelectorAll("nav.flow button").forEach(b=>b.onclick=()=>show(b.dataset.view));
+$("goMed").onclick=()=>show("med");
+
+/* ---------- engine and voice: one choice for calls and meditation, remembered per engine */
+let VOICES={}, sessionId="", liveProblem={};
+let engine = ENGINES[localStorage.getItem("amo-live")] ? localStorage.getItem("amo-live") : "doubao";
+function voiceOf(e){ const list=VOICES[e]||[], id=localStorage.getItem("amo-voice-"+e); return list.find(v=>v.id===id) || list[0]; }
+const label=(v)=>!v ? "" : v.zh===v.en ? v.zh : `${v.zh} ${v.en}`;
+function renderVoices(){
+  for (const id of ["engines","venines"]) {
+    $(id).innerHTML = Object.entries(ENGINES).map(([k,e])=>`<button data-e="${k}" class="${k===engine?"on":""} ${liveProblem[k]?"off":""}" aria-pressed="${k===engine}">${e.name}</button>`).join("");
+    $(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{ setEngine(b.dataset.e); b.blur(); });
+  }
+  const v=voiceOf(engine);
+  document.querySelectorAll(".voiceName").forEach(x=>x.textContent=ENGINES[engine].name.split(" ")[0]+(v?" · "+v.zh:""));
+  $("vnote").textContent = liveProblem[engine] || ENGINES[engine].note;
+  $("vgrid").innerHTML = (VOICES[engine]||[]).map(x=>`<div class="vcard ${x.id===v.id?"on":""}" data-v="${esc(x.id)}">
+    <button class="vplay" ${x.preview?"":"disabled"} aria-label="试听 ${esc(label(x))} Preview"><svg class="play" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg><svg class="stop" viewBox="0 0 16 16" fill="currentColor"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg></button>
+    <button class="vpick" role="radio" aria-checked="${x.id===v.id}"><b>${esc(label(x))}</b><small>${esc(x.note)}</small></button></div>`).join("");
+  $("vgrid").querySelectorAll(".vcard").forEach(c=>{
+    const x=VOICES[engine].find(y=>y.id===c.dataset.v);
+    c.querySelector(".vplay").onclick=()=>preview(x,c); c.querySelector(".vpick").onclick=()=>setVoice(x);
+  });
+}
+function setEngine(e){ if (e===engine) return; endLive(); stopPreview(); engine=e; localStorage.setItem("amo-live",e); renderVoices(); }
+function setVoice(v){
+  const was=voiceOf(engine).id, calling=!!live; if (v.id===was) return;
+  localStorage.setItem("amo-voice-"+engine,v.id); renderVoices(); toast(`已换成 ${label(v)} · voice changed`);
+  if (calling){ endLive(); startLive(); }           // a voice cannot change within a call
+}
+function stopPreview(){ $("preview").pause(); document.querySelectorAll(".vcard.playing").forEach(c=>c.classList.remove("playing")); }
+function preview(v,card){
+  const again=card.classList.contains("playing"); stopPreview(); if (again) return;
+  endLive(); const a=$("preview"); a.src=v.preview; card.classList.add("playing");
+  a.play().catch(()=>{ card.classList.remove("playing"); toast("无法播放试听 · preview unavailable"); });
+}
+$("preview").onended=stopPreview;
+document.querySelectorAll("[data-open-voices]").forEach(b=>b.onclick=()=>{ renderVoices(); $("voices").showModal(); });
+$("voicesClose").onclick=()=>$("voices").close();
+$("voices").onclose=stopPreview;
+$("voices").onclick=(e)=>{ if (e.target===$("voices")) $("voices").close(); };
+$("metricsBtn").onclick=()=>{ document.body.classList.toggle("nometrics"); $("metricsBtn").classList.toggle("on"); };
+
+/* ---------- websocket */
+function connect(){
+  ws = new WebSocket(`ws://${location.host}/ws`); ws.binaryType="arraybuffer";
+  ws.onopen = ()=>{ $("engineDot").className="dot"; };
+  ws.onclose = ()=>{ $("engineDot").className="dot off"; setTimeout(connect,1500); };
+  ws.onmessage = (e)=> typeof e.data==="string" ? onEvent(JSON.parse(e.data)) : onAudio(e.data);
+}
+
+function setOrb(state, text){
+  const o=$("orb"); o.className="orb "+state;
+  if (text!==undefined) $("status").innerHTML=text;
+}
+function addTurn(role, text){
+  const log=$("log"); const e=log.querySelector(".empty-log"); if(e) e.remove();
+  const d=document.createElement("div"); d.className="turn "+role;
+  d.innerHTML=`<div class="who">${role==="user"?"你 · You":"抱枕 · Pillow"}</div><div class="txt"></div>`;
+  d.querySelector(".txt").textContent=text; log.appendChild(d); log.scrollTop=1e9; return d;
+}
+function chip(label, v, good){ return v==null?"":`<span class="chip ${good===undefined?"":(good?"good":"warn")}">${label} ${v}s</span>`; }
+
+function onEvent(ev){
+  switch(ev.type){
+    case "hello": sessionId=ev.session; liveProblem=ev.live_problem; $("sessionInfo").textContent="session "+ev.session.slice(9,15); renderVoices(); break;
+    case "error": toast("⚠ "+ev.text.slice(0,120)); if (medActive && !medNext) stopMedLocal(); break;
+    case "med_start": $("medmeta").textContent = `${ENGINES[engine].name} · ${label(voiceOf(engine))} · ${ev.lang==="zh"?"中文":"English"} · 正在写冥想稿 writing script…`; break;
+    case "med_seg": medQueue.push({meta:ev, audio:null}); break;
+    case "med_done": if(!ev.cancelled) $("medmeta").textContent = "冥想稿已生成 · script ready · " + ev.log.map(p=>`${p.phase} ${p.llm_s}s${p.fallback?" (fallback)":""}`).join(" · "); break;
+  }
+}
+
+function frameToPCM(buf){
+  const sr=new DataView(buf).getUint32(0,true), i16=new Int16Array(buf,4), f=new Float32Array(i16.length);
+  for(let i=0;i<i16.length;i++) f[i]=i16[i]/32768; return {sr,f};
+}
+function playPCM(sr,f){
+  const b=actx.createBuffer(1,f.length,sr); b.copyToChannel(f,0);
+  const s=actx.createBufferSource(); s.buffer=b; s.connect(outGain);
+  const now=actx.currentTime;
+  if (!nextT) nextT=now+.15;                       // small head start
+  else if (nextT<now+.02){ nextT=now+.3; } // ran dry: one pause to refill, not many stutters
+  s.start(nextT); nextT+=b.duration; playing.add(s); s.onended=()=>playing.delete(s);
+}
+function onAudio(buf){
+  ensureCtx(); const {sr,f}=frameToPCM(buf);
+  const last = medQueue.length ? medQueue[medQueue.length-1] : null;
+  if (medActive && last && last.audio===null){ last.audio={sr,f}; scheduleMed(); return; }
+}
+
+/* ---------- orb animation: mic level while listening, output level while speaking */
+const tmp=new Uint8Array(512);
+function level(an){ if(!an) return 0; an.getByteTimeDomainData(tmp); let s=0; for(let i=0;i<tmp.length;i++){const v=(tmp[i]-128)/128; s+=v*v;} return Math.min(1, Math.sqrt(s/tmp.length)*4); }
+function tick(){
+  const o=$("orb");
+  if (o.classList.contains("listening")){ const l=level(micAna); o.style.setProperty("--s",1+l*.22); o.style.setProperty("--glow",.5+l); }
+  else if (o.classList.contains("speaking")){
+    const l=level(outAna); o.style.setProperty("--s",1+l*.12); o.style.setProperty("--glow",.4+l);
+    if (actx && actx.currentTime > nextT+.25){ live ? setOrb("listening",LISTEN) : setOrb("idle",TAP); o.style.removeProperty("--s"); }
+  } else { o.style.removeProperty("--s"); o.style.setProperty("--glow",.45); }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+const playing=new Set();
+function stopReply(){ playing.forEach(s=>{ try{s.stop();}catch(e){} }); playing.clear(); nextT=0; }
+const toggleCall=()=>live?endLive():startLive();
+$("orb").addEventListener("pointerdown",(e)=>{ e.preventDefault(); toggleCall(); });
+document.addEventListener("keydown",(e)=>{ if(e.code==="Space" && !e.repeat && $("v-chat").classList.contains("on") && !$("voices").open && !e.target.closest("button,input")){ e.preventDefault(); toggleCall(); } });
+
+/* ---------- live talk: one open call, the model decides when to answer; talk over it any time */
+const TAP="轻点抱枕开始通话 · Tap the pillow to start", LISTEN="<b>正在听</b> · listening, just talk";
+let live=null, micAna, latencies=[];
+
+// 16 kHz int16 in 20 ms blocks, off the main thread
+const WORKLET=`registerProcessor("mic16k",class extends AudioWorkletProcessor{
+  constructor(){super();this.r=sampleRate/16000;this.p=0;this.a=0;this.n=0;this.o=new Int16Array(320);this.k=0;}
+  process(i){const x=i[0][0];if(!x)return true;for(const v of x){this.a+=v;this.n++;this.p++;
+    if(this.p>=this.r){this.p-=this.r;this.o[this.k++]=Math.max(-1,Math.min(1,this.a/this.n))*32767;this.a=0;this.n=0;
+      if(this.k===320){this.port.postMessage(this.o.slice().buffer);this.k=0;}}}return true;}})`;
+
+async function startLive(){
+  if (live) return;
+  if (liveProblem[engine]) return toast(liveProblem[engine]);
+  ensureCtx(); stopReply(); stopPreview();
+  const call = live = {user:null, bots:{}, off:[], engine};
+  document.body.classList.add("incall"); setOrb("thinking","<b>接通中</b> · connecting…");
+  $("capUser").textContent=""; $("capChips").innerHTML=""; $("capBot").className="cap-bot empty"; $("capBot").textContent="";
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    call.off.push(()=>stream.getTracks().forEach(t=>t.stop()));
+    if (live!==call) return closeCall(call);
+    const url = URL.createObjectURL(new Blob([WORKLET],{type:"text/javascript"}));
+    if (!actx.mic16k){ await actx.audioWorklet.addModule(url); actx.mic16k=true; } URL.revokeObjectURL(url);
+    if (live!==call) return closeCall(call);
+    const src=actx.createMediaStreamSource(stream), node=new AudioWorkletNode(actx,"mic16k",{numberOfOutputs:1});
+    micAna=actx.createAnalyser(); micAna.fftSize=512; src.connect(micAna); src.connect(node); node.connect(actx.destination);
+    call.off.push(()=>{ src.disconnect(); node.disconnect(); node.port.onmessage=null; });
+    const sock = call.ws = new WebSocket(`${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws/live?engine=${engine}&voice=${encodeURIComponent(voiceOf(engine)?.id||"")}&session=${encodeURIComponent(sessionId)}`);
+    sock.binaryType="arraybuffer";
+    node.port.onmessage=(e)=>{ if (sock.readyState===1 && sock.bufferedAmount<64000) sock.send(e.data); };
+    sock.onmessage=(e)=>{ if (live!==call) return;
+      if (typeof e.data==="string") return onLive(call, JSON.parse(e.data));
+      const {sr,f}=frameToPCM(e.data); if (f.length){ playPCM(sr,f); setOrb("speaking","<b>说话中</b> · speaking, you can interrupt"); } };
+    sock.onclose=()=>{ if (live===call) endLive(); };
+  } catch(e){ if (live===call) endLive(); toast(e.name==="NotAllowedError" ? "无法使用麦克风 · microphone blocked" : "⚠ "+(e.message||e)); }
+}
+function closeCall(call){ call.off.forEach(f=>f()); call.off=[]; }
+function endLive(note){
+  const call=live; if (!call) return; live=null; closeCall(call); stopReply(); duck(call,false);
+  if (call.ws && call.ws.readyState<2) call.ws.readyState===1 ? call.ws.send(JSON.stringify({type:"stop"})) : call.ws.close();
+  document.body.classList.remove("incall"); setOrb("idle", note || TAP);
+}
+function duck(call, on){
+  clearTimeout(call.duck); if (!outGain) return;
+  outGain.gain.cancelScheduledValues(actx.currentTime); outGain.gain.setTargetAtTime(on?.15:1, actx.currentTime, on?.04:.02);
+  if (on) call.duck=setTimeout(()=>duck(call,false),2500);
+}
+function onLive(call, ev){
+  const bots=call.bots, id=ev.id??"reply";
+  const fill=(el,text)=>{ el.querySelector(".txt").textContent=text; $("log").scrollTop=1e9; };
+  const userStarts=()=>{ if (!call.user) call.user=addTurn("user","…"); delete bots.reply; };
+  switch(ev.type){
+    case "ready": if (ev.greeting){ addTurn("bot",ev.greeting); $("capBot").className="cap-bot"; $("capBot").textContent=ev.greeting; } setOrb("listening",LISTEN); break;
+    case "interrupt": stopReply(); setOrb("listening",LISTEN); userStarts(); break;
+    case "user_start": userStarts(); duck(call,true); break;   // this engine goes quiet by itself, but late: turn it down meanwhile
+    case "user_partial": $("capUser").textContent="“"+ev.text+"”"; if (call.user) fill(call.user,ev.text); break;
+    case "user_final":
+      if (ev.text){ $("capUser").textContent="“"+ev.text+"”"; fill(call.user||addTurn("user",""),ev.text); } else if (call.user) call.user.remove();
+      call.user=null; break;
+    case "bot_partial": if (!bots[id]){ bots[id]=addTurn("bot",""); duck(call,false); } $("capBot").className="cap-bot"; $("capBot").textContent=ev.text; fill(bots[id],ev.text); break;
+    case "bot_aside": if (bots[id]) bots[id].remove(); delete bots[id]; break;   // only murmured along
+    case "bot_final": {
+      const h='<span class="chip">live · '+call.engine+'</span>'+(ev.first_audio_s==null?"":chip("reply",ev.first_audio_s,ev.first_audio_s<1.5));
+      $("capChips").innerHTML=h; if (bots[id]){ fill(bots[id],ev.text); const c=document.createElement("div"); c.className="chips"; c.innerHTML=h; bots[id].appendChild(c); }
+      if (ev.first_audio_s!=null){ latencies.push(ev.first_audio_s); $("avgInfo").textContent=`平均回应 avg reply ${(latencies.reduce((x,y)=>x+y,0)/latencies.length).toFixed(1)}s · ${latencies.length}`; }
+      delete bots[id]; break; }
+    case "error": toast("⚠ "+ev.text.slice(0,140)); break;
+    case "ended": endLive(ev.reason==="idle" ? "很安静，已自动挂断，晚安 · quiet for a while, hung up. Good night" : undefined); break;
+  }
+}
+
+/* ---------- meditation */
+let medQueue=[], medNext=0, medActive=false, medTimers=[], medGain, countIv;
+const PH=["settle","breath","body","drift","music"];
+function segPick(id, cb){ $(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{ $(id).querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); cb&&cb(b.dataset.v); }); }
+segPick("segMin"); segPick("segLang");
+const segVal=(id)=>$(id).querySelector("button.on").dataset.v;
+
+function scheduleMed(){
+  while (medQueue.length && medQueue[0].audio){
+    const {meta,audio}=medQueue.shift();
+    medNext=Math.max(medNext, actx.currentTime+.15); const start=medNext;
+    if (audio.f.length){ const b=actx.createBuffer(1,audio.f.length,audio.sr); b.copyToChannel(audio.f,0);
+      const s=actx.createBufferSource(); s.buffer=b; s.connect(medGain); s.start(start); medNext+=b.duration; }
+    const segLen=(medNext-start)+meta.gap_after, delay=(start-actx.currentTime)*1000;
+    medTimers.push(setTimeout(()=>showSeg(meta,segLen), Math.max(0,delay)));
+    medNext+=meta.gap_after;
+    if (meta.phase==="music") medTimers.push(setTimeout(()=>fadeOutMed(15), Math.max(0, delay+segLen*1000-15000)));
+  }
+}
+function setPhase(p){
+  const i=PH.indexOf(p);
+  document.querySelectorAll("#phases span").forEach((s,k)=>{ s.classList.toggle("on",k===i); s.classList.toggle("done",k<i); });
+}
+function showSeg(meta, segLen){
+  setPhase(meta.phase);
+  if (meta.text){ const ml=$("medline"); ml.style.opacity=0; setTimeout(()=>{ ml.textContent=meta.text; ml.style.opacity=1; },400); }
+  const borb=$("borb"), halo=$("halo"), bar=$("airbar"); clearInterval(countIv);
+  const dur=segLen.toFixed(1)+"s";
+  [borb,halo,bar].forEach(el=>el.style.transitionDuration=dur);
+  if (meta.breath==="inhale"){ borb.style.transform="scale(1.75)"; halo.style.transform="scale(1.15)"; bar.style.width="100%";
+    $("bcue").textContent="吸 气 · IN"; $("airstate").textContent="充气 inflating"; countdown(segLen); }
+  else if (meta.breath==="exhale"){ borb.style.transform="scale(1)"; halo.style.transform="scale(.7)"; bar.style.width="8%";
+    $("bcue").textContent="呼 气 · OUT"; $("airstate").textContent="放气 deflating"; countdown(segLen); }
+  else { [borb,halo,bar].forEach(el=>el.style.transitionDuration="3s"); borb.style.transform="scale(1.12)"; halo.style.transform="scale(.85)"; bar.style.width="30%";
+    $("bcue").textContent=""; $("bcount").textContent="";
+    $("airstate").textContent = meta.phase==="music" ? "已停止 stopped · 只留轻音乐" : "缓慢起伏 gentle"; }
+}
+function countdown(sec){ let n=Math.round(sec); $("bcount").textContent=n; countIv=setInterval(()=>{ n--; $("bcount").textContent=n>0?n:""; if(n<=0) clearInterval(countIv); },1000); }
+
+function startMed(){
+  endLive();
+  ensureCtx(); stopMedLocal();
+  medGain=actx.createGain(); medGain.connect(actx.destination);
+  medActive=true; medQueue=[]; medNext=0; document.body.classList.add("meditating");
+  const m=$("music"); m.volume=+$("musicVol").value; m.currentTime=0; m.play();
+  $("medStart").disabled=true; $("medStop").disabled=false; setPhase("settle");
+  $("medline").textContent="正在为你写冥想稿… · writing your meditation…";
+  ws.send(JSON.stringify({type:"meditate", minutes:+segVal("segMin"), lang:segVal("segLang"), engine, voice:voiceOf(engine)?.id}));
+}
+function fadeOutMed(sec=6){
+  if (!medActive) return; ws.send(JSON.stringify({type:"stop"}));
+  const m=$("music"), v0=m.volume, t0=performance.now();
+  if (medGain) medGain.gain.linearRampToValueAtTime(0, actx.currentTime+sec);
+  $("airstate").textContent="淡出中 fading out"; $("medline").textContent="晚安 · Good night";
+  const iv=setInterval(()=>{ const k=Math.min(1,(performance.now()-t0)/(sec*1000)); m.volume=v0*(1-k); if(k>=1){ clearInterval(iv); stopMedLocal(); } },100);
+}
+function stopMedLocal(){
+  medActive=false; medTimers.forEach(clearTimeout); medTimers=[]; medQueue=[]; clearInterval(countIv);
+  $("music").pause(); $("medStart").disabled=false; $("medStop").disabled=true; document.body.classList.remove("meditating");
+  $("borb").style.transform="scale(1)"; $("halo").style.transform="scale(.7)"; $("airbar").style.width="30%";
+  $("bcue").textContent=""; $("bcount").textContent=""; $("airstate").textContent="待机 idle";
+  document.querySelectorAll("#phases span").forEach(s=>s.classList.remove("on","done"));
+}
+$("medStart").onclick=startMed; $("medStop").onclick=()=>fadeOutMed(6);
+$("musicVol").oninput=(e)=>$("music").volume=+e.target.value;
+
+/* ---------- diary */
+const esc=(s)=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function loadDiaries(){
+  const ds = await (await fetch("/api/diaries")).json();
+  if (!ds.length){ $("entries").innerHTML='<div class="noentries">还没有日记 · No diary yet<br><small>先聊几句，再来生成 · chat first, then write one</small></div>'; return; }
+  $("entries").innerHTML = ds.map(d=>{ const e=d.entry, m=+e.mood_score||0, dt=new Date(d.night+"T12:00");
+    const dots=[1,2,3,4,5].map(i=>`<i class="${i<=m?"f":""}"></i>`).join("");
+    return `<article class="entry">
+      <div class="date">${dt.getMonth()+1}月${dt.getDate()}日 夜 · ${dt.toLocaleDateString("en",{month:"short",day:"numeric"})}</div>
+      <h3>${esc(e.title||"Diary")}</h3>
+      <div class="mood"><span>${dots}</span><span>${esc(e.mood||"")}</span></div>
+      <div class="sum">${esc(e.summary||"")}</div>
+      <div class="cols">
+        <div><h4>✦ 小确幸 Highlights</h4><ul>${(e.highlights||[]).map(x=>`<li>${esc(x)}</li>`).join("")||"<li>—</li>"}</ul></div>
+        <div><h4>☁ 心事 On your mind</h4><ul>${(e.worries||[]).map(x=>`<li>${esc(x)}</li>`).join("")||"<li>—</li>"}</ul></div>
+      </div>
+      ${e.gentle_note?`<div class="note">“${esc(e.gentle_note)}”</div>`:""}
+      <div class="meta">${esc(d.stack)} · ${(e._meta||{}).llm||""} · ${(e._meta||{}).seconds??"?"}s</div></article>`; }).join("");
+}
+$("diaryBtn").onclick=async()=>{
+  $("diaryBtn").setAttribute("disabled",""); $("diaryStat").textContent="正在写日记… writing…";
+  try{ const r=await fetch("/api/diary",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({engine})});
+    const j=await r.json(); $("diaryStat").textContent = j.error ? "⚠ "+j.error : `完成 · done in ${(j._meta||{}).seconds}s`; await loadDiaries(); }
+  catch(e){ $("diaryStat").textContent="⚠ "+e; }
+  $("diaryBtn").removeAttribute("disabled");
+};
+
+fetch("/api/voices").then(r=>r.json()).then(v=>{ VOICES=v; renderVoices(); }); connect();
+</script>
+</body>
+</html>

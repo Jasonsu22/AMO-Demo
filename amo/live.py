@@ -53,6 +53,7 @@ class LiveSession:
     ENGINE = "doubao"
     MIC_EVENT = "input_audio_buffer.append"
     problem = staticmethod(problem)
+    role_note = ""  # who the companion is, added to the instructions
 
     def __init__(self, session_id: str, send_event: Callable[[dict], Awaitable], send_audio: Callable[[bytes], Awaitable],
                  speaker: str | None = None):
@@ -142,7 +143,7 @@ class LiveSession:
     async def _open(self, ws) -> None:
         v = SETTINGS.volc
         await self._send(ws, "session.create", session={
-            "model": v.live_model, "instructions": LIVE_SYSTEM,
+            "model": v.live_model, "instructions": LIVE_SYSTEM + self.role_note,
             "audio": {"input": {"format": {"type": "pcm", "rate": 16000}},
                       "output": {"format": {"type": "pcm_s16le", "rate": OUT_RATE},
                                  "voice": self.speaker, "speed": v.live_speed}}},

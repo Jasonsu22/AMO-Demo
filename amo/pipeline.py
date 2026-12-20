@@ -34,9 +34,10 @@ class Conversation:
     session_id: str
     history: list[dict] = field(default_factory=list)
     max_turns: int = 10
+    role_note: str = ""
 
     def messages(self, user_text: str) -> list[dict]:
-        return [{"role": "system", "content": CHAT_SYSTEM}, *self.history[-2 * self.max_turns :],
+        return [{"role": "system", "content": CHAT_SYSTEM + self.role_note}, *self.history[-2 * self.max_turns :],
                 {"role": "user", "content": user_text}]
 
 

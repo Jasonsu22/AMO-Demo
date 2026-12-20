@@ -64,6 +64,20 @@ def session_turns(session_id: str) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def said_before(session_id: str, days: int = 7, limit: int = 12) -> list[str]:
+    """What the user said in other recent conversations, oldest first."""
+    rows = _DB.execute("SELECT text FROM turns WHERE role='user' AND session_id<>? AND ts>? ORDER BY ts DESC LIMIT ?",
+                       (session_id, time.time() - days * 86400, limit)).fetchall()
+    return [r["text"][:80] for r in reversed(rows)]
+
+
+def clear() -> None:
+    with _LOCK:
+        for table in ("turns", "diaries", "sessions"):
+            _DB.execute(f"DELETE FROM {table}")
+        _DB.commit()
+
+
 def night_bounds(night: str) -> tuple[float, float]:
     """A 'night' = 12:00 on that date until 12:00 next day (covers after-midnight chats)."""
     d = datetime.strptime(night, "%Y-%m-%d")

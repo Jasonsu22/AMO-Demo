@@ -1,0 +1,28 @@
+/* Screens and controls that connect.js adds to the V5 design; uses its colours and sizes only */
+.voice-pill{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--peach-ink);font-size:var(--f-meta);white-space:nowrap;box-shadow:var(--shadow)}
+.home-top.col{display:flex;flex-direction:row;align-items:flex-start;justify-content:space-between;gap:12px}
+#v-home .hero{height:auto;flex:1 1 250px;min-height:200px;max-height:310px}
+#v-home .gen-cta{flex:none;min-height:76px;padding:13px 16px}
+.gen-cta.talk .gen-ic{background:var(--peach);color:#FFFDFB}
+#callamo{transition:transform .12s linear;will-change:transform}
+html[data-motion="0"] #callamo{transform:none!important}
+.call-words{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center;overflow:hidden}
+.call-you{font-size:var(--f-meta);color:var(--mute);margin:0;min-height:1.6em}
+.call-amo{font-size:var(--f-talk);line-height:1.75;color:var(--ink);margin:0;overflow-y:auto}
+.call-bars{display:flex;gap:5px;align-items:center;height:28px}
+.call-bars i{width:3px;height:26px;border-radius:2px;background:var(--peach);transform:scaleY(.2);transition:transform .1s linear}
+.playbtn.soft{background:var(--card);color:var(--peach-ink);box-shadow:var(--shadow)}
+.playbtn.soft.off{background:var(--blush);opacity:.6}
+.voice-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:min(44dvh,380px);overflow-y:auto;padding:2px}
+.voice-item{display:flex;align-items:center;gap:8px;min-width:0;padding:8px;border-radius:18px;background:var(--bg);border:1px solid var(--line)}
+.voice-item.on{background:var(--blush);border-color:var(--peach)}
+.voice-item .try{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--peach-ink);background:var(--card)}
+.voice-item .use{flex:1;min-width:0;text-align:left;padding:2px 0}
+.voice-item b,.voice-item small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voice-item b{font-size:14px;font-weight:500}.voice-item small{font-size:var(--f-meta);color:var(--mute)}
+.chip.off{opacity:.45}
+.mic-live{width:92px;height:92px;border-radius:50%;margin:10px auto;display:flex;align-items:center;justify-content:center;background:var(--blush);color:var(--peach-ink);transition:transform .1s linear}
+.diary-card{display:flex;flex-direction:column;gap:10px}
+.diary-card h2{font-size:18px;font-weight:500;margin:0}
+.diary-card p,.diary-card ul{margin:0}.diary-card ul{padding-left:1.2em;font-size:var(--f-bubble)}
+.diary-mood{display:flex;align-items:center;gap:5px}.diary-mood i{width:8px;height:8px;border-radius:50%;background:var(--line)}.diary-mood i.f{background:var(--peach)}

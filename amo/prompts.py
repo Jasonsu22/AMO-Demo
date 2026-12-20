@@ -79,6 +79,27 @@ BREATH_CUES = {
            "outro": "That's it. Let your breath continue on its own."},
 }
 
+# Who the companion is in the app; the names are the app's own. "" = the usual companion.
+ROLES = {
+    "Amo本蘑": "",
+    "知性大姐姐": "你像一位知性的大姐姐：沉稳、清楚，会温和地帮用户把事情理一理。",
+    "温柔大哥哥": "你像一位温柔的大哥哥：可靠、话不多，让人安心。",
+    "慢悠悠老爷爷": "你像一位慢悠悠的老爷爷：说话慢，带一点岁月的从容。",
+    "安静树洞": "你是一个安静的树洞：几乎只倾听，每次只回应很短的一句，不提问。",
+}
+MEMORY_NOTE = ("Earlier nights the user told you: {said}\nThey asked you to remember. Bring it up only when it "
+               "fits naturally.")
+
+# The app: one script from the answers to its questions
+SCRIPT_SYSTEM = MEDITATION_SYSTEM + """
+Structure: greet the listener by name, settle and breathe, the main part for what they want, a soft ending.
+One or two short sentences per line, warm, concrete, with gentle images. Respond to their worry lightly; never \
+repeat private details. No medical claims, no diagnosis. Never mention anything they want to avoid.
+If they want to sleep, the second half gets shorter and quieter and ends with good night.
+If they are on the way somewhere (在路上), they must stay alert: never ask them to close their eyes or relax deeply."""
+SCRIPT_REQUEST = """Write about {n} lines for this listener. Their answers: {answers}
+What they talked about before (background only): {recap}"""
+
 DIARY_SYSTEM = """You turn last night's bedtime conversation into a short private diary entry \
 for the user, written in {language}, in the second person, warm and non-judgmental. \
 Return ONLY a JSON object with keys:

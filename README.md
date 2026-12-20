@@ -83,21 +83,20 @@ Open **http://localhost:8765**. Wait for `[warm] local models ready` in the term
 AMO_NO_WARM=1 .venv/bin/python -m uvicorn server.app:app --port 8765
 ```
 
-### 5. Talk
+### 5. Use the app
 
-1. Pick an engine under the title: 豆包 Doubao, 阿里云 Aliyun or 本地 Local.
-2. Tap **声音 Voice … 更换 Change**, listen to the voices with ▶, and tap the one you like.
-3. Tap the glowing orb, allow the microphone, and wait for the greeting.
-4. Just talk. There is no button to hold, and you can interrupt at any time.
-5. Tap the orb again to hang up. After 3 quiet minutes it hangs up by itself.
+1. Tap **进入 Amo**, then the voice button at the top right (豆包 · Vivi). Pick an engine, listen with ▶, and tap the voice you like.
+2. **和Amo通话** starts a live call. Allow the microphone and just talk: there is no button to hold, and you can interrupt at any time. The words appear on screen, and after the call they are in **和Amo聊聊**, where you can also type.
+3. **生成我的引导语** asks a few questions and makes a meditation from your answers and tonight's chat. It starts playing while the rest is still being made.
+4. **我的 → 睡前日记** turns the night into a diary entry.
 
 ### If something does not work
 
 | Problem | Try |
 |---|---|
-| Nothing happens when you tap the orb | Allow the microphone for `localhost` in the browser and in macOS System Settings → Privacy & Security → Microphone. Use `http://localhost:8765`, not an IP address. |
+| The call does not start | Allow the microphone for `localhost` in the browser and in macOS System Settings → Privacy & Security → Microphone. Use `http://localhost:8765`, not an IP address. |
 | An old page or missing buttons | Reload with Cmd+Shift+R. |
-| An engine is greyed out | Its key is missing in `.env`. Restart the demo after changing `.env`. |
+| An engine is faded | Its key is missing in `.env`. Restart the demo after changing `.env`. |
 | Doubao: "Invalid X-Api-Key" | That is the Ark key. Calls need the key from the *speech* console. |
 | Doubao: "has not activated the model" | Activate it under 开通管理, then wait a few minutes. |
 | Aliyun: "Access denied … good standing" | The account is out of credit. |
@@ -122,7 +121,7 @@ There are no commands to learn. Talk about your day the way you would to a frien
 
 Replies are made up freshly each time, so yours will differ.
 
-Then press **准备睡觉 → 冥想** for a meditation written from that conversation, and open **日记 Diary** to turn the night into a diary entry.
+Then tap **把刚才说的，做成一段冥想** for a meditation written from that conversation, and open **我的 → 睡前日记** to turn the night into a diary entry.
 
 ## How it works
 
@@ -137,13 +136,20 @@ you talk ──► engine ──► it answers in the chosen voice        (live,
 - **豆包 Doubao** and **阿里云 Aliyun** use one online model that listens while it talks. Aliyun also murmurs along ("嗯，辛苦了"). Your voice is sent to their servers in China during a call.
 - **本地 Local** hears, thinks and speaks with separate models on your Mac. It prepares a reply as soon as you pause and speaks once you seem finished. Nothing leaves the computer.
 - The meditation and the diary are written by the engine you have selected, from the saved text.
-- The chart button in the header shows or hides the time from the end of your speech to the first sound.
 
 You can also write the diary from the command line (`local`, `aliyun` or `volc`):
 
 ```bash
 .venv/bin/python -m amo.diary --stack local
 ```
+
+## The app design
+
+`server/static/index.html` is the designer's V5 file with only two lines added, which load `connect.css` and `connect.js`. For a new version, replace the file and add those two lines again. `connect.js` replaces the design's functions by name, so check it if functions were renamed.
+
+Still for show in the design: 同频社区 (notes are only kept in your own browser), membership, and the nickname.
+
+The earlier page, which shows the pillow's airbag moving with the meditation, is at http://localhost:8765/pillow.
 
 ## Voices
 
@@ -172,6 +178,7 @@ amo/
   registry.py     build stacks ("local", "aliyun", "volc", or per-stage mix)
   pipeline.py     ASR → streaming LLM → sentence split → streaming TTS, timed
   meditation.py   phased script generation, breath template, renderer, mixdown, fallback
+  guidance.py     meditation script from the app's questions, typed chat
   diary.py        night's turns → diary JSON
   live.py         live talk session (Doubao realtime voice, 20 ms pacing, interruption)
   live_aliyun.py  live talk with Aliyun Qwen-Audio-Live
@@ -181,7 +188,12 @@ amo/
   net.py          reused Volcengine connections
   store.py        SQLite: sessions, turns, diaries
   prompts.py      all prompts
-server/           FastAPI + WebSocket demo (the web page acts as the pillow)
+server/
+  app.py          live calls (/ws/live) and the pillow meditation (/ws)
+  companion.py    the app's other routes: scripts, speech, dictation, typed chat
+  static/index.html   the app design (V5), as it came from the designer
+  static/connect.js   joins the design to the engines; connect.css styles what it adds
+  static/pillow.html  the earlier page
 tests/            live-talk tests: stand-in Doubao and Aliyun servers, local turn taking and echo (no key, no GPU)
 assets/           voice previews, fallback meditation scripts (zh/en), generated ambient music
 PLAN.md           research + plan

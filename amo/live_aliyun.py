@@ -64,7 +64,7 @@ class AliyunLiveSession(LiveSession):
         o = SETTINGS.online
         await self._send(ws, "session.update", session={
             "model": o.live_model, "modalities": ["text", "audio"], "voice": self.speaker,
-            "instructions": LIVE_SYSTEM_QWEN, "turn_detection": {"type": "duplex"}, "delegation": {"type": "client"}})
+            "instructions": LIVE_SYSTEM_QWEN + self.role_note, "turn_detection": {"type": "duplex"}, "delegation": {"type": "client"}})
         await self._expect(ws, "session.updated")
         await self.send_event({"type": "ready", "greeting": "", "voice": self.speaker})
         await self._send(ws, "session.item.create", item={
