@@ -75,6 +75,8 @@ class VolcModels:
     asr_resource: str = _env("VOLC_ASR_RESOURCE", "volc.seedasr.sauc.duration")
     tts_resource: str = _env("VOLC_TTS_RESOURCE", "seed-tts-2.0")
     tts_voice: str = _env("VOLC_TTS_VOICE", "zh_female_vv_uranus_bigtts")
+    # e.g. en0: send only Volcengine traffic around a VPN (see amo/net.py). Off by default.
+    direct_iface: str = _env("VOLC_DIRECT_IFACE", "")
     # Live talk (豆包端到端实时语音 3.0 / Seeduplex, full duplex); uses speech_api_key
     live_url: str = _env("VOLC_LIVE_URL", "wss://openspeech.bytedance.com/api/v3/duplex/realtime/dialogue")
     live_model: str = _env("VOLC_LIVE_MODEL", "1.2.6.1")

@@ -20,7 +20,7 @@ You can also mix vendors per stage, e.g. `asr=volc,llm=aliyun,tts=local`.
 ```bash
 cd ~/Projects/AMO-Pillow-Voice
 uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python mlx-lm mlx-audio fastapi "uvicorn[standard]" dashscope openai jiwer soundfile numpy python-dotenv requests
+uv pip install --python .venv/bin/python mlx-lm mlx-audio fastapi "uvicorn[standard]" dashscope openai jiwer soundfile numpy python-dotenv httpx websockets onnxruntime transformers
 cp .env.example .env      # then add your API keys (Aliyun, Volcengine)
 .venv/bin/python scripts/make_music.py
 ```
@@ -40,7 +40,9 @@ Open http://localhost:8765:
 - **Meditation:** pick a length and press Start. The circle shows what the airbag would do.
 - **Diary:** writes the diary for tonight's conversation.
 
-- **实时通话 Live:** hands-free, full-duplex talk with Doubao realtime voice 3.0 (Seeduplex). Tap the orb to start, just talk, and interrupt any time. Needs `VOLC_SPEECH_API_KEY` and the 端到端实时语音 service activated. It hangs up after 3 minutes of silence. Both sides are saved for the meditation and the diary. Use it on `localhost` (browsers block the mic on plain http elsewhere).
+- **实时通话 Live:** hands-free talk. Tap the orb to start, just talk, and interrupt any time. It hangs up after 3 minutes of silence. Both sides are saved for the meditation and the diary. Use it on `localhost` (browsers block the mic on plain http elsewhere). Two engines:
+  - **豆包 Doubao:** realtime voice 3.0 (Seeduplex), truly full duplex. Needs `VOLC_SPEECH_API_KEY` and the 端到端实时语音 service activated.
+  - **本地 Local:** our local models with automatic turn taking; offline and free. The reply is drafted while you pause and spoken once the pause is long enough.
 
 Under each push-to-talk reply you'll see:
 - **server 1st audio**: from end of speech to the first audio sample on the server.
@@ -90,11 +92,14 @@ amo/
   meditation.py   phased script generation, breath template, renderer, mixdown, fallback
   diary.py        night's turns → diary JSON
   live.py         live talk session (Doubao realtime voice, 20 ms pacing, interruption)
+  live_local.py   live talk with local engines (drafts replies during pauses, interruption)
+  turns.py        voice detection, end-of-turn, recognising our own echo (CPU)
+  net.py          reused Volcengine connections
   store.py        SQLite: sessions, turns, diaries
   prompts.py      all prompts
 server/           FastAPI + WebSocket demo (the web page acts as the pillow)
 bench/            test set, A/B runner, blind listening template
-tests/            live-talk test against a stand-in Doubao server (no key or cost)
+tests/            live-talk tests: stand-in Doubao server, local turn taking and echo (no key, no GPU)
 assets/           fallback meditation scripts (zh/en), generated ambient music
 PLAN.md           research + plan
 ```

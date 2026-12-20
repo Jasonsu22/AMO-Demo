@@ -116,6 +116,8 @@ body.nometrics .chips{visibility:hidden}
 .modes button.on{background:var(--glass-2);color:var(--text)}
 .modes button .livedot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rose);margin-right:7px;vertical-align:1px}
 body.incall .livedot{animation:blink 1.4s ease-in-out infinite} @keyframes blink{50%{opacity:.25}}
+.engines{display:none;gap:14px;margin-top:10px;font-size:12.5px;color:var(--faint)} body.live .engines{display:flex}
+.engines button{all:unset;cursor:pointer;padding:3px 2px;border-bottom:1.5px solid transparent} .engines button.on{color:var(--moon);border-color:var(--moon)} .engines button:focus-visible{outline:2px solid var(--lav)}
 body.live .composer,body.live .suggest{display:none}
 .orb .hang{display:none;width:34px;height:34px;color:#2b1f7a}
 body.incall .orb .mic{display:none} body.incall .orb:hover .hang{display:block}
@@ -216,6 +218,7 @@ footer a{color:var(--mute)}
       <div class="eyebrow">Tonight · 今晚</div>
       <h2>今天过得怎么样？<br><span style="font-size:18px;color:var(--mute)">How was your day?</span></h2>
       <div class="modes" id="modes"><button data-m="ptt" class="on">按住说话 Hold to talk</button><button data-m="live"><span class="livedot"></span>实时通话 Live</button></div>
+      <div class="engines" id="engines"><button data-e="doubao">豆包 Doubao</button><button data-e="local">本地 Local</button></div>
       <div class="orbwrap">
         <div class="orb idle" id="orb" title="按住说话 · Hold to talk">
           <svg class="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
@@ -433,6 +436,7 @@ async function startRec(){
   micNode=actx.createScriptProcessor(4096,1,1); micBuf=[];
   micNode.onaudioprocess=(e)=>micBuf.push(new Float32Array(e.inputBuffer.getChannelData(0)));
   src.connect(micNode); micNode.connect(actx.destination);
+  if (ws.readyState===1) ws.send(JSON.stringify({type:"warm"}));
   stopReply(); recording=true; setOrb("listening","<b>正在听</b> · listening… 松开发送 release to send");
 }
 function stopRec(){
@@ -459,13 +463,14 @@ orb.addEventListener("pointerdown",(e)=>{ e.preventDefault(); if(mode==="live"){
 ["pointerup","pointerleave","pointercancel"].forEach(ev=>orb.addEventListener(ev,stopRec));
 document.addEventListener("keydown",(e)=>{ if(e.code==="Space" && document.activeElement!==$("text") && !e.repeat && $("v-chat").classList.contains("on")){ e.preventDefault(); if(mode==="live"){ live?endLive():startLive(); } else startRec(); } });
 document.addEventListener("keyup",(e)=>{ if(e.code==="Space" && document.activeElement!==$("text")){ e.preventDefault(); stopRec(); } });
+$("text").onfocus=()=>{ if (ws.readyState===1) ws.send(JSON.stringify({type:"warm"})); };
 $("text").onkeydown=(e)=>{ if(e.key==="Enter"){ sendText(e.target.value); e.target.value=""; } };
 $("sendBtn").onclick=()=>{ sendText($("text").value); $("text").value=""; };
 $("suggest").querySelectorAll("button").forEach(b=>b.onclick=()=>{ if(b.textContent==="我想睡了"){ sendText(b.textContent); setTimeout(()=>show("med"),4500); } else sendText(b.textContent); });
 
 /* ---------- live talk: one open call, the model decides when to answer; talk over it any time */
 const HOLD="按住抱枕说话 · Hold the pillow to talk", TAP="轻点抱枕开始通话 · Tap the pillow to start", LISTEN="<b>正在听</b> · listening, just talk";
-let mode="ptt", live=null, sessionId="", liveProblem="";
+let liveEngine=localStorage.getItem("amo-live")==="local"?"local":"doubao", mode="ptt", live=null, sessionId="", liveProblem="";
 function setMode(m){
   if (m===mode) return; endLive(); stopRec(); stopReply(); mode=m; turnEl=null;
   document.body.classList.toggle("live",m==="live");
@@ -475,6 +480,9 @@ function setMode(m){
   setOrb("idle", m==="live"?TAP:HOLD);
 }
 const HINT=$("hint").innerHTML;
+function setEngine(e){ if (e!==liveEngine) endLive(); liveEngine=e; localStorage.setItem("amo-live",e);
+  document.querySelectorAll("#engines button").forEach(b=>b.classList.toggle("on",b.dataset.e===e)); }
+document.querySelectorAll("#engines button").forEach(b=>b.onclick=()=>{ b.blur(); setEngine(b.dataset.e); }); setEngine(liveEngine);
 document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>{ b.blur(); setMode(b.dataset.m); });
 
 // 16 kHz int16 in 20 ms blocks, off the main thread
@@ -486,9 +494,9 @@ const WORKLET=`registerProcessor("mic16k",class extends AudioWorkletProcessor{
 
 async function startLive(){
   if (live) return;
-  if (liveProblem) return toast(liveProblem);
+  if (liveProblem && liveEngine==="doubao") return toast(liveProblem);
   ensureCtx(); stopReply();
-  const call = live = {turn:null, off:[]};
+  const call = live = {turn:null, off:[], engine:liveEngine};
   document.body.classList.add("incall"); setOrb("thinking","<b>接通中</b> · connecting…");
   $("capUser").textContent=""; $("capChips").innerHTML=""; $("capBot").className="cap-bot empty"; $("capBot").textContent="";
   try {
@@ -501,7 +509,7 @@ async function startLive(){
     const src=actx.createMediaStreamSource(stream), node=new AudioWorkletNode(actx,"mic16k",{numberOfOutputs:1});
     micAna=actx.createAnalyser(); micAna.fftSize=512; src.connect(micAna); src.connect(node); node.connect(actx.destination);
     call.off.push(()=>{ src.disconnect(); node.disconnect(); node.port.onmessage=null; });
-    const sock = call.ws = new WebSocket(`${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws/live?session=${encodeURIComponent(sessionId)}`);
+    const sock = call.ws = new WebSocket(`${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws/live?engine=${liveEngine}&session=${encodeURIComponent(sessionId)}`);
     sock.binaryType="arraybuffer";
     node.port.onmessage=(e)=>{ if (sock.readyState===1 && sock.bufferedAmount<64000) sock.send(e.data); };
     sock.onmessage=(e)=>{ if (live!==call) return;
@@ -529,7 +537,7 @@ function onLive(call, ev){
       if (call.who!=="bot"){ call.turn=addTurn("bot",""); call.who="bot"; $("capBot").className="cap-bot"; }
       $("capBot").textContent=ev.text; put(ev.text); break;
     case "bot_final": {
-      const h='<span class="chip">live · doubao</span>'+(ev.first_audio_s==null?"":chip("reply",ev.first_audio_s,ev.first_audio_s<1.5));
+      const h='<span class="chip">live · '+call.engine+'</span>'+(ev.first_audio_s==null?"":chip("reply",ev.first_audio_s,ev.first_audio_s<1.5));
       $("capChips").innerHTML=h; if (call.turn && call.who==="bot"){ put(ev.text); const c=document.createElement("div"); c.className="chips"; c.innerHTML=h; call.turn.appendChild(c); }
       call.turn=null; call.who=""; break; }
     case "error": toast("⚠ "+ev.text.slice(0,140)); break;

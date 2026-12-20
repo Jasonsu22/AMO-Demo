@@ -5,6 +5,7 @@ thread, so a local LLM and a local TTS can interleave safely (LLM token, TTS chu
 without two threads touching Metal at once."""
 from __future__ import annotations
 
+import copy
 import queue
 import threading
 import time
@@ -59,7 +60,10 @@ def mlx_iter(factory: Callable[[], Iterator]) -> Iterator:
                 return
             yield item
     finally:  # interrupted: release the generator on the thread that owns it
-        on_mlx(holder["g"].close)
+        try:
+            on_mlx(holder["g"].close)
+        except RuntimeError:  # the program is exiting
+            pass
 
 
 class LocalASR:
@@ -91,6 +95,7 @@ class LocalLLM:
         self.model_id = model or SETTINGS.local.llm
         self.name = f"local:{self.model_id.split('/')[-1]}"
         self._m = self._tok = None
+        self._read: tuple[list[int], list] | None = None  # (tokens, model state after reading them)
 
     def load(self):
         with _LOAD_LOCK:
@@ -111,6 +116,31 @@ class LocalLLM:
         except TypeError:
             return self._tok.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
 
+    def prime(self, messages: list[dict]) -> None:
+        """Read a conversation in advance; the next stream() that continues it only has to read
+        what is new. (The state of this model family cannot be rewound, so it is copied.)"""
+        import mlx.core as mx
+        from mlx_lm.models.cache import make_prompt_cache
+
+        self.load()
+        a, b = (self._tok.encode(self._prompt([*messages, {"role": "user", "content": x}]), add_special_tokens=False)
+                for x in ("a", "我"))
+        n = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), 0)
+
+        def read():
+            old = self._read
+            if old and old[0] == a[: len(old[0])][:n] and len(old[0]) <= n:
+                tokens, cache = list(old[0]), old[1]
+            else:
+                tokens, cache = [], make_prompt_cache(self._m)
+            for i in range(len(tokens), n, 512):
+                self._m(mx.array([a[i : min(i + 512, n)]]), cache=cache)
+                mx.eval([c.state for c in cache])
+            self._read = (a[:n], cache)
+
+        if n:
+            on_mlx(read)
+
     def stream(self, messages, max_tokens=300, temperature=0.7, long=False) -> Iterator[str]:
         if self._m is None:
             self.load()
@@ -121,7 +151,10 @@ class LocalLLM:
         sampler = make_sampler(temp=temperature, top_p=0.9)
 
         def gen():
-            for r in stream_generate(self._m, self._tok, prompt, max_tokens=max_tokens, sampler=sampler):
+            tokens, extra = self._tok.encode(prompt, add_special_tokens=False), {}
+            if self._read and len(self._read[0]) < len(tokens) and tokens[: len(self._read[0])] == self._read[0]:
+                tokens, extra = tokens[len(self._read[0]) :], {"prompt_cache": copy.deepcopy(self._read[1])}
+            for r in stream_generate(self._m, self._tok, tokens, max_tokens=max_tokens, sampler=sampler, **extra):
                 yield r.text
 
         for piece in mlx_iter(gen):

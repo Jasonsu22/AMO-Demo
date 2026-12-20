@@ -18,10 +18,14 @@ import time
 import uuid
 from typing import Awaitable, Callable
 
+import numpy as np
+
 from . import store
 from .audio import detect_lang
 from .config import SETTINGS
+from .net import open_socket
 from .prompts import LIVE_GREETING, LIVE_SYSTEM
+from .turns import BLOCK, VoiceDetector
 
 FRAME = 640  # 20 ms of 16 kHz int16 mono, the size the service asks for
 FRAME_S = 0.02
@@ -53,6 +57,8 @@ class LiveSession:
         self.question = ""  # id of the reply whose audio is arriving
         self.stale: set[str] = set()  # replies the user talked over: drop their late audio
         self.turn_end: float | None = None
+        self.voice_end = 0.0  # when the user last made a sound
+        self._voice, self._unheard = None, bytearray()
         self.first_audio_s: float | None = None
 
     # ---- called by the web socket handler
@@ -60,6 +66,12 @@ class LiveSession:
         self.mic += pcm16
         if len(self.mic) > MAX_BACKLOG:
             del self.mic[: (len(self.mic) - MAX_BACKLOG) // 2 * 2]
+        self._unheard += pcm16
+        while self._voice and len(self._unheard) >= BLOCK * 2:
+            block = np.frombuffer(bytes(self._unheard[: BLOCK * 2]), "<i2").astype(np.float32) / 32768
+            del self._unheard[: BLOCK * 2]
+            if self._voice(block) > 0.4:
+                self.voice_end = time.monotonic()
 
     def hang_up(self, reason: str = "hangup") -> None:
         if not self.stop.is_set():
@@ -75,8 +87,10 @@ class LiveSession:
             await self.send_event({"type": "error", "text": problem})
             return
         v = SETTINGS.volc
+        self._voice = await asyncio.to_thread(VoiceDetector)
         try:
             async with connect(v.live_url, additional_headers={"X-Api-Key": v.speech_api_key},
+                               sock=await asyncio.to_thread(open_socket, v.live_url),
                                open_timeout=15, close_timeout=3, max_size=None) as ws:
                 await self._send(ws, "session.create", session={
                     "model": v.live_model, "instructions": LIVE_SYSTEM,
@@ -179,7 +193,9 @@ class LiveSession:
                 await self.send_event({"type": "user_partial", "text": self.user_text})
             elif kind == "conversation.item.input_audio_transcription.completed":
                 text = (ev.get("text") or ev.get("transcript") or self.user_text).strip()
-                self.user_text, self.turn_end, self.first_audio_s = "", time.monotonic(), None
+                now = time.monotonic()
+                self.user_text, self.first_audio_s = "", None
+                self.turn_end = self.voice_end if now - self.voice_end < 5 else now
                 if text:
                     store.add_turn(self.session_id, "user", text, detect_lang(text), LABEL)
                 await self.send_event({"type": "user_final", "text": text})

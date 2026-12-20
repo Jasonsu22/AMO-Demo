@@ -30,11 +30,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from amo import live  # noqa: E402
+from amo.live_local import LocalLiveSession  # noqa: E402
 from amo import meditation as med  # noqa: E402
 from amo import store  # noqa: E402
 from amo.audio import to_pcm16  # noqa: E402
 from amo.pipeline import Conversation, chat_turn  # noqa: E402
-from amo.registry import available, build, parse  # noqa: E402
+from amo.registry import available, build, parse, prewarm  # noqa: E402
 
 app = FastAPI(title="AMO pillow voice demo")
 ACTIVE_MED: set = set()  # running meditations; the last one out frees the meditation voice
@@ -131,14 +132,14 @@ def same_origin(sock: WebSocket) -> bool:
 
 
 @app.websocket("/ws/live")
-async def ws_live(sock: WebSocket, session: str = ""):
-    """Live talk. client -> binary int16 16 kHz mic audio, {"type":"stop"};
+async def ws_live(sock: WebSocket, session: str = "", engine: str = "doubao"):
+    """Live talk (engine: doubao | local). client -> binary int16 16 kHz mic audio, {"type":"stop"};
     server -> JSON events (see amo/live.py) and the same binary audio frames as /ws."""
     if not same_origin(sock):
         await sock.close(code=1008)
         return
     await sock.accept()
-    sid = session if session and store.session_exists(session) else store.new_session(device="web-live", stack=live.LABEL)
+    sid = session if session and store.session_exists(session) else store.new_session(device="web-live", stack=f"live:{engine}")
     gone = False
 
     async def send(fn, data):
@@ -150,9 +151,12 @@ async def ws_live(sock: WebSocket, session: str = ""):
                 gone = True
                 call.hang_up("disconnected")
 
-    call = live.LiveSession(
-        sid, lambda ev: send(sock.send_text, json.dumps(ev, ensure_ascii=False)),
-        lambda pcm: send(sock.send_bytes, struct.pack("<I", live.OUT_RATE) + pcm))
+    local = engine == "local"
+    stack = build("local") if local else None
+    header = struct.pack("<I", stack.tts.sample_rate if local else live.OUT_RATE)
+    outlets = (lambda ev: send(sock.send_text, json.dumps(ev, ensure_ascii=False)),
+               lambda pcm: send(sock.send_bytes, header + pcm))
+    call = LocalLiveSession(sid, *outlets, stack) if local else live.LiveSession(sid, *outlets)
 
     async def read_browser():
         while True:
@@ -272,6 +276,8 @@ async def ws(sock: WebSocket):
                 spawn(do_chat(text=data.get("text", "")))
             elif kind == "meditate":
                 spawn(do_meditate(float(data.get("minutes", 3)), data.get("lang", "auto")))
+            elif kind == "warm":  # the user started talking: connect to online engines now
+                spawn(asyncio.to_thread(lambda: prewarm(build(state["stack"]))))
             elif kind == "stop":
                 med_cancel.set()
     except WebSocketDisconnect:

@@ -40,7 +40,7 @@ from amo.audio import detect_lang, read_wav, resample, write_wav  # noqa: E402
 from amo.config import SETTINGS  # noqa: E402
 from amo.pipeline import chat_turn  # noqa: E402
 from amo.prompts import CHAT_SYSTEM, JUDGE_SYSTEM  # noqa: E402
-from amo.registry import available, build, get_asr  # noqa: E402
+from amo.registry import available, build, get_asr, prewarm  # noqa: E402
 
 PUNCT = re.compile(r"[\s\.,!?;:'\"，。！？；：、“”‘’（）()\-…—]+")
 
@@ -141,6 +141,8 @@ def run_e2e(stack, ts):
     rows = []
     for u in [x for x in ts["utterances"] if x["id"][-1] in "123"]:
         audio, _ = read_wav(HERE / u["wav"])
+        for j in prewarm(stack):  # the demo does this while the user is still talking
+            j.join()
         tm = {}
         for ev in chat_turn(stack, None, audio16k=audio, log=False):
             if ev.type == "done":
@@ -205,6 +207,9 @@ def run_judge(results, judges):
                     scores[s].append(v); per_judge[jname][s].append(v)
             except Exception as e:  # skip unparseable judgement
                 print("judge error", jname, e)
+    per_judge = {j: d for j, d in per_judge.items() if any(d.values())}  # drop judges that never answered
+    if not per_judge:
+        return None
     return {"overall_1to5": {s: mean(v) for s, v in scores.items()},
             "by_judge": {j: {s: mean(v) for s, v in d.items()} for j, d in per_judge.items()}}
 

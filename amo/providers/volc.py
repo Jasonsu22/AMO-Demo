@@ -13,9 +13,11 @@ TTS : seed-tts-2.0 HTTP unidirectional streaming; style via `context_texts`, pac
 from __future__ import annotations
 
 import base64
+import codecs
 import gzip
 import json
 import struct
+import threading
 import time
 import uuid
 from typing import Iterator
@@ -24,6 +26,7 @@ import numpy as np
 
 from ..audio import to_pcm16, wav_bytes
 from ..config import SETTINGS
+from ..net import http_client, open_socket, warm_http
 from .base import ASRResult
 
 SPEECH = "https://openspeech.bytedance.com/api/v3"
@@ -71,37 +74,74 @@ class VolcASR:
     def __init__(self, resource: str | None = None):
         self.resource = resource or V.asr_resource
         self.name = f"volc:{self.resource}"
-        import requests
-
-        self._s = requests.Session()
+        self._lock = threading.Lock()
+        self._spare = None  # (opened_at, socket) connected while the user is still talking
 
     def transcribe(self, audio16k: np.ndarray) -> ASRResult:
         return self._stream(audio16k) if ".sauc." in self.resource else self._flash(audio16k)
 
-    def _stream(self, audio16k: np.ndarray) -> ASRResult:
-        from websockets.exceptions import InvalidStatus
+    def _connect(self):
         from websockets.sync.client import connect
 
-        pcm = to_pcm16(audio16k)
-        step = 6400  # 200 ms of 16 kHz int16
         h = _speech_headers(self.resource) | {"X-Api-Connect-Id": str(uuid.uuid4()), "X-Api-Sequence": "-1"}
-        start = {"user": {"uid": "amo-demo"},
-                 "audio": {"format": "pcm", "codec": "raw", "rate": 16000, "bits": 16, "channel": 1},
-                 "request": {"model_name": "bigmodel", "enable_itn": True, "enable_punc": True}}
-        t, text = time.perf_counter(), ""
+        return connect(ASR_WS, additional_headers=h, open_timeout=15, close_timeout=1, max_size=None,
+                       sock=open_socket(ASR_WS))
+
+    def warm(self) -> None:
+        if ".sauc." not in self.resource:
+            return
+        with self._lock:
+            if self._spare and time.monotonic() - self._spare[0] < 20:
+                return
+            old, self._spare = self._spare, None
+            self._spare = (time.monotonic(), self._connect())
+        if old:
+            old[1].close()
+
+    def _take(self):
+        with self._lock:  # waits for a warm-up that is still connecting
+            spare, self._spare = self._spare, None
+        if spare and time.monotonic() - spare[0] < 60:
+            return spare[1], True
+        if spare:
+            spare[1].close()
+        return self._connect(), False
+
+    def _stream(self, audio16k: np.ndarray) -> ASRResult:
+        from websockets.exceptions import ConnectionClosed, InvalidStatus
+
+        t = time.perf_counter()
         try:
-            with connect(ASR_WS, additional_headers=h, open_timeout=15, max_size=None) as ws:
-                ws.send(_frame(1, 0, json.dumps(start).encode(), 1))
-                for i in range(0, max(len(pcm), 1), step):
-                    ws.send(_frame(2, 2 if i + step >= len(pcm) else 0, pcm[i : i + step], 0))
-                last = False
-                while not last:
-                    msg, last = _parse_frame(ws.recv(timeout=30))
-                    text = (msg.get("result") or {}).get("text") or text
+            ws, reused = self._take()
+            try:
+                text = self._recognize(ws, audio16k)
+            except (ConnectionClosed, TimeoutError, RuntimeError):
+                if not reused:
+                    raise
+                text = self._recognize(self._connect(), audio16k)  # the spare had gone stale
         except InvalidStatus as e:
             detail = (e.response.body or b"").decode(errors="replace")[:300]
             raise RuntimeError(f"Volc ASR HTTP {e.response.status_code}: {detail}") from None
         return ASRResult(text.strip(), time.perf_counter() - t)
+
+    @staticmethod
+    def _recognize(ws, audio16k: np.ndarray) -> str:
+        pcm = to_pcm16(audio16k)
+        step = 6400  # 200 ms of 16 kHz int16
+        start = {"user": {"uid": "amo-demo"},
+                 "audio": {"format": "pcm", "codec": "raw", "rate": 16000, "bits": 16, "channel": 1},
+                 "request": {"model_name": "bigmodel", "enable_itn": True, "enable_punc": True}}
+        text, last = "", False
+        try:
+            ws.send(_frame(1, 0, json.dumps(start).encode(), 1))
+            for i in range(0, max(len(pcm), 1), step):
+                ws.send(_frame(2, 2 if i + step >= len(pcm) else 0, pcm[i : i + step], 0))
+            while not last:
+                msg, last = _parse_frame(ws.recv(timeout=30))
+                text = (msg.get("result") or {}).get("text") or text
+            return text
+        finally:  # the closing handshake is another round trip; do not make the user wait for it
+            threading.Thread(target=ws.close, daemon=True).start()
 
     def _flash(self, audio16k: np.ndarray) -> ASRResult:
         body = {"user": {"uid": "amo-demo"},
@@ -109,7 +149,7 @@ class VolcASR:
                 "request": {"model_name": "bigmodel", "enable_itn": True, "enable_punc": True}}
         h = _speech_headers(self.resource) | {"X-Api-Sequence": "-1"}
         t = time.perf_counter()
-        r = self._s.post(f"{SPEECH}/auc/bigmodel/recognize/flash", headers=h, json=body, timeout=30)
+        r = http_client().post(f"{SPEECH}/auc/bigmodel/recognize/flash", headers=h, json=body, timeout=30)
         code = r.headers.get("X-Api-Status-Code", "")
         if code == "20000003":  # silence
             return ASRResult("", time.perf_counter() - t)
@@ -125,13 +165,16 @@ class VolcLLM:
         self.name = f"volc:{self.chat_model}"
         self._c = None
 
+    def warm(self) -> None:
+        warm_http(V.ark_base_url)
+
     def stream(self, messages, max_tokens=300, temperature=0.7, long=False) -> Iterator[str]:
         if self._c is None:
             from openai import OpenAI
 
             if not V.ark_api_key:
                 raise RuntimeError("ARK_API_KEY is not set (put it in .env)")
-            self._c = OpenAI(api_key=V.ark_api_key, base_url=V.ark_base_url)
+            self._c = OpenAI(api_key=V.ark_api_key, base_url=V.ark_base_url, http_client=http_client())
         resp = self._c.chat.completions.create(
             model=self.long_model if long else self.chat_model, messages=messages, stream=True,
             max_tokens=max_tokens, temperature=temperature, extra_body={"thinking": {"type": "disabled"}})
@@ -147,9 +190,9 @@ class VolcTTS:
         self.voice = voice or V.tts_voice
         self.resource = resource or V.tts_resource
         self.name = f"volc:{self.resource}/{self.voice}"
-        import requests
 
-        self._s = requests.Session()
+    def warm(self) -> None:
+        warm_http(SPEECH)
 
     def stream(self, text: str, style: str | None = None, lang: str = "auto") -> Iterator[np.ndarray]:
         if not text.strip():
@@ -160,13 +203,20 @@ class VolcTTS:
             "audio_params": {"format": "pcm", "sample_rate": self.sample_rate,
                              "speech_rate": -25 if kind == "meditation" else -10},
             "additions": json.dumps({"context_texts": [STYLE_ZH[kind]]}, ensure_ascii=False)}}
-        r = self._s.post(f"{SPEECH}/tts/unidirectional", headers=_speech_headers(self.resource),
-                         json=body, stream=True, timeout=60)
-        if r.status_code != 200:
-            raise RuntimeError(f"Volc TTS HTTP {r.status_code}: {r.text[:300]}")
-        dec, buf, rest = json.JSONDecoder(), "", b""
-        for raw in r.iter_content(chunk_size=None):
-            buf += raw.decode("utf-8", errors="ignore")
+        with http_client().stream("POST", f"{SPEECH}/tts/unidirectional", json=body,
+                                  headers=_speech_headers(self.resource)) as r:
+            if r.status_code != 200:
+                raise RuntimeError(f"Volc TTS HTTP {r.status_code}: {r.read().decode(errors='replace')[:300]}")
+            yield from self._decode(r.iter_raw() if "content-encoding" not in r.headers else r.iter_bytes())
+
+    @staticmethod
+    def _decode(chunks: Iterator[bytes]) -> Iterator[np.ndarray]:
+        dec, buf, rest, done = json.JSONDecoder(), "", b"", False
+        text = codecs.getincrementaldecoder("utf-8")(errors="ignore")
+        for raw in chunks:  # read to the end even after the final message, so the connection is reusable
+            if done:
+                continue
+            buf += text.decode(raw)
             while True:  # responses are concatenated JSON objects (newline or not)
                 buf = buf.lstrip()
                 if not buf:
@@ -178,7 +228,8 @@ class VolcTTS:
                 buf = buf[end:]
                 code = obj.get("code", 0)
                 if code == 20000000:
-                    return
+                    done = True
+                    break
                 if code not in (0, None):
                     raise RuntimeError(f"Volc TTS error {obj}")
                 if obj.get("data"):

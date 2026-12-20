@@ -87,6 +87,24 @@ def build(spec: str) -> Stack:
     return Stack(label, get_asr(p["asr"]), get_llm(p["llm"]), get_tts(p["tts"]), med)
 
 
+def prewarm(stack: Stack) -> list:
+    """Open each online engine's connection in the background (called when the user starts
+    talking, so connecting does not add to the wait). Failures surface on the real call."""
+    import threading
+
+    def run(fn):
+        try:
+            fn()
+        except Exception:
+            pass
+
+    jobs = [threading.Thread(target=run, args=(c.warm,), daemon=True)
+            for c in (stack.asr, stack.llm, stack.tts) if hasattr(c, "warm")]
+    for j in jobs:
+        j.start()
+    return jobs
+
+
 def available() -> dict[str, bool]:
     """Which vendors have credentials configured."""
     from .config import SETTINGS
