@@ -19,10 +19,16 @@ from amo.registry import build_voice
 from amo.voices import VOICES, catalog, pick
 
 
+def from_us(headers) -> bool:
+    """A proxy may rename Host and keep the real name in X-Forwarded-Host. Other websites cannot set either."""
+    ours = {headers.get("host")} | ({headers.get("x-forwarded-host")} if SETTINGS.is_online else set())
+    return headers.get("origin", "").split("://", 1)[-1] in ours
+
+
 def own_page(request: Request) -> None:
     """Other websites must not be able to spend the user's credit through localhost."""
     origin = request.headers.get("origin")
-    if origin and origin.split("://", 1)[-1] != request.headers.get("host"):
+    if origin and not from_us(request.headers):
         raise HTTPException(403, "other origin")
 
 

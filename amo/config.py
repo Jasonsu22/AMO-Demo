@@ -95,6 +95,9 @@ class Settings:
     online: OnlineModels = field(default_factory=OnlineModels)
     volc: VolcModels = field(default_factory=VolcModels)
     db_path: Path = Path(_env("AMO_DB", str(ROOT / "data" / "amo.db")))
+    # An online copy: no local models, and a password in front (server/gate.py)
+    is_online: bool = _env("AMO_ONLINE", "") == "1"
+    password: str = _env("AMO_PASSWORD", "")
     # Voice styles (natural-language instructions for instruct-capable TTS)
     chat_style: str = _env(
         "CHAT_STYLE",

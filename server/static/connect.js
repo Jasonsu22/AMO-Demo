@@ -11,7 +11,8 @@ const ENGINE_INFO={
   local:{n:'本地',d:'在这台电脑上运行　·　免费，内容不上传'}};
 const LANGS=[['auto','跟着聊天'],['zh','中文'],['en','English']];
 const store1=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null};
-let PROBLEMS={},READY=false,SID='',ENGINE=ENGINE_INFO[store1('amo-live')]?store1('amo-live'):'doubao';
+const PROBLEM=(d,e)=>d[e]&&d[e].problem;
+let ONLINE=false,PROBLEMS={},READY=false,SID='',ENGINE=ENGINE_INFO[store1('amo-live')]?store1('amo-live'):'doubao';
 const scriptLang=()=>{const l=store1('amo-script-lang');return LANGS.some(x=>x[0]===l)?l:'auto'};
 const voicesOf=e=>VOICES.filter(v=>v.engine===e);
 const chosen=(e=ENGINE)=>{const L=voicesOf(e),id=store1('amo-voice-'+e);return L.find(v=>v.id===id)||L[0]};
@@ -24,8 +25,10 @@ async function api(path,body,opts){
   return r;
 }
 async function session(){if(!SID)SID=(await(await api('session')).json()).session;return SID}
-const ready=fetch('/api/engines').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+const ready=fetch('/api/engines').then(r=>{if(r.status===401)location.href='/';if(!r.ok)throw 0;return r.json()}).then(d=>{
   const all=[];
+  ONLINE=!d.local;if(ONLINE)delete ENGINE_INFO.local; // an online copy has no local models
+  if(!ENGINE_INFO[ENGINE]||(ONLINE&&PROBLEM(d,ENGINE)))ENGINE=Object.keys(ENGINE_INFO).find(e=>!PROBLEM(d,e))||'doubao';
   for(const e of Object.keys(ENGINE_INFO)){PROBLEMS[e]=d[e].problem;
     for(const v of d[e].voices)all.push({n:v.zh,note:v.note,engine:e,id:v.id,preview:v.preview,g:'f',p:1,r:.85})}
   VOICES.splice(0,VOICES.length,...all);READY=true;tidyStored();
@@ -395,12 +398,12 @@ document.addEventListener('click',e=>{
       if(S.playing){maybeNote('early');RESUME.t=currentSec();RESUME.v=v;stopAll();const n=$('#nowline');if(n)n.textContent='先停一下'}
       else playTrack(RESUME.v===v?RESUME.t:0)},
     fb:t.dataset.v==='voice'?()=>voiceSheet(S.TR.ver[S.CV]):null,
-    privacy:()=>openSheet('隐私与数据','<span class="t-meta">通话文字和日记保存在运行 Amo 的这台电脑上，音频和笔记保存在这个浏览器里。使用豆包或阿里云时，你的声音和文字会发送给它们处理；选「本地」则不会离开这台电脑。</span>'+
+    privacy:()=>openSheet('隐私与数据','<span class="t-meta">通话文字和日记保存在'+(ONLINE?'运行 Amo 的服务器上，知道密码的人都能看到':'运行 Amo 的这台电脑上')+'，音频和笔记保存在这个浏览器里。使用豆包或阿里云时，你的声音和文字会发送给它们处理'+(ONLINE?'':'；选「本地」则不会离开这台电脑')+'。</span>'+
       '<button class="cta ghost" data-act="export">导出我的数据</button><button class="cta white" data-act="clear-ask">清除全部数据</button>'),
     'clear-ask':()=>openSheet('清除全部数据？','<span class="t-meta">音频库、笔记、聊天记录和日记都会删除，不能恢复。</span><button class="cta white" data-act="clear-data">全部清除</button><button class="link mute" data-act="close-sheet">再想想</button>'),
   }[t.dataset.act];
   if(mine){e.stopImmediatePropagation();mine()}
-  else if(t.dataset.act==='clear-data'){SID='';mixPrune([]);S.recent=null;S.TR=null;api('data',null,{method:'DELETE',body:undefined}).catch(()=>toast('电脑上的聊天记录没有删掉，请再试一次'))}
+  else if(t.dataset.act==='clear-data'){SID='';mixPrune([]);S.recent=null;S.TR=null;api('data',null,{method:'DELETE',body:undefined}).catch(()=>toast((ONLINE?'服务器':'电脑')+'上的聊天记录没有删掉，请再试一次'))}
 },true);
 addEventListener('pagehide',()=>endCall(true));
 

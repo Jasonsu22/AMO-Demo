@@ -39,11 +39,15 @@ from amo.pipeline import chat_turn  # noqa: E402
 from amo.registry import build, build_voice  # noqa: E402
 from amo.prompts import ROLES  # noqa: E402
 from amo.voices import catalog  # noqa: E402
-from server.companion import router  # noqa: E402
+from amo.config import SETTINGS  # noqa: E402
+from server.companion import from_us, router  # noqa: E402
+from server.gate import Gate  # noqa: E402
 
 app = FastAPI(title="AMO pillow voice demo")
 app.include_router(router)
-ENGINE_STACK = {"doubao": "volc", "aliyun": "aliyun", "local": "local"}
+if SETTINGS.is_online:
+    app.add_middleware(Gate, password=SETTINGS.password)
+ENGINE_STACK = {"doubao": "volc", "aliyun": "aliyun"} | ({} if SETTINGS.is_online else {"local": "local"})
 ACTIVE_MED: set = set()  # running meditations; the last one out frees the meditation voice
 app.mount("/static", StaticFiles(directory=ROOT / "server" / "static"), name="static")
 app.mount("/assets", StaticFiles(directory=ROOT / "assets"), name="assets")
@@ -54,7 +58,7 @@ async def warm_local():
     """Load local models in the background so the first local turn is fast.
     Set AMO_NO_WARM=1 to skip (UI work, or online-only demos)."""
     import os
-    if os.environ.get("AMO_NO_WARM"):
+    if SETTINGS.is_online or os.environ.get("AMO_NO_WARM"):
         return
 
     def load():
@@ -103,7 +107,7 @@ async def make_diary(body: dict):
     from amo.diary import run
     night = body.get("night") or store.current_night()
     try:
-        entry = await asyncio.to_thread(run, night, ENGINE_STACK.get(body.get("engine"), "local"))
+        entry = await asyncio.to_thread(run, night, ENGINE_STACK.get(body.get("engine"), "volc" if SETTINGS.is_online else "local"))
         return entry
     except SystemExit as e:
         return JSONResponse({"error": str(e)}, status_code=404)
@@ -136,8 +140,7 @@ def run_in_thread(gen_factory, loop: asyncio.AbstractEventLoop, q: asyncio.Queue
 
 def same_origin(sock: WebSocket) -> bool:
     """Browsers let any site open a socket to localhost; only accept our own page."""
-    origin = sock.headers.get("origin")
-    return not origin or origin.split("://", 1)[-1] == sock.headers.get("host")
+    return not sock.headers.get("origin") or from_us(sock.headers)
 
 
 @app.websocket("/ws/live")

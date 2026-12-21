@@ -1,0 +1,11 @@
+# For an online copy (AMO_ONLINE=1): only what Doubao and Aliyun need. Same versions as requirements.txt.
+fastapi==0.168.1
+uvicorn[standard]==0.58.0
+websockets==17.4
+httpx==0.29.0
+openai==3.72.0
+dashscope==2.1.6
+python-dotenv==1.2.4
+numpy==2.5.5
+onnxruntime==1.32.0
+huggingface_hub

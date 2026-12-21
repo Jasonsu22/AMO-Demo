@@ -114,6 +114,21 @@ AMO_NO_WARM=1 .venv/bin/python -m uvicorn server.app:app --port 8765
 | It interrupts itself | Use headphones or turn the speakers down. |
 | "address already in use" | The demo is already running, or use another `--port`. |
 
+## Online copy (GitHub Codespaces)
+
+GitHub Pages cannot run Amo, because it only serves static files. A private codespace can: it runs the server on GitHub with Doubao and Aliyun, without the local models. From the `online` branch, with the keys in `.env` and the [GitHub CLI](https://cli.github.com) signed in:
+
+```bash
+.venv/bin/python scripts/setup_codespace.py
+```
+
+It copies the keys into GitHub's encrypted Codespaces secrets, creates the codespace and prints the address and password. The address also asks for your GitHub sign-in, because the port is private.
+
+- **It sleeps** after an hour without activity, and after 12 hours in any case. Wake it at [github.com/codespaces](https://github.com/codespaces), then open the address again.
+- **Free use:** 60 hours a month on this machine size (120 core hours) and 15 GB of storage. Doubao and Aliyun charge their own usage as always.
+- **Its data is separate.** Chats and diaries stay in the codespace, and GitHub deletes a codespace that has been stopped for 30 days.
+- **Elsewhere:** any server works with `AMO_ONLINE=1`, an `AMO_PASSWORD` of 12 or more characters, `requirements-online.txt` and https in front.
+
 ## What to say
 
 There are no commands to learn. Talk about your day the way you would to a friend; Chinese, English or both in one sentence.

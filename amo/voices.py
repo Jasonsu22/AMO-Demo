@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
-from .config import ROOT
+from .config import ROOT, SETTINGS
 
 PREVIEWS = ROOT / "assets" / "voices"
 
@@ -53,6 +53,9 @@ VOICES: dict[str, list[Voice]] = {
         Voice("eric", "Eric", "Eric", "四川口音 Sichuan accent"),
     ],
 }
+
+if SETTINGS.is_online:  # a server has no Apple GPU, so the local engine is not offered
+    del VOICES["local"]
 
 
 def pick(engine: str, voice: str | None) -> Voice:
