@@ -73,9 +73,18 @@ They are stored in `~/.cache/huggingface`. If Hugging Face is slow or blocked, p
 
 ### 4. Run
 
+One command starts everything. There is no separate front end to build or start: the Python server (the back end) also serves the web page (the front end).
+
 ```bash
 .venv/bin/python -m uvicorn server.app:app --port 8765
 ```
+
+| Part | Where | What it does |
+|---|---|---|
+| Front end | `server/static/` (`index.html`, `connect.js`, `connect.css`) | The app in your browser: screens, microphone, playing the voice |
+| Back end | `server/app.py`, `server/companion.py`, `amo/` | Talks to Doubao, Aliyun or the local models, and saves chats and diaries in `data/amo.db` |
+
+The page and the server talk only on your own computer: live calls over `/ws/live`, everything else over `/api/...`. Keys stay in `.env` on the server side and never reach the page.
 
 Open **http://localhost:8765**. Wait for `[warm] local models ready` in the terminal before your first local call. Stop the demo with **Ctrl+C**. If you only use online engines, start it like this to save about 6 GB of memory:
 
