@@ -129,6 +129,7 @@ It copies the keys into GitHub's encrypted Codespaces secrets, creates the codes
 - **Share it:** create an empty file `data/public` in the codespace, and every start makes the link public. The password still protects it, but everyone who has it shares the same chats and diaries. Without the file the link is private after each start.
 - **Free use:** 60 hours a month on this machine size (120 core hours) and 15 GB of storage. Doubao and Aliyun charge their own usage as always.
 - **Its data is separate.** Chats and diaries stay in the codespace, and GitHub deletes a codespace that has been stopped for 30 days.
+- **Render:** the demo at https://amo-demo.onrender.com is a free Render web service on the `online` branch, and updates itself after each push. Build: `pip install -r requirements-online.txt && python scripts/download_models.py --online-only`. Start: `uvicorn server.app:app --host 0.0.0.0 --port $PORT`. Health check: `/healthz`. It sleeps after 15 quiet minutes, wakes when someone opens it, and forgets its chats and diaries each time. It has `AMO_OPEN=1`, so there is no password: anyone who finds it can use the API credit. Remove that variable to ask for `AMO_PASSWORD` again.
 - **Elsewhere:** any server works with `AMO_ONLINE=1`, an `AMO_PASSWORD` of 12 or more characters, `requirements-online.txt` and https in front.
 
 ## What to say

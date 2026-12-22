@@ -398,7 +398,7 @@ document.addEventListener('click',e=>{
       if(S.playing){maybeNote('early');RESUME.t=currentSec();RESUME.v=v;stopAll();const n=$('#nowline');if(n)n.textContent='先停一下'}
       else playTrack(RESUME.v===v?RESUME.t:0)},
     fb:t.dataset.v==='voice'?()=>voiceSheet(S.TR.ver[S.CV]):null,
-    privacy:()=>openSheet('隐私与数据','<span class="t-meta">通话文字和日记保存在'+(ONLINE?'运行 Amo 的服务器上，知道密码的人都能看到':'运行 Amo 的这台电脑上')+'，音频和笔记保存在这个浏览器里。使用豆包或阿里云时，你的声音和文字会发送给它们处理'+(ONLINE?'':'；选「本地」则不会离开这台电脑')+'。</span>'+
+    privacy:()=>openSheet('隐私与数据','<span class="t-meta">通话文字和日记保存在'+(ONLINE?'运行 Amo 的服务器上，其他使用者也能看到':'运行 Amo 的这台电脑上')+'，音频和笔记保存在这个浏览器里。使用豆包或阿里云时，你的声音和文字会发送给它们处理'+(ONLINE?'':'；选「本地」则不会离开这台电脑')+'。</span>'+
       '<button class="cta ghost" data-act="export">导出我的数据</button><button class="cta white" data-act="clear-ask">清除全部数据</button>'),
     'clear-ask':()=>openSheet('清除全部数据？','<span class="t-meta">音频库、笔记、聊天记录和日记都会删除，不能恢复。</span><button class="cta white" data-act="clear-data">全部清除</button><button class="link mute" data-act="close-sheet">再想想</button>'),
   }[t.dataset.act];

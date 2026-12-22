@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,7 +45,7 @@ from server.gate import Gate  # noqa: E402
 
 app = FastAPI(title="AMO pillow voice demo")
 app.include_router(router)
-if SETTINGS.is_online:
+if SETTINGS.is_online and not SETTINGS.is_open:
     app.add_middleware(Gate, password=SETTINGS.password)
 ENGINE_STACK = {"doubao": "volc", "aliyun": "aliyun"} | ({} if SETTINGS.is_online else {"local": "local"})
 ACTIVE_MED: set = set()  # running meditations; the last one out frees the meditation voice
@@ -74,6 +74,11 @@ async def warm_local():
         except Exception as e:  # demo still works with online stacks
             print("[warm] local load failed:", e, flush=True)
     threading.Thread(target=load, daemon=True).start()
+
+
+@app.get("/healthz")
+async def healthz():
+    return PlainTextResponse("ok")
 
 
 @app.get("/")

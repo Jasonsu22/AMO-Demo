@@ -1,7 +1,7 @@
 """The door of an online copy (AMO_ONLINE=1): one shared password in front of everything.
 
 Whoever gets in can spend the owner's API credit and read the saved conversations, so an online
-copy refuses to start without a password. On your own computer none of this is active."""
+copy refuses to start without a password, unless AMO_OPEN=1 says that this is intended. On your own computer none of this is active."""
 from __future__ import annotations
 
 import asyncio
