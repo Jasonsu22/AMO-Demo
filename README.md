@@ -125,6 +125,8 @@ GitHub Pages cannot run Amo, because it only serves static files. A private code
 It copies the keys into GitHub's encrypted Codespaces secrets, creates the codespace and prints the address and password. The address also asks for your GitHub sign-in, because the port is private.
 
 - **It sleeps** after an hour without activity, and after 12 hours in any case. Wake it at [github.com/codespaces](https://github.com/codespaces), then open the address again.
+- **From a phone:** open `https://<codespace name>.github.dev` (or tap AMO in the list), wait until it has loaded, then open the address.
+- **Share it:** create an empty file `data/public` in the codespace, and every start makes the link public. The password still protects it, but everyone who has it shares the same chats and diaries. Without the file the link is private after each start.
 - **Free use:** 60 hours a month on this machine size (120 core hours) and 15 GB of storage. Doubao and Aliyun charge their own usage as always.
 - **Its data is separate.** Chats and diaries stay in the codespace, and GitHub deletes a codespace that has been stopped for 30 days.
 - **Elsewhere:** any server works with `AMO_ONLINE=1`, an `AMO_PASSWORD` of 12 or more characters, `requirements-online.txt` and https in front.

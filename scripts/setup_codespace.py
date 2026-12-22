@@ -9,6 +9,7 @@ import json
 import secrets
 import subprocess
 import sys
+import time
 import webbrowser
 from pathlib import Path
 
@@ -24,6 +25,21 @@ def gh(*args: str, text: str | None = None, show: bool = False) -> str:
     if r.returncode:
         sys.exit(f"✗ gh {args[0]} {args[1]} did not work (see the message above).")
     return (r.stdout or "").strip()
+
+
+def wait_until_running(name: str, minutes: float = 10) -> bool:
+    """Ask from inside. The first tries fail while the codespace is still being built."""
+    end = time.monotonic() + minutes * 60
+    while time.monotonic() < end:
+        try:
+            r = subprocess.run(["gh", "codespace", "ssh", "-c", name, "--", f"curl -fs http://127.0.0.1:{PORT}/healthz"],
+                               capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+            if r.stdout.strip().endswith("ok"):
+                return True
+        except subprocess.TimeoutExpired:
+            pass
+        time.sleep(5)
+    return False
 
 
 def main() -> None:
@@ -53,7 +69,9 @@ def main() -> None:
     else:
         print("Creating the codespace; this takes a few minutes ...", flush=True)
         name = gh("codespace", "create", "--repo", repo, "--branch", BRANCH, "--display-name", NAME, "--machine", "basicLinux32gb",
-                  "--location", "SouthEastAsia", "--idle-timeout", "60m", "--default-permissions", "--status").splitlines()[-1]
+                  "--location", "SouthEastAsia", "--idle-timeout", "60m", "--default-permissions").splitlines()[-1]
+    if not wait_until_running(name):
+        sys.exit("✗ Amo is not answering yet. Open the codespace at https://github.com/codespaces and look at ~/amo.log")
     address = f"https://{name}-{PORT}.app.github.dev"
     print(f"\n✓ Ready\n  Address:   {address}\n  Password:  {password}   (also in .env)\n  Wake it:   https://github.com/codespaces")
     webbrowser.open(address)

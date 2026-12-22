@@ -4,7 +4,7 @@
   "features": { "ghcr.io/devcontainers/features/sshd:1": {} },
   "hostRequirements": { "cpus": 2 },
   "containerEnv": { "AMO_ONLINE": "1", "TZ": "Asia/Hong_Kong" },
-  "postCreateCommand": "python -m venv ~/amo-venv && ~/amo-venv/bin/pip install -q -r requirements-online.txt && ~/amo-venv/bin/python scripts/download_models.py --online-only",
+  "postCreateCommand": "sudo apt-get update -qq && sudo apt-get install -y -qq gh && python -m venv ~/amo-venv && ~/amo-venv/bin/pip install -q -r requirements-online.txt && ~/amo-venv/bin/python scripts/download_models.py --online-only",
   "postStartCommand": "bash scripts/start_online.sh",
   "forwardPorts": [8765],
   "portsAttributes": { "8765": { "label": "Amo", "onAutoForward": "openBrowser" } },
