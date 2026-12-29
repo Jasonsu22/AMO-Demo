@@ -84,7 +84,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { pa
 setInterval(() => { paint(); changed(); }, 20000); // the clock on the page, and nightfall
 
 /* ================= engines, voices, sounds ================= */
-const ABOUT = { doubao: ['豆包', '云端，回应最快'], aliyun: ['阿里云', '云端，会轻声附和'], local: ['本地', '在这台电脑上运行，内容不上传'], xiaozhi: ['小智', '通话时能替你开始冥想、放声音；冥想由豆包写和念'] };
+const ABOUT = { doubao: ['豆包', '云端，回应最快'], aliyun: ['阿里云', '云端，会轻声附和'], local: ['本地', '在这台电脑上运行，内容不上传'], xiaozhi: ['小智', '通话时能替你开始冥想、放声音；冥想也用小智的声音'] };
 const engines = []; // {id, name, about, problem, voices: [{engine, id, name, about, preview}]}
 const sounds = []; // {id, kind: 'music' | 'nature', name, en, about, scene, loop, pad, url}
 const soundOf = id => sounds.find(s => s.id === id) || null;
@@ -448,7 +448,7 @@ async function make(o = {}) {
   if (o.length) set({ length: +o.length });
   const t = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now(), saved: false, text, title: text ? short(text) : late() ? '今晚的冥想' : '一段冥想',
-    length: prefs.length, slow: !!o.slow, engine: v.engine, voice: v.id, voiceName: v.engine === 'xiaozhi' ? voiceOf('doubao', engineOf('doubao').voices[0].id).name : v.name, music: prefs.music, nature: prefs.nature, level: prefs.level, segs: [] };
+    length: prefs.length, slow: !!o.slow, engine: v.engine, voice: v.id, voiceName: v.engine === 'xiaozhi' ? voiceOf('doubao', v.read).name : v.name, music: prefs.music, nature: prefs.nature, level: prefs.level, segs: [] };
   now = { kind: 'meditation', state: 'writing', since: Date.now(), track: t, time: 0, total: t.length * 60, line: -1, speaking: false, done: 0 };
   inside.set(now, { offset: 0, placed: 0, final: false });
   deck.stop(); deck.run = true;

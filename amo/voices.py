@@ -52,8 +52,9 @@ VOICES: dict[str, list[Voice]] = {
         Voice("dylan", "Dylan", "Dylan", "北京口音 Beijing accent"),
         Voice("eric", "Eric", "Eric", "四川口音 Sichuan accent"),
     ],
-    # Calls only (amo/xiaozhi.py): its voice is chosen at xiaozhi.me. Doubao writes and reads for it.
-    "xiaozhi": [Voice("xiaozhi", "小智", "XiaoZhi", "会聊天，也会动手 talks and acts")],
+    # Calls only (amo/xiaozhi.py): its voice is chosen at xiaozhi.me. It cannot read out a script, so Doubao
+    # writes and reads for it, in the voice that sounds the same as XiaoZhi's usual one (compared on 2026-12-29).
+    "xiaozhi": [Voice("xiaozhi", "小智", "XiaoZhi", "会聊天，也会动手 talks and acts", "zh_female_xiaohe_uranus_bigtts")],
 }
 
 if SETTINGS.is_online:  # a server has no Apple GPU, so the local engine is not offered

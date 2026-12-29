@@ -212,7 +212,7 @@ The earliest page, which shows the pillow's airbag moving with the meditation, i
 
 ## XiaoZhi (小智)
 
-The fourth engine for calls is [XiaoZhi](https://xiaozhi.me), the cloud service made for small voice boxes. Amo is a device of its own in your account (`amo/xiaozhi.py`). Besides talking, XiaoZhi can act in Amo: start a meditation, play a sound, write the diary, hang up (`TOOLS`). It only talks: Doubao writes and reads the meditations.
+The fourth engine for calls is [XiaoZhi](https://xiaozhi.me), the cloud service made for small voice boxes. Amo is a device of its own in your account (`amo/xiaozhi.py`). Besides talking, XiaoZhi can act in Amo: start a meditation, play a sound, write the diary, hang up (`TOOLS`). It cannot read out a finished script, so Doubao writes and reads the meditations, in its voice 小何, which sounds the same as XiaoZhi's usual voice. If you choose another voice at xiaozhi.me, change `read` of 小智 in `amo/voices.py`.
 
 1. `brew install opus`
 2. Open http://localhost:8765/xiaozhi and type the six digits in at xiaozhi.me. Paste the character text from that page there and choose a voice.

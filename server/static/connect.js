@@ -9,8 +9,8 @@ const ENGINE_INFO={
   doubao:{n:'豆包',d:'云端　·　边听边说，自然流畅'},
   aliyun:{n:'阿里云',d:'云端　·　会轻声附和；冥想由相近的声音朗读'},
   local:{n:'本地',d:'在这台电脑上运行　·　免费，内容不上传'},
-  xiaozhi:{n:'小智',d:'通话时能替你开始冥想、放声音　·　冥想由豆包来念'}};
-const reader=()=>ENGINE==='xiaozhi'?chosen('doubao'):chosen(); // XiaoZhi only talks
+  xiaozhi:{n:'小智',d:'通话时能替你开始冥想、放声音　·　冥想也用小智的声音'}};
+const reader=()=>ENGINE==='xiaozhi'?voicesOf('doubao').find(v=>v.id===chosen().read)||chosen('doubao'):chosen(); // XiaoZhi only talks: a Doubao voice that sounds the same reads for it
 const LANGS=[['auto','跟着聊天'],['zh','中文'],['en','English']];
 const DANGER=/自杀|自尽|轻生|寻死|(?<!热得|笑得|馋得|困得)想死(?!你|他|她|我了)|想去死|去死算了|死了算了|不如死|死掉算|不想活|活够了|活不下去|活着没意思|活着没意义|没有活下去|结束(我的|自己的?)?(生命|一切|这一切|自己)|了结(自己|一切)|跳楼|跳河|割腕|割自己|伤害自己|弄伤自己|自残|自伤|遗书|(我|自己)(是|就是)个?累赘|消失了?(大家|他们|所有人|别人).{0,6}(更好|轻松)|再也不想醒|不想再醒|suicid|kill(ing)? myself|end(ing)? my (own )?life|tak(e|ing) my (own )?life|want(ed)? to die|wanna die|(don'?t|do not) want to (live|be alive|be here anymore|wake up)|end(ing)? it all|thinking about ending it|wish i (was|were) dead|better off (dead|without me)|(hurt|harm|cut)(t?ing)? myself|self[- ]?harm|no reason to live/i; // keep in step with amo/safety.py
 const atRisk=t=>DANGER.test(String(t||'').replace(/’/g,"'"));
@@ -34,7 +34,7 @@ const ready=fetch('/api/engines').then(r=>{if(r.status===401)location.href='/';i
   ONLINE=!d.local;if(ONLINE)delete ENGINE_INFO.local;if(!d.xiaozhi)delete ENGINE_INFO.xiaozhi; // an online copy has no local models
   if(!ENGINE_INFO[ENGINE]||(ONLINE&&PROBLEM(d,ENGINE)))ENGINE=Object.keys(ENGINE_INFO).find(e=>!PROBLEM(d,e))||'doubao';
   for(const e of Object.keys(ENGINE_INFO)){PROBLEMS[e]=d[e].problem;
-    for(const v of d[e].voices)all.push({n:v.zh,note:v.note,engine:e,id:v.id,preview:v.preview,g:'f',p:1,r:.85})}
+    for(const v of d[e].voices)all.push({n:v.zh,note:v.note,engine:e,id:v.id,preview:v.preview,g:'f',p:1,r:.85,read:v.read})}
   VOICES.splice(0,VOICES.length,...all);READY=true;tidyStored();
   if(['home','me','player','preview'].includes(S.view))VIEW_RENDER[S.view]();
 }).catch(()=>toast('连不上 Amo 的服务，先用演示模式'));

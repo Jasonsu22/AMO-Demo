@@ -26,6 +26,7 @@ assert build_voice("aliyun", "wulong").med_tts.voice == pick("aliyun", "wulong")
 LocalTTS.load = lambda self: setattr(self, "_m", self._m or object()) or self  # no real model
 live, reading = build_voice("local", "ryan"), build_voice("local", "serena", reading=True)
 assert live.tts.voice == "ryan" and reading.med_tts.voice == "serena" and get_tts("local").voice == "Vivian"
+assert build_voice("xiaozhi", "xiaozhi", reading=True).med_tts.voice == pick("xiaozhi", None).read in {v.id for v in VOICES["doubao"]}
 assert live.tts._m is get_tts("local")._m, "copies must share the weights"
 assert live.med_tts is live.tts and get_tts("local-med") is not get_tts("local"), "a call must not load the meditation voice"
 reading.med_tts.unload()

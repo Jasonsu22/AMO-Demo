@@ -86,7 +86,7 @@ def build_voice(engine: str, voice: str | None, reading: bool = False) -> Stack:
     from .voices import pick
 
     if engine == "xiaozhi":  # it can only talk
-        engine, voice = "doubao", None
+        engine, voice = "doubao", pick("xiaozhi", None).read
     v = pick(engine, voice)
     s = build("volc" if engine == "doubao" else engine)
     if engine == "local":
