@@ -9,3 +9,4 @@ python-dotenv==1.2.4
 numpy==2.5.5
 onnxruntime==1.32.0
 huggingface_hub
+av==19.1.0  # only for the Opus library inside it: XiaoZhi calls

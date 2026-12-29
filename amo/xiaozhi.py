@@ -7,15 +7,18 @@ Browser mic --(int16 16 kHz)--> XiaozhiLiveSession --(Opus, 60 ms)--> XiaoZhi
 Browser speaker <--(int16 24 kHz + events)-------- <--(Opus + JSON)--
 
 Every device has an identity of its own (data/xiaozhi.json, never in git) and is added once to the owner's account with
-a six-digit code, on the page /xiaozhi. Its character and voice are set in the console at xiaozhi.me.
+a six-digit code, on the page /xiaozhi. An online copy has another identity, given to it as XIAOZHI_DEVICE
+(scripts/xiaozhi_online.py): one device can hold only one call, a second one cuts off the first. Its character and voice are set in the console at xiaozhi.me.
 Protocol: github.com/78/xiaozhi-esp32 (docs/websocket.md, docs/mcp-protocol.md); registration as in py-xiaozhi (MIT)."""
 from __future__ import annotations
 
 import asyncio
+import base64
 import ctypes
 import ctypes.util
 import hashlib
 import hmac
+import importlib.util
 import json
 import os
 import secrets
@@ -28,7 +31,7 @@ import numpy as np
 
 from . import store
 from .audio import detect_lang
-from .config import ROOT
+from .config import ROOT, SETTINGS
 from .live import OUT_RATE, LiveSession
 
 OTA = os.environ.get("XIAOZHI_OTA_URL", "https://api.tenclass.net/xiaozhi/ota/")
@@ -37,16 +40,23 @@ APP, VERSION = "amo-pillow", "1.0.0"
 FRAME_MS = 60
 OPENING = "你好小智"  # said for the user when the call begins, so that XiaoZhi speaks first
 NOT_YET = "小智还没有激活，一次就好"
+BUSY = "小智正在陪另一个人说话，过一会儿再来，或者先换豆包"
 
 
-# ---- Opus, through the system library (brew install opus)
+# ---- Opus, through the system library (brew install opus) or the one inside the package av (online copy)
+def _packaged() -> list[str]:
+    spec = importlib.util.find_spec("av")
+    home = Path(spec.origin).parent if spec and spec.origin else None
+    return [str(p) for p in [*home.parent.glob("av.libs/libopus*"), *home.glob(".dylibs/libopus*")]] if home else []
+
+
 class Opus:
     _lib = None
 
     @classmethod
     def lib(cls):
         if cls._lib is None:
-            for name in (ctypes.util.find_library("opus"), "/opt/homebrew/lib/libopus.dylib", "/usr/local/lib/libopus.dylib", "libopus.so.0"):
+            for name in (ctypes.util.find_library("opus"), "/opt/homebrew/lib/libopus.dylib", "/usr/local/lib/libopus.dylib", "libopus.so.0", *_packaged()):
                 try:
                     lib = ctypes.CDLL(name) if name else None
                 except OSError:
@@ -104,16 +114,21 @@ class Decoder:
 class Device:
     """Who this Amo is for XiaoZhi. Made of random numbers: nothing about the computer is sent."""
 
-    def __init__(self, path=None):
+    def __init__(self, path=None, given: str = ""):
+        self.given = bool(given)  # an online copy: its disk is wiped whenever it sleeps, so nothing is stored there
         self.path = Path(path or os.environ.get("XIAOZHI_DEVICE_FILE") or ROOT / "data" / "xiaozhi.json")
-        self.d = json.loads(self.path.read_text()) if self.path.exists() else {}
+        self.d = json.loads(self.path.read_text()) if self.path.exists() and not given else {}
+        if given:
+            self.d = {**json.loads(base64.b64decode(given)), "active": True}
         self.wait: dict = {}  # {code, challenge, message} while it waits to be added to an account
 
     @property
     def active(self) -> bool:
-        return bool(self.d.get("active") and self.d.get("url"))
+        return bool(self.d.get("active") and (self.d.get("url") or self.given))
 
     def _save(self) -> None:
+        if self.given:
+            return
         self.path.parent.mkdir(exist_ok=True)
         with open(os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
             json.dump(self.d, f, indent=1)
@@ -164,7 +179,7 @@ class Device:
         return await self.check() if r.status_code == 200 else False
 
 
-device = Device()
+device = Device(given=SETTINGS.xiaozhi_device)
 
 # ---- what XiaoZhi can do in Amo
 _n = lambda default, lo, hi: {"type": "integer", "default": default, "minimum": lo, "maximum": hi}
@@ -208,6 +223,7 @@ def use_tool(name: str, args: dict) -> tuple[dict | None, str]:
 class XiaozhiLiveSession(LiveSession):
     LABEL = "live:xiaozhi"
     ENGINE = "xiaozhi"
+    calling = 0  # online: calls now
 
     def __init__(self, *args):
         super().__init__(*args)
@@ -225,12 +241,29 @@ class XiaozhiLiveSession(LiveSession):
     _socket = staticmethod(lambda url: None)
 
     async def run(self) -> None:
+        if not device.given:
+            return await self._call()
+        if XiaozhiLiveSession.calling:
+            return await self._refuse(BUSY, "busy")
+        XiaozhiLiveSession.calling += 1
+        try:
+            await self._call()
+        finally:
+            XiaozhiLiveSession.calling -= 1
+
+    async def _call(self) -> None:
         if device.active:
             try:
                 await device.check()  # tickets expire
             except (httpx.HTTPError, ValueError) as e:
                 print(f"[xiaozhi] no fresh ticket, using the last one: {type(e).__name__}", flush=True)
+            if not device.d.get("url"):
+                return await self._refuse("暂时连不上小智，请过一会儿再试", "error")
         await super().run()
+
+    async def _refuse(self, why: str, reason: str) -> None:
+        await self.send_event({"type": "error", "text": why})
+        await self.send_event({"type": "ended", "reason": reason})
 
     def _endpoint(self) -> tuple[str, dict]:
         token = device.d.get("token") or ""

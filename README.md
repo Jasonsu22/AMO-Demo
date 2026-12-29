@@ -218,7 +218,7 @@ The fourth engine for calls is [XiaoZhi](https://xiaozhi.me), the cloud service 
 2. Open http://localhost:8765/xiaozhi and type the six digits in at xiaozhi.me. Paste the character text from that page there and choose a voice.
 3. In Amo choose the voice **小智**, then **和 Amo 通话**.
 
-The identity is in `data/xiaozhi.json` (not in git, only on this computer), so the online copy does not offer XiaoZhi.
+The identity is in `data/xiaozhi.json` (not in git, only on this computer), so the online copy offers XiaoZhi only if you give it an identity of its own: run `.venv/bin/python scripts/xiaozhi_online.py`, type the code in at xiaozhi.me, and paste the line it copies into the environment variables of the online copy. One device holds one call at a time, so there a second caller is told to wait. Everybody who can open the online copy then talks through your XiaoZhi account; remove that device at xiaozhi.me to end it.
 
 ## Background sounds
 

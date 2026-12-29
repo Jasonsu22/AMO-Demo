@@ -40,7 +40,7 @@ from amo.audio import to_pcm16  # noqa: E402
 from amo.pipeline import chat_turn  # noqa: E402
 from amo.registry import build, build_voice  # noqa: E402
 from amo.prompts import ROLES  # noqa: E402
-from amo.voices import catalog  # noqa: E402
+from amo.voices import VOICES, catalog  # noqa: E402
 from amo.config import SETTINGS  # noqa: E402
 from server.companion import from_us, router  # noqa: E402
 from server.gate import Gate  # noqa: E402
@@ -49,7 +49,7 @@ app = FastAPI(title="AMO pillow voice demo")
 app.include_router(router)
 if SETTINGS.is_online and not SETTINGS.is_open:
     app.add_middleware(Gate, password=SETTINGS.password)
-ENGINE_STACK = {"doubao": "volc", "aliyun": "aliyun"} | ({} if SETTINGS.is_online else {"local": "local", "xiaozhi": "volc"})  # for writing and reading; XiaoZhi only talks
+ENGINE_STACK = {"doubao": "volc", "aliyun": "aliyun"} | ({} if SETTINGS.is_online else {"local": "local"}) | ({"xiaozhi": "volc"} if "xiaozhi" in VOICES else {})  # for writing and reading; XiaoZhi only talks
 ACTIVE_MED: set = set()  # running meditations; the last one out frees the meditation voice
 STATIC = ROOT / "server" / "static"
 app.mount("/static", StaticFiles(directory=STATIC), name="static")

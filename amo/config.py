@@ -99,6 +99,7 @@ class Settings:
     is_online: bool = _env("AMO_ONLINE", "") == "1"
     password: str = _env("AMO_PASSWORD", "")
     is_open: bool = _env("AMO_OPEN", "") == "1"  # on purpose without a password: anyone can use it at the owner's cost
+    xiaozhi_device: str = _env("XIAOZHI_DEVICE", "")  # online copy: made by scripts/xiaozhi_online.py; a secret
     style: str = _env("AMO_STYLE", "")  # the front end people see first: a file name in server/static/homes or styles
     # Voice styles (natural-language instructions for instruct-capable TTS)
     chat_style: str = _env(

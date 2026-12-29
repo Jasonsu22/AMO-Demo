@@ -59,7 +59,8 @@ VOICES: dict[str, list[Voice]] = {
 
 if SETTINGS.is_online:  # a server has no Apple GPU, so the local engine is not offered
     del VOICES["local"]
-    del VOICES["xiaozhi"]  # its identity lives on this computer
+    if not SETTINGS.xiaozhi_device:
+        del VOICES["xiaozhi"]  # it needs an identity of its own
 
 
 def pick(engine: str, voice: str | None) -> Voice:
