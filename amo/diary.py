@@ -27,7 +27,7 @@ def write_diary(llm, turns: list[dict]) -> tuple[dict, float]:
     users = [t["text"] for t in turns if t["role"] == "user"]
     langs = [detect_lang(u) for u in users]
     language = "English" if langs and langs.count("en") > len(langs) / 2 else "Simplified Chinese"
-    transcript = "\n".join(f"{'User' if t['role']=='user' else 'Pillow'}: {t['text']}" for t in turns)
+    transcript = "\n".join(f"{'User' if t['role']=='user' else 'Amo'}: {t['text']}" for t in turns)
     msgs = [{"role": "system", "content": DIARY_SYSTEM.format(language=language)},
             {"role": "user", "content": f"Conversation:\n{transcript[-6000:]}"}]
     t = time.perf_counter()

@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Amo</title>
+<script>(t=>{const h=new Date().getHours(),q=new URLSearchParams(location.search).get('theme');try{t=q||JSON.parse(localStorage.getItem('amo-prefs')).theme||t}catch{}document.documentElement.dataset.theme=t==='dark'||t!=='light'&&(h>=20||h<6||matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'})(new URLSearchParams(location.search).get('theme')||'auto')</script>
+<script type="importmap">{"imports":{"amo":"/static/core.js","kit":"/static/kit.js"}}</script>
+<meta name="theme-color" content="#edf0ed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141817" media="(prefers-color-scheme: dark)">
+<style>
+/* 竖排. The page of a small book, set the old way: columns from top to bottom, read from the right.
+   One grid for everything: six columns. The first (right) says where you are, the text runs to the left,
+   the last (left) holds the one thing to do, printed as a slab of ink. Hairlines part the columns, and
+   when there is sound, they swell with it. Typing, sliders and settings stay horizontal: that is easier.
+   With a Song typeface it looks like a printed book. An iPhone has none; there the same page is set in PingFang,
+   light where it is large and with a little more air (:root[data-hei]; with ?song=0 one can see it anywhere). */
+@font-face{font-family:Latin;src:local("IowanOldStyle-Roman"),local("Iowan Old Style"),local("Palatino-Roman"),local("Palatino Linotype"),local("Georgia");unicode-range:U+20-7E}
+@font-face{font-family:Latin;font-weight:700;src:local("IowanOldStyle-Bold"),local("Iowan Old Style Bold"),local("Palatino-Bold"),local("Georgia Bold");unicode-range:U+20-7E}
+/* The kit writes the loudness on <html> in every frame. Not inherited, it does not make the browser style the
+   whole page anew 60 times a second; the few rules that swell get it from the script (--loud, --read). */
+@property --voice{syntax:"*";inherits:false}@property --music{syntax:"*";inherits:false}@property --me{syntax:"*";inherits:false}@property --amo{syntax:"*";inherits:false}@property --at{syntax:"*";inherits:false}
+/* these four can fade, for the quiet screen by day */
+@property --paper{syntax:"<color>";inherits:true;initial-value:#edf0ed}@property --ink{syntax:"<color>";inherits:true;initial-value:#27231f}@property --dim{syntax:"<color>";inherits:true;initial-value:#5b665f}@property --rule{syntax:"<color>";inherits:true;initial-value:#c9d0cb}
+:root{
+  --paper:#edf0ed;--leaf:#f6f8f5;--ink:#27231f;--dim:#5b665f;--rule:#c9d0cb;--tint:#dce2dd;--mark:#27231f;--slab:#27231f;--on:#f0f3ef;--shade:rgba(32,38,35,.3);
+  --song:Latin,"Songti SC","Noto Serif SC","Source Han Serif SC","Noto Serif CJK SC",STSong,SimSun,serif;
+  --hei:-apple-system,"PingFang SC","HarmonyOS Sans SC",MiSans,"Noto Sans SC","Microsoft YaHei",sans-serif;
+  --latin:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --air:.14;--large:400;--strong:700;--ask:.78;--tall:6.85; /* the space after a character; the weight of large and of chosen words; the question: its size in a column, its height in characters */
+  --m:24px;--c:calc((100vw - 2*var(--m))/6); /* the margin, and one of the six columns */
+  --title:34px;--item:20px;--body:17px;--label:15px;--small:14px;--thick:0px;
+  /* the height there is, and what the parts of a page take of it: air on a tall phone, nothing cut off on a short one */
+  --safe:env(safe-area-inset-bottom);--h:calc(100dvh - var(--bar,0px));
+  --top:max(clamp(22px,var(--h)*.1 - 38px,40px),env(safe-area-inset-top) + 10px);--foot:max(clamp(14px,var(--h)*.06 - 25px,22px),var(--safe) + 6px);
+  --gap:clamp(14px,var(--h)*.09 - 42px,34px);--write:clamp(60px,var(--h)*.06 + 22px,71px);--line:clamp(44px,var(--h)*.01 + 37.6px,46px);--toc:calc((var(--item) - 2px)*5.1);
+  --q:clamp(28px,min(var(--c)*var(--ask),(var(--h) - var(--top) - var(--foot) - var(--write) - 3*var(--line) - var(--toc) - 2*var(--gap))/var(--tall)),46px); /* the question */
+  color-scheme:light;transition:--paper .8s,--ink .8s,--dim .8s,--rule .8s}
+:root:is([data-theme=dark],[data-idle]){--paper:#141817;--leaf:#1b201e;--ink:#c9ccc4;--dim:#909b95;--rule:#2b322f;--tint:#242b29;--mark:#7f8a84;--slab:#303936;--on:#dcdfd7;--shade:rgba(4,6,5,.62)}
+:root[data-idle]{transition:--paper 3s linear,--rule 3s linear,--ink .7s linear 1.1s,--dim .7s linear 1.1s} /* also by day a quiet screen is a dark one; the ink turns when the paper is half way */
+:root[data-theme=dark]{--item:21px;--body:18px;--label:16px;--small:15px;--thick:.25px;color-scheme:dark} /* at night a little larger, and thin strokes a little stronger */
+:root[data-hei]{--song:var(--hei);--latin:var(--hei);--air:.19;--large:300;--strong:500;--ask:.72;--tall:7.2;--thick:0px}
+@media (max-width:374px){:root{--m:20px;--title:32px}}
+
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{height:100%;background:var(--paper);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;background:var(--paper);color:var(--ink);font:400 var(--body)/1.65 var(--hei);-webkit-font-smoothing:antialiased;text-autospace:normal}
+button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{appearance:none;background:none;border:0;border-radius:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;min-width:44px;min-height:44px}
+a{color:inherit}ul,ol{list-style:none}h1,h2,b{font-weight:400}i{font-style:normal}small{font-size:inherit}svg{display:block;fill:currentColor}
+:focus{outline:0}:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}#view:focus-visible{outline:0}
+button:active{background-color:var(--tint)}
+[data-hide]{visibility:hidden}
+.told-aloud{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+.la{font-family:var(--latin);letter-spacing:.02em;text-orientation:sideways}
+/* a run of text from top to bottom; short foreign words and numbers stand upright in it (.h) */
+.v{writing-mode:vertical-rl;text-align:start;font-family:var(--song);line-height:1;letter-spacing:calc(var(--air)*1em);margin-bottom:calc(var(--air)*-1em);white-space:nowrap;-webkit-text-stroke:var(--thick)}
+.h{writing-mode:horizontal-tb;display:inline-block;font-size:max(13px,calc(1.02em - var(--n,2)*.1em));height:1em;line-height:1em;letter-spacing:0;margin:.1em 0 .32em}
+.h.name{font-size:min(.9em,88px/var(--n))} /* the name of a voice: as large as its column allows */
+.ph{display:inline-block;max-inline-size:100%;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance} /* a phrase goes to the next line as a whole */
+
+#view{min-height:0;overflow:hidden auto;overscroll-behavior:contain;display:grid;scrollbar-width:none}
+.page{position:relative;min-width:0;min-height:100%;padding:var(--top) var(--m) var(--foot)}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));direction:rtl}
+.grid>*{direction:ltr}
+.col{display:flex;flex-direction:column;align-items:center;min-width:0;box-shadow:-1px 0 var(--rule)}
+.col:last-child{box-shadow:none}
+.slab{background:var(--slab);color:var(--on);display:flex;align-items:center;justify-content:center;padding:18px 0;outline-offset:3px!important}
+.slab:active{background:var(--slab);opacity:.8}:root[data-away] .slab[data-do]{opacity:.5}
+.slab .v{font-weight:var(--strong);font-size:26px}:root[data-hei] .slab .v{font-size:24px}
+.col[data-on],.shelf>[data-on]{background:linear-gradient(var(--ink),var(--ink)) 0 0/100% 3px no-repeat var(--tint)} /* chosen: a shaded column with a thick rule on top */
+.col[data-on] .v{font-weight:var(--strong)}
+@media (hover:hover){button.col:hover,.choose:hover,.row:hover,.taste:hover{background-color:var(--tint)}}
+
+/* ---- the first page ---- */
+.home{display:grid;grid-template-rows:minmax(max-content,1fr) auto auto;row-gap:var(--gap)}
+.ask h1{display:flex;justify-content:center;box-shadow:-1px 0 var(--rule)}
+.ask h1 .v{font-size:var(--q);font-weight:var(--large);letter-spacing:calc(var(--air)*1em - .02em)}
+.ask .col{padding-top:clamp(10px,var(--q)*var(--tall) - var(--item)*7*(1 + var(--air)) - 6px,var(--q)*2.24)} /* seven characters always end above the field */
+.ask .v{font-size:var(--item)}
+.make{display:grid;grid-template-columns:var(--c) minmax(0,1fr);column-gap:16px}
+.make .slab{grid-area:1/1}.make .form{grid-area:1/2}
+.write{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 34px;border-bottom:1px solid var(--mark)}
+.write::after{content:"";position:absolute;inset:auto 0 -1px;height:1px;background:var(--mark);transform-origin:50% 100%;transform:scaleY(calc(1 + var(--loud,0)*9))}
+textarea{display:block;width:100%;resize:none;background:none;border:0;border-radius:0;font-size:max(17px,var(--body));line-height:1.55;outline:0!important;word-break:keep-all;overflow-wrap:anywhere}
+textarea::placeholder{color:var(--dim);opacity:1}
+.write textarea{height:var(--write);padding:2px 0 0}
+.write:focus-within{box-shadow:0 1px var(--mark)}
+.mic{align-self:end;display:grid;place-items:center;width:44px;height:48px;color:var(--dim);margin-left:4.5px}
+.mic[data-on]{color:var(--ink)}
+.hearing{position:absolute;inset:0 44px 1px 0;background:var(--paper);padding-top:2px;line-height:1.55;font-size:max(17px,var(--body));pointer-events:none}
+.row{width:100%;display:flex;align-items:center;gap:10px;min-height:var(--line);border-bottom:1px solid var(--rule);text-align:left}
+.row>span{color:var(--dim);font-size:var(--label);white-space:nowrap}
+.row>b{flex:1;min-width:0;text-align:right;font:400 calc(var(--item) - 2px)/1.4 var(--song);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-text-stroke:var(--thick)}
+.row>svg{flex:none;color:var(--dim)}
+.toc .col{min-height:var(--toc);padding-top:2px}
+.toc .v{font-size:calc(var(--item) - 2px)}
+
+/* ---- the right column of the other pages: their name, and the way back ---- */
+.inner{display:grid;grid-template-columns:minmax(0,1fr) var(--c);grid-template-rows:minmax(0,1fr) auto;height:100%}
+.strip{grid-area:1/2/-1/3;display:flex;flex-direction:column;align-items:center;gap:24px;min-height:0;margin-right:calc(var(--m)*-1);padding-right:var(--m)} /* up to the edge of the screen: what slides to the right disappears under it */
+.strip :is(h1,h2),.hint{width:100%;display:flex;justify-content:center}.strip :is(h1,h2) .v{font-size:var(--title);font-weight:var(--large)}.strip h1 .h{font-size:min(.64em,calc(var(--c)*.36))}
+.back{margin-top:auto;width:100%;min-height:70px;display:grid;place-items:center}
+.back .v{font-size:calc(var(--item) - 2px)}
+
+/* ---- columns to choose from; they run on to the left and out at the edge of the screen. The number of columns ends with a half
+   one, which says that there are more; at the right they slide under the column with the name ---- */
+.shelf{--col:calc((5*var(--c) + var(--m))/5.5);display:flex;direction:rtl;overflow:auto hidden;overscroll-behavior-x:contain;scrollbar-width:none;margin-left:calc(var(--m)*-1);padding-left:var(--m);box-shadow:inset -1px 0 var(--rule)}
+.group .shelf{--col:calc((5*var(--c) + var(--m))/6.5)}
+@media (pointer:coarse){.shelf{scroll-snap-type:x mandatory}.shelf>*{scroll-snap-align:start}}
+.shelf::-webkit-scrollbar,#view::-webkit-scrollbar,.log::-webkit-scrollbar,.scroll::-webkit-scrollbar,dialog::-webkit-scrollbar,.rows::-webkit-scrollbar{display:none}
+.shelf>*{direction:ltr;flex:none;min-width:max(44px,var(--col));display:flex;flex-direction:column;border-left:1px solid var(--rule)}
+.choose{flex:1;display:flex;flex-direction:row-reverse;justify-content:center;align-items:flex-start;gap:8px;padding:clamp(11px,var(--h)*.018,15px) 8px 4px;width:100%;min-height:126px}
+.choose>.v{font-size:var(--item)}
+@media (min-height:700px){.body .group .choose{min-height:calc(var(--small)*8.4 + 20px)}} /* room for eight small characters: nothing moves when another sound is chosen */
+.choose small{display:flex;flex-direction:row-reverse;color:var(--dim)}
+.choose small .v{font-size:var(--small);width:1.45em;line-height:1.45;letter-spacing:.05em}
+.taste{width:100%;height:46px;display:grid;place-items:center;color:var(--dim)}
+.shelf>[data-on]>.choose>.v{font-weight:var(--strong)}
+.shelf>[data-on]>.choose small{font-weight:400}
+.group{min-width:0}
+.group h2{font:var(--small)/1 var(--hei);color:var(--dim);text-align:right;padding:0 2px 10px}
+
+/* ---- only sound: what is chosen, and beside the button what will play ---- */
+.lists{min-width:0;min-height:0;display:flex;flex-direction:column;gap:var(--gap);padding-bottom:var(--gap)}
+.lists .choose{min-height:clamp(100px,(var(--h) - var(--top) - var(--foot) - 2*var(--gap) - 318px)/2,230px)}
+.sounds{height:auto;grid-template-rows:minmax(max-content,1fr) auto}
+.sounds .strip{position:sticky;top:var(--top);height:calc(var(--h) - var(--top) - var(--foot))}
+.sounds .foot{position:sticky;bottom:0;z-index:1;background:var(--paper);display:grid;grid-template-columns:var(--c) minmax(0,1fr);margin-bottom:calc(var(--foot)*-1);padding-bottom:var(--foot)}
+.sounds .foot .slab{grid-area:1/1/3/2}
+.will{grid-area:1/2;display:flex;align-items:center;height:44px;padding-left:16px;font:400 calc(var(--item) - 2px)/1.4 var(--song);-webkit-text-stroke:var(--thick);white-space:nowrap}
+.minutes{grid-area:2/2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));direction:rtl}
+.minutes .col{direction:ltr;padding-top:13px;min-height:max((var(--item) - 2px)*4*(1 + var(--air)) + 24px,min(var(--h)*.155,128px))}
+.minutes .col:first-child{box-shadow:-1px 0 var(--rule),inset -1px 0 var(--rule)}
+.minutes .v{font-size:calc(var(--item) - 2px)}
+
+/* ---- what plays ---- */
+.play{height:100%;display:grid;grid-template-columns:minmax(0,1fr) var(--c);grid-template-rows:minmax(0,1fr) auto auto;padding-top:calc(var(--top) + 6px)}
+.rules{z-index:1;position:absolute;inset:calc(var(--top) + 6px) 0 calc(var(--foot) + 246px);transition:opacity .4s;pointer-events:none}
+.rules i{position:absolute;top:0;bottom:0;right:calc(var(--m) + (6 - var(--i))*var(--c));width:1px;background:var(--rule);transform-origin:50% 0;scale:calc(1 + var(--loud,0)*var(--w)) 1}
+.words,.mid{grid-area:1/1;min-width:0;min-height:0;position:relative}
+.mid{pointer-events:none}.mid button{pointer-events:auto}
+.words{transition:opacity 1.6s}
+.words>div,.words>div>div{position:absolute;inset:0}.words>div>div{transition:transform 1.6s cubic-bezier(.35,.05,.2,1);will-change:transform}
+.words>div{overflow:hidden;-webkit-mask:linear-gradient(to left,transparent,#000 var(--fade,30px));mask:linear-gradient(to left,transparent,#000 var(--fade,30px))}
+.words>.foreign{-webkit-mask:linear-gradient(transparent,#000 var(--fade,0px));mask:linear-gradient(transparent,#000 var(--fade,0px))}
+.para{position:absolute;top:0;right:0;height:100%;display:flex;flex-direction:row-reverse;align-items:flex-start;font-family:var(--song);transition:opacity 1.6s}
+.para p{position:relative;writing-mode:vertical-rl;white-space:nowrap;letter-spacing:calc(var(--air)*1em - .04em);font-weight:var(--large)}
+.para p i{position:absolute;left:0;right:0;top:-2.6em;bottom:-.3em;background:linear-gradient(transparent,var(--paper) 2.6em)}
+.para p b{position:absolute;top:calc(100% + .35em);left:calc(50% - 1px);width:2px;height:var(--long);background:currentColor;transform:scaleY(0);transform-origin:50% 0;opacity:0;transition:opacity .7s}
+.para:not([data-age="0"]) b{opacity:0!important}
+.para[data-age="1"]{opacity:.5}.para[data-age="2"]{opacity:.2}.para[data-age="3"]{opacity:0}
+.para.en{display:block;font-family:var(--latin);right:auto;left:0;height:auto;line-height:1.5}
+.para.en p{writing-mode:horizontal-tb;white-space:normal;letter-spacing:0;transition:opacity .9s;text-wrap:pretty}.para.en p+p{margin-top:.5em}
+.para.en p b{top:.74em;left:calc(100% + .5em);width:var(--long);height:2px;transform:scaleX(0);transform-origin:0 50%}.para.en p:has(b){width:fit-content}
+.run{grid-area:1/2;display:flex;flex-direction:column;align-items:center;min-height:0;color:var(--dim);transition:opacity 1s}
+.run h1{font-size:var(--small);max-height:62%;white-space:normal;line-height:1.6;letter-spacing:.12em}
+.leader{flex:1;width:1px;margin:16px 0 12px;background:var(--rule);position:relative;min-height:24px}
+.leader::after{content:"";position:absolute;inset:0;background:var(--ink);transform-origin:50% 0;transform:scale(calc(1 + var(--loud,0)*2),var(--read,0))}
+.time{font:var(--small)/1.45 var(--song);font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;color:var(--dim);min-height:2.9em}
+.time b{display:block;color:var(--ink)}.time span{display:block}
+.transport{grid-area:2/1/auto/-1;display:grid;grid-template-columns:var(--c) minmax(0,1fr) var(--c);padding-top:18px;min-height:130px;transition:opacity 1s}
+.transport button{display:grid;place-items:center;min-height:112px}
+.transport .v{font-size:calc(var(--item) - 3px);color:var(--dim)}
+.transport button:active,.band button:active{background:none;opacity:.5}
+.transport.act{grid-template-columns:var(--c) var(--c)} /* when it is over, or was not written: the thing to do stands where it always does */
+.transport.act button{align-self:end;min-height:160px;margin-top:-48px}.transport .slab .v{font-size:26px;color:inherit}.transport .slab:active{background:var(--slab);opacity:.8}
+.transport .also{place-items:start center;padding-top:6px;box-shadow:1px 0 var(--rule)}.transport .also .v{color:var(--ink)}
+.band{grid-area:3/1/auto/-1;margin-top:16px;transition:opacity 1s}
+.band .col{min-height:80px;padding-top:4px}
+.band .v{font-size:calc(var(--item) - 3px)}
+.names{height:100%;display:flex;flex-direction:row-reverse;transition:opacity 1.6s,visibility 1.6s}.names[data-single]{padding-right:var(--c)}
+.names>div,.names small{display:flex;flex-direction:row-reverse}
+.names .v{font-size:min(44px,var(--c)*.74);font-weight:var(--large);width:var(--c);line-height:var(--c)}
+.names small{width:var(--c);justify-content:center;padding-top:4px}.names small .v{font-size:var(--small);font-weight:400;width:1.42em;line-height:1.42em;color:var(--dim)}
+.why{position:absolute;top:4px;right:calc(2*var(--c));width:var(--c);display:flex;flex-direction:row-reverse;justify-content:center;color:var(--dim)}.why .v{font-size:var(--small);width:1.6em;line-height:1.6em}
+:root:not([data-state=writing]) .play[data-kind=meditation] .rules,.play[data-my-set] .rules,:root:is([data-state=ended],[data-state=none]) .rules{opacity:0}
+:root[data-state=ended] .names{opacity:0;visibility:hidden}
+:root[data-idle] :is(.run,.transport,.band,.rules,#bar){opacity:0;pointer-events:none} /* everything quiet but the words */
+:root[data-idle] :is(.words,.names){opacity:.66}:root[data-idle] *{cursor:none}
+:root[data-idle]:is([data-state=ended],[data-state=failed]) :is(.words,.mid){opacity:0;transition:opacity 3s} /* and at the end nothing at all, until somebody touches it */
+@media (prefers-reduced-motion:no-preference){:root[data-state=writing] .rules i{animation:rule 2.6s calc((5 - var(--i))*1s) cubic-bezier(.4,0,.2,1) backwards}}
+@keyframes rule{from{transform:scaleY(0)}}
+@media (prefers-reduced-motion:no-preference){.ask>*{animation:dim .5s backwards}.ask>:nth-child(2){animation-delay:70ms}.ask>:nth-child(3){animation-delay:.14s}.ask>:nth-child(4){animation-delay:.21s}.ask>:nth-child(5){animation-delay:.28s}.ask>:nth-child(6){animation-delay:.35s}} /* from the right, the way it is read */
+
+/* ---- a call: two people, two halves; the rule beside the one who speaks grows thick ---- */
+.both{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);margin-left:calc(var(--m)*-1);padding-bottom:26px}
+.said{position:relative;min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:16px;padding-right:20px}
+.said.me{grid-area:1/2}.said.amo{grid-area:1/1}
+.said h2{font:var(--small)/1 var(--hei);color:var(--dim);text-align:right}
+.swell{position:absolute;right:0;top:0;bottom:0;width:1px;background:var(--rule);transform-origin:100% 0;transition:background-color .4s}
+.talk[data-now=listening] .me .swell,.talk[data-now=speaking] .amo .swell{background:var(--mark);scale:calc(1 + var(--loud,0)*4) 1}
+.scroll{--l:0px;--r:0px;-webkit-mask:linear-gradient(to right,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask:linear-gradient(to right,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);writing-mode:vertical-rl;overflow:auto hidden;overscroll-behavior-x:contain;scrollbar-width:none;min-width:0;min-height:0}
+.scroll[data-my-past]{--r:24px}
+.talk .scroll .v{white-space:normal;margin:0;line-height:1.7;letter-spacing:calc(var(--air)*1em - .04em);transition:opacity .8s}
+.talk .amo .v{font-size:29px;font-weight:var(--large)}.talk .amo [data-my-size="2"] .v{font-size:24px}.talk .amo [data-my-size="3"] .v{font-size:20px}
+.talk .me .v{font-size:21px}.talk .me :is([data-my-size="2"],[data-my-size="3"]) .v{font-size:18px}
+.talk[data-now=listening] .amo .v,.talk[data-now=speaking] .me .v{opacity:.64}
+.talk .foot{display:grid;grid-template-columns:calc(var(--c)) 1fr;align-items:end}
+.talk .slab{height:150px}.talk .time{min-height:0;text-align:right;padding:0 20px 2px;font-size:17px}
+.hint .v{font-size:var(--label);color:var(--dim)}
+.talk .back{min-height:calc((var(--item) - 2px)*4*(1 + var(--air)) + 28px)}.talk .back[data-on]{background:var(--tint)}
+
+/* ---- typing ---- */
+.log{-webkit-mask:linear-gradient(transparent,#000 26px);mask:linear-gradient(transparent,#000 26px);min-height:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;padding-right:18px;display:flex;flex-direction:column}
+.log ol{margin-top:auto;display:grid;gap:14px;padding-bottom:22px}
+.log li p{max-width:100%;width:fit-content;font:400 calc(var(--body) + 1px)/1.7 var(--song);-webkit-text-stroke:var(--thick);overflow-wrap:anywhere}
+.log .me{border-top:1px solid var(--rule);padding-top:16px}.log .me:first-child{border:0}
+.log .me p{margin-left:auto;text-align:right;font:400 calc(var(--body) - 1px)/1.65 var(--hei);color:var(--dim);-webkit-text-stroke:0}
+.log .wait{color:var(--dim)}
+.echo{display:none}
+.chat .foot{display:grid;grid-template-columns:var(--c) minmax(0,1fr);column-gap:16px;padding-right:18px}
+.chat .foot .slab{min-height:0}.chat .foot .slab .v{font-size:20px}.chat .foot .slab:disabled{opacity:.5}
+.chat .write textarea{height:var(--write);min-height:var(--write);max-height:min(140px,26dvh)}
+.side{grid-area:1/2;align-self:start;margin-top:calc(var(--title)*4.56 + 22px);display:flex;justify-content:center;padding:14px 0;width:100%;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.side .v{font-size:calc(var(--item) - 3px)}
+:is(.mine,.diary) .foot{display:grid;grid-template-columns:var(--c)}.mine .foot .slab{min-height:170px}
+.empty{height:100%;display:flex;flex-direction:row-reverse;justify-content:center;gap:24px;padding-top:var(--title);color:var(--dim)}
+.empty .v{font-size:25px;font-weight:var(--large)}:is(.lists,.body)>.empty{height:auto;min-height:250px;padding-top:6px}
+
+/* ---- listened: books on a shelf, seen from the back ---- */
+.spines{grid-row:1/-1;min-height:0}
+.spines .choose{flex-direction:column;align-items:center;justify-content:space-between;gap:12px;padding:15px 0 6px;min-height:0}
+.spines .choose>.v{line-height:1.5;box-sizing:content-box;width:calc(var(--lines)*1.5em);padding:0 5px;flex:1;min-height:0;margin:0;overflow:hidden}
+.spines .choose small{gap:3px;min-height:112px}
+.spines>*>button:not(.choose){font-size:14px;color:var(--dim);white-space:nowrap;min-height:46px}.spines>*>[data-do=remove]{margin-top:10px}
+.shelf>.tail{flex-direction:row-reverse;gap:8px;justify-content:flex-start;padding:17px 14px 0;border-left:0;color:var(--dim)}.tail .v{font-size:var(--small)}
+.spines>*>button[data-on]{color:var(--ink);font-weight:600}
+
+/* ---- diary: one long page that runs to the left ---- */
+.diary .scroll{margin-left:calc(var(--m)*-1);padding-left:var(--m);font:400 calc(var(--item) - 1px)/2 var(--song);letter-spacing:calc(var(--air)*.5em);-webkit-text-stroke:var(--thick)}
+.diary .foot{padding-top:22px}.diary .foot .slab{min-height:236px;padding:0}.diary .slab .v{font-size:20px!important}.diary .slab:disabled{opacity:.6}
+.diary article{height:100%;padding-left:22px;margin-left:22px;border-left:1px solid var(--rule)}
+.diary article:last-child{border:0}
+.diary .day{font:var(--small)/1.8 var(--song);color:var(--dim)}
+.diary h2{font-size:29px;font-weight:var(--large);line-height:1.9;letter-spacing:.1em}
+.diary ul{margin-right:10px}.diary .kind{font-size:var(--small);line-height:1.8;color:var(--dim)}
+.diary .note{color:var(--dim);margin-right:10px;padding-top:2em}
+
+/* ---- settings ---- */
+.rows{min-height:0;overflow:hidden auto;scrollbar-width:none;padding-right:18px}
+.rows .row{min-height:58px}.rows .row>span{color:var(--ink);font-size:var(--body)}
+.rows section{border-bottom:1px solid var(--rule);padding:15px 0 6px}
+.rows h2{font-size:var(--label);line-height:1.5;color:var(--dim)}
+.privacy{font-size:var(--small);line-height:1.75;color:var(--dim);padding:18px 18px 0 0}
+.privacy .h{display:inline;height:auto;line-height:inherit;font-size:inherit;margin:0 .25em}
+.tabs{display:flex;flex-wrap:wrap;margin-left:-13px;font-size:17px}
+.tabs button{padding:0 13px;color:var(--dim);white-space:nowrap;text-align:left;min-height:46px}
+.tabs button[data-on]{color:var(--ink);font-weight:600;background:none}.tabs span{display:inline-block;padding:7px 0 5px;border-bottom:2px solid transparent}.tabs [data-on] span{border-color:var(--ink)}
+.rows .tabs{display:grid;grid-template-columns:calc(var(--c)*2) var(--c) var(--c)}.rows .tabs button{justify-self:start;width:max-content} /* on the lines of the grid */
+
+/* ---- the foot of every other page: what plays ---- */
+#bar{position:relative;z-index:2;background:var(--paper);display:grid;grid-template-columns:calc(var(--m) + var(--c)) minmax(0,1fr);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -1px var(--mark);transition:opacity 1s}
+#bar:empty{display:none}:root:has(#bar>*){--safe:0px}:root:has(#bar>.b-open){--bar:calc(59px + env(safe-area-inset-bottom))}:root:has(#bar>.away){--bar:calc(40px + env(safe-area-inset-bottom))}:root:has(#bar>.away):has(#bar>.b-open){--bar:calc(99px + env(safe-area-inset-bottom))}
+#bar button{min-height:58px}
+.away{grid-column:1/-1;display:flex;align-items:center;justify-content:center;height:40px;font-size:var(--small);color:var(--dim)}#bar:has(>.away:only-child){box-shadow:0 -1px var(--rule)}
+.b-toggle{display:grid;place-items:center;padding-left:var(--m)}
+.b-open{display:flex;align-items:center;gap:16px;padding:0 calc(var(--m) + 4px) 0 16px;text-align:left}
+.b-open b{flex:1;min-width:0;font:400 calc(var(--item) - 2px)/1.4 var(--song);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-text-stroke:var(--thick)}
+.b-open>span{color:var(--dim);font:var(--small)/1 var(--song);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---- sheets: another leaf of paper ---- */
+dialog{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:88dvh;border:0;background:var(--leaf);color:var(--ink);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;padding:30px var(--m) max(20px,env(safe-area-inset-bottom) + 6px)}
+dialog::backdrop{background:var(--shade)}
+.leaf{display:grid;grid-template-columns:minmax(0,1fr) var(--c)}
+.leaf .strip{grid-area:1/2;position:sticky;top:30px;max-height:calc(88dvh - 50px)}.leaf .strip .v{font-size:27px;font-weight:var(--large)}.leaf .strip .back .v{font-size:calc(var(--item) - 2px);font-weight:400}
+.leaf .body{min-width:0;display:grid;gap:22px;align-content:start}
+.leaf .tabs{margin-top:-12px}.about{font-size:var(--small);color:var(--dim)}
+.leaf .tabs+.about{margin-top:-14px}
+.leaf .choose .v small{display:inline;font-size:var(--small);color:var(--dim);font-weight:400;margin-top:.8em;letter-spacing:.08em}
+/* somebody else is speaking in the player: the slab offers to do it again with the voice just chosen */
+.pick{display:grid;grid-template-columns:0 minmax(0,1fr)}.pick .shelf{grid-area:1/2}.pick .slab{grid-area:1/1;padding:12px 0}.pick .slab .v{font-size:18px!important}
+.pick[data-offer]{grid-template-columns:var(--c) minmax(0,1fr)}.pick[data-offer] .shelf{margin-left:0;padding-left:0}
+.options{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);direction:rtl}
+.options .col{direction:ltr;padding:16px 0 20px;min-height:236px}
+.options .col:first-child{box-shadow:-1px 0 var(--rule),inset -1px 0 var(--rule)}
+.level{display:flex;align-items:center;gap:18px;min-height:48px;padding-right:18px}
+.level span{font-size:var(--label);color:var(--dim)}
+input[type=range]{appearance:none;flex:1;min-width:0;height:44px;background:linear-gradient(var(--ink),var(--ink)) 50%/100% 1px no-repeat;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:32px;height:44px;background:linear-gradient(var(--ink),var(--ink)) 50%/5px 26px no-repeat}
+input[type=range]::-moz-range-thumb{width:32px;height:44px;border:0;border-radius:0;background:linear-gradient(var(--ink),var(--ink)) 50%/5px 26px no-repeat}
+#sheet>h2{font:var(--large) 27px/1.35 var(--song);-webkit-text-stroke:var(--thick)}
+#sheet>p{margin-top:12px;max-width:34em;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty}
+.phones{margin-top:14px;border-top:1px solid var(--mark)}
+.phones a{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:64px;border-bottom:1px solid var(--rule);text-decoration:none}
+.phones b{font:var(--large) 30px/1 var(--song);font-variant-numeric:tabular-nums}
+#sheet>button{display:block;width:100%;min-height:54px;margin-top:20px;background:var(--slab);color:var(--on);font:var(--strong) 19px/1.4 var(--song);letter-spacing:.08em}
+#sheet>button.danger{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:400}
+#sheet>button.danger+button{margin-top:12px}
+/* a message hangs from the top of the first column like a bookmark, in the place of the page's name */
+#note{position:fixed;inset:0 calc(var(--out,0px) + var(--m)) auto auto;margin:0;width:auto;min-width:var(--c);max-width:none;height:auto;max-height:min(60dvh,440px);display:flex;align-items:center;writing-mode:vertical-rl;padding:var(--top) 8px 22px;border:0;overflow:visible;background:var(--slab);color:var(--on);font:400 calc(var(--item) - 2px)/1.6 var(--song);letter-spacing:calc(var(--air)*1em);-webkit-text-stroke:var(--thick);word-break:keep-all;overflow-wrap:anywhere;opacity:0;pointer-events:none;transition:opacity .3s}
+#note[data-on]{opacity:1}
+#note button{writing-mode:horizontal-tb;align-self:stretch;flex:none;min-height:50px;margin:16px -8px -22px;padding:0;border-top:1px solid;border-color:rgba(255,255,255,.28);font:400 var(--label)/1 var(--hei);letter-spacing:0;text-decoration:none;white-space:nowrap}
+:is(.ask h1,.strip :is(h1,h2)) .v,.run h1{transition:opacity .3s}:root:has(#note[data-on]) :is(.ask h1 .v,.strip :is(h1,h2) .v,.run h1){opacity:0}
+
+/* ---- a tablet held upright: the same page, larger ---- */
+@media (min-width:680px){
+  :root{--m:9vw;--top:max(60px,6.4dvh);--foot:max(40px,4dvh);--gap:38px;--title:50px;--item:24px;--body:19px;--label:17px;--small:16px;--write:86px;--line:58px;--toc:132px}
+  :root{--q:clamp(40px,min(var(--c)*var(--ask),(var(--h) - var(--top) - var(--foot) - 468px)/var(--tall)),84px)}
+  .make{column-gap:28px}.slab .v,.transport .slab .v{font-size:min(34px,var(--c)*.42)!important}
+  .shelf>*{min-width:76px}.minutes .col{min-height:150px}
+  .diary .slab .v{font-size:26px!important}.diary .foot .slab{min-height:310px}.pick .slab .v{font-size:22px!important}
+  .log,.rows,.chat .foot,.privacy{padding-right:44px}
+  .transport{min-height:168px}.transport button{min-height:150px}.transport.act button{min-height:200px;margin-top:-50px}.transport svg{scale:1.25}.band .col{min-height:110px}
+  .rules{bottom:calc(var(--foot) + 330px)}
+  .talk .amo .v{font-size:40px}.talk .amo [data-my-size="2"] .v{font-size:32px}.talk .amo [data-my-size="3"] .v{font-size:25px}.talk .me .v,.talk .me [data-my-size="2"] .v{font-size:26px}
+}
+/* ---- a wide screen: the book lies open. The right page asks, the left page acts ---- */
+@media (min-width:680px) and (min-aspect-ratio:5/4){
+  :root{--w:min(100vw,1640px);--out:calc((100vw - var(--w))/2);--m:clamp(28px,6vw,104px);--g:clamp(44px,8vw,136px);--c:calc((var(--w) - 2*var(--m) - var(--g))/12);--half:calc(6*var(--c));
+    --top:clamp(22px,8dvh,84px);--foot:clamp(18px,7dvh,72px);--gap:24px;--toc:calc((var(--item) - 2px)*5.4);
+    --q:min(var(--c)*(var(--ask) + .14),(var(--h) - var(--top) - var(--foot))/(var(--tall) + .1));--title:clamp(28px,min(var(--c)*.7,7.4dvh),64px);--item:clamp(18px,min(var(--c)*.27,(100dvh - var(--bar,0px))*.029),26px);--body:clamp(16px,1.3vw,19px);--label:clamp(14px,1.15vw,17px);--small:clamp(13px,1.05vw,15px);
+    --write:clamp(54px,11dvh,104px);--line:clamp(44px,7.4dvh,62px)}
+  #view{padding-inline:var(--out)}
+  :is(.home,.chat,.settings,.talk)::before{content:"";position:absolute;left:50%;top:var(--top);bottom:var(--foot);width:1px;background:var(--rule)} /* the fold */
+  .home{grid-template-columns:var(--half) var(--g) var(--half);grid-template-rows:minmax(max-content,1fr) auto}
+  .ask{grid-area:1/3/-1/4}.ask .col{padding-top:calc(var(--q)*1.16)}
+  .make{grid-area:1/1;align-content:start;column-gap:clamp(16px,var(--c)*.32,30px)}
+  .toc{grid-area:2/1}.toc .col{min-height:max(var(--toc),min(18dvh,150px))}
+  .slab .v,.transport .slab .v{font-size:clamp(20px,min(var(--c)*.36,4.2dvh),36px)!important}
+  .inner{grid-template-columns:var(--half) var(--g) minmax(0,1fr) var(--c)}.strip{grid-column:4}
+  /* sound: every name in sight, nothing to push: fourteen columns, one of them wider */
+  .sounds .lists{grid-column:1/4}.sounds .foot{grid-column:1/4;width:calc(5*var(--c))}.sounds .slab{padding:8px 0}
+  .shelf>*{min-width:clamp(46px,var(--s,var(--c)*.86),84px)}.sounds{--s:calc((11*var(--c) + var(--g) - 112px)/13)}#sheet[data-sheet=sounds]{--s:calc((10*var(--c) + var(--g) - 112px)/13)}
+  .minutes .col{min-height:clamp(104px,var(--h)*.15,150px)}
+  .lists .choose{min-height:clamp(96px,(var(--h) - var(--top) - var(--foot) - 2*var(--gap) - var(--h)*.15 - 190px)/2,230px)}
+  /* what plays: the words run over both pages */
+  .play{grid-template-columns:var(--half) var(--g) minmax(0,1fr) var(--c);grid-template-rows:minmax(0,1fr) auto}
+  .words,.mid{grid-area:1/1/2/4}.run{grid-area:1/4}
+  .transport{grid-area:2/1;padding-top:26px;min-height:0}.band{grid-area:2/3/3/5;margin-top:26px}
+  .transport button{min-height:clamp(96px,16dvh,130px)}.transport.act button{min-height:clamp(150px,24dvh,196px);margin-top:-66px}.band .col{min-height:0}
+  .rules{bottom:calc(var(--foot) + clamp(96px,16dvh,130px) + 26px)}
+  .names .v{font-size:min(56px,var(--c)*.66)}
+  /* a call: each on a page of their own */
+  .talk .both{grid-column:1/4;grid-template-columns:var(--half) var(--g) minmax(0,1fr);margin-left:0}.said.me{grid-column:3}.talk .foot{grid-column:1}
+  .talk .amo .v{font-size:clamp(26px,var(--c)*.5,46px)}.talk .me .v,.talk .me [data-my-size="2"] .v{font-size:clamp(20px,var(--c)*.36,32px)}.talk .slab{height:auto;min-height:clamp(96px,20dvh,160px)}
+  /* typing: what was said last stands large on the right page */
+  .chat .log,.chat .foot{grid-column:1;padding-right:0}.log ol{max-width:none}
+  .side{grid-area:1/3/-1/4;align-self:end;justify-self:start;width:var(--c);margin:0}
+  .echo{display:block;grid-area:1/3/-1/4;white-space:normal;margin:0;font-size:calc(clamp(22px,var(--c)*.42,38px)*var(--fit,1));line-height:2;letter-spacing:.12em;max-height:min(100%,clamp(22px,var(--c)*.42,38px)*15.6);padding-right:.5em;font-weight:var(--large)}
+  .settings .rows{grid-area:1/1/-1/2;padding-right:0}
+  .privacy{grid-area:1/3/-1/4;writing-mode:vertical-rl;font:400 calc(var(--item) - 3px)/2.1 var(--song);letter-spacing:.1em;padding:0 .6em 0 0;max-height:min(100%,26em)}.privacy .h{display:inline-block;height:1em;line-height:1em;font-size:max(13px,.75em);margin:.1em 0 .32em}
+  .scroll[data-my-more]{--l:36px}
+  .diary .scroll{grid-area:1/1/-1/4;margin-left:calc(var(--c) + 28px);padding-left:0;font-size:clamp(18px,var(--c)*.25,24px)}
+  .diary .foot{grid-area:2/1}.diary .foot .slab{min-height:clamp(228px,38dvh,330px)}.diary .slab .v{font-size:clamp(19px,min(var(--c)*.3,3.2dvh),28px)!important}
+  .mine .spines{grid-column:1/4;margin-left:calc((var(--m) + var(--out))*-1);padding-left:calc(var(--m) + var(--out))}
+  .empty{grid-column:1/4}.chat .empty{padding-top:28px}
+  #bar{padding-inline:var(--out)}
+  /* a sheet is the left page */
+  dialog{inset:0 auto 0 0;width:50vw;height:100dvh;max-height:none;padding:var(--top) calc(var(--g)/2) var(--foot) calc(var(--m) + var(--out))}
+  .leaf{min-height:calc(100dvh - var(--top) - var(--foot))}.leaf .strip{top:var(--top);max-height:calc(100dvh - var(--top) - var(--foot))}
+  .leaf .strip .v{font-size:clamp(26px,var(--c)*.5,42px)}.options .col{min-height:min(320px,54dvh)}
+  .leaf .voices{flex-wrap:wrap;row-gap:20px;overflow:visible;-webkit-mask:none;mask:none}.leaf .voices>*{flex:0 0 calc(100%/6);min-width:0}
+  .pick,.pick[data-offer]{position:relative;grid-template-columns:minmax(0,1fr)}.pick .shelf{grid-area:1/1}.pick[data-offer][data-full]{padding-bottom:240px} /* the slab takes the free place after the last voice */
+  .pick .slab{position:absolute;left:0;bottom:0;width:calc(100%/6);min-height:212px}.pick .slab .v{font-size:clamp(16px,var(--c)*.2,20px)!important}
+  #sheet[data-sheet=sounds]{width:calc(var(--out) + var(--m) + 11*var(--c) + var(--g));padding-right:0}.leaf .level{max-width:var(--half)}
+  /* over an open sheet the message hangs in front of the sheet's name, near the hand */
+  :root:has(#sheet[open]) #note{right:auto;left:calc(var(--out) + var(--m) + 5*var(--c))}:root:has(#sheet[open][data-sheet=sounds]) #note{left:calc(var(--out) + var(--m) + 10*var(--c) + var(--g))}
+  #sheet>h2{font-size:34px}#sheet>button{max-width:340px}
+}
+/* a phone on its side */
+@media (min-width:680px) and (min-aspect-ratio:5/4) and (max-height:480px){
+  .toc .col{min-height:92px}.spines .choose small{display:none}.sounds .foot{position:static}
+}
+@media (prefers-reduced-motion:no-preference){dialog[open]{animation:leaf .34s cubic-bezier(.2,.7,.2,1)}dialog[open]::backdrop{animation:dim .34s}}
+@media (prefers-reduced-motion:no-preference) and (min-width:680px) and (min-aspect-ratio:5/4){dialog[open]{animation-name:turn}}
+@keyframes leaf{from{transform:translateY(28px);opacity:0}}@keyframes turn{from{transform:translateX(-28px);opacity:0}}@keyframes dim{from{opacity:0}}
+</style>
+</head>
+<body>
+<script type="module">
+import amo from 'amo';
+import { app, html, raw, on, ui, clock, redraw, closeSheet, otherVoice } from 'kit';
+
+/* ================= type ================= */
+const root = document.documentElement, $ = s => document.querySelector(s);
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const CJK = /[\u3400-\u9fff]/;
+const han = n => n <= 10 ? '零一二三四五六七八九十'[n] : n < 20 ? '十' + han(n - 10) : n < 100 ? han(n / 10 | 0) + '十' + (n % 10 ? han(n % 10) : '') : String(n);
+/* Is there a Song typeface here? One that is missing is drawn in the typeface named after it, and is then exactly as wide. */
+const drawn = (g => f => { g.font = '64px ' + f; return g.measureText('Hamburg 0123 fi').width; })(document.createElement('canvas').getContext('2d'));
+const hei = new URLSearchParams(location.search).get('song') === '0' || !['Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'Noto Serif CJK SC', 'STSong', 'SimSun'].some(f => ['monospace', 'sans-serif'].every(other => drawn(`"${f}",${other}`) !== drawn(other)));
+root.toggleAttribute('data-hei', hei);
+const AIR = hei ? .15 : .1; // the space after a character in the words of the player, as in the style sheet
+
+/* Text for a column: the quotation marks of vertical setting; short foreign words and numbers stand upright.
+   A line without any Chinese lies on its side, like the title on the back of a book; so does a longer word. */
+const SHORT = /(?<![\w:'’-])(?:[A-Za-z]{1,6}|\d{1,3}|\d{1,2}:\d\d)(?![\w:'’-])/;
+const upright = (x, kind = 'h') => html`<span class="${kind}" style="--n:${Math.max(2, x.length)}">${x}</span>`;
+const stand = s => {
+  s = String(s ?? '');
+  if (!CJK.test(s)) return html`<span class="la">${s}</span>`;
+  return s.replace(/“/g, '「').replace(/”/g, '」').replace(/(?<![A-Za-z])‘/g, '『').replace(/’(?![A-Za-z])/g, '』')
+    .split(new RegExp(` ?(${SHORT.source}) ?`)).flatMap((x, i) => i % 2 ? [upright(x)] : x.split(/([A-Za-z0-9][\w'’.:/ -]*[A-Za-z0-9])/).map((y, k) => k % 2 ? html`<span class="la">${y}</span>` : y));
+};
+const V = s => html`<span class="v">${stand(s)}</span>`;
+const nameOf = s => CJK.test(s) || s.length > 7 ? stand(s) : upright(s, 'h name');
+const high = s => { // the height of a column, in characters
+  let a = 0;
+  const rest = CJK.test(s) ? s.replace(new RegExp(SHORT.source, 'g'), () => { a += 1.05; return ''; }) : s;
+  return [...rest].reduce((n, c) => n + (c.charCodeAt(0) < 128 ? .48 : 1), a);
+};
+const brief = (s, n) => { let c = [...String(s)]; if (high(c.join('')) <= n) return c.join(''); while (high(c.join('')) > n - 1) c.pop(); return c.join('').replace(/[，、；：,;:\s]+$/, '') + '…'; };
+
+/* ---- Where a line may end ----
+   After a mark, where one would breathe: a phrase stays in one piece. Only a phrase that is longer than a whole line is
+   cut, between two words and into parts of about the same length. So no line begins with a mark, none ends in the
+   middle of a word, and the last one never holds a single character. */
+function phrases(s) {
+  const out = [];
+  let p = '';
+  for (const c of String(s)) {
+    if (/(?:[，、；：。！？…;!?][”’」』）)]*|,)$/.test(p) && !/[，、；：。！？…,;!?”’」』）)》—\s]/.test(c) && !(p.endsWith(',') && /\d/.test(c))) { out.push(p); p = ''; }
+    p += c;
+  }
+  if (out.length && p.replace(/[^\w\u3400-\u9fff]/g, '').length < 2) out[out.length - 1] += p; else if (p) out.push(p);
+  return out;
+}
+const speller = window.Intl && Intl.Segmenter ? new Intl.Segmenter('zh', { granularity: 'word' }) : null;
+function wordsOf(s) { // small words and marks stay with the word they belong to
+  const out = [];
+  let last = '';
+  for (const w of speller ? [...speller.segment(s)].map(x => x.segment) : [...s]) {
+    const k = out.length - 1;
+    if (k >= 0 && (/^[的地得了着过们吧呢吗呀啊嘛里上下中来去个些]$|^[^\w\u3400-\u9fff“‘「『（(《]/.test(w) || /^[不再很太最在把被从给对跟和与就也都还才没别有是这那哪每一两几第]$/.test(last) || /[“‘「『（(《]$|\w[-'’.:/]$|\d ?$/.test(out[k]))) out[k] += w;
+    else out.push(w);
+    last = w;
+  }
+  return out;
+}
+function cut(p, most) {
+  const w = wordsOf(p), all = high(p);
+  for (let n = Math.ceil(all / most - .02); n < 12; n++) {
+    let best = null;
+    for (let i = 1; i < w.length; i++) {
+      const a = w.slice(0, i).join(''), b = w.slice(i).join(''), long = high(a.trimEnd()), off = Math.abs(long - all / n);
+      if (long > most + .02) break;
+      if (high(b) <= most * (n - 1) + .02 && (!best || off < best.off)) best = { a, b, off };
+    }
+    if (best) return [best.a, ...(high(best.b) > most + .02 ? cut(best.b, most) : [best.b])];
+  }
+  return [p];
+}
+function pieces(line, most, room = most) { // for columns of a known height: phrases stand together up to `most` characters; `room` is what fits
+  const out = [];
+  for (const p of phrases(line)) for (const q of high(p) > room + .02 ? cut(p, room) : [p]) {
+    const last = out[out.length - 1];
+    if (last && high(last + q) <= most) out[out.length - 1] = last + q; else out.push(q);
+  }
+  return out.map(x => x.trim());
+}
+const columns = (s, most, max) => { let p; for (let m = most; m < 40; m++) if ((p = pieces(s, m)).length <= max) break; return p.map(x => V(x)); };
+const loose = x => typeof x === 'string' ? wordsOf(x).map((w, i) => i ? [raw('<wbr>'), w] : w) : x;
+const ph = (s, set, long) => phrases(s).map(p => html`<span class="ph">${high(p) > long ? [set(p)].flat().map(loose) : set(p)}</span>`); // for a line whose length only the browser knows; more than `long` characters may have to be cut there
+const P = s => ph(s, stand, 4);
+const flat = s => CJK.test(s) ? ph(s, x => x, 12) : html`<span class="la">${s}</span>`; // the same for a horizontal line
+
+const svg = (w, h, inside) => raw(`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${inside}</svg>`);
+const line = d => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.4"/>`;
+const icon = {
+  pause: svg(46, 48, '<path d="M12 1h5v46h-5zM29 1h5v46h-5z"/>'), play: svg(46, 48, '<path d="M11 2.5 41 24 11 45.5z"/>'),
+  bars: svg(18, 20, '<path d="M4 1h2.4v18H4zM11.6 1H14v18h-2.4z"/>'), go: svg(18, 20, '<path d="M4 1.5 16.5 10 4 18.5z"/>'),
+  taste: svg(14, 14, '<path d="M3 1.5 12 7l-9 5.5z"/>'), hush: svg(14, 14, '<path d="M3 1.5h2.4v11H3zM8.6 1.5H11v11H8.6z"/>'),
+  mic: svg(24, 24, line('M12 3.5c1.7 0 2.8 1.2 2.8 2.8v5c0 1.6-1.1 2.8-2.8 2.8s-2.8-1.2-2.8-2.8v-5c0-1.6 1.1-2.8 2.8-2.8zM5.7 11.5a6.3 6.3 0 0 0 12.6 0M12 17.8V21.5')),
+  done: svg(24, 24, '<path d="M6 6h12v12H6z"/>'), more: svg(8, 14, line('M1 1.5 6.5 7 1 12.5')),
+};
+
+const probe = document.body.appendChild(document.createElement('i')); // tells what the style sheet's sizes are in pixels
+probe.style.cssText = 'position:fixed;visibility:hidden;font-size:var(--item);padding:var(--top) 0 var(--foot)'; probe.ariaHidden = 'true';
+
+/* ================= pieces of pages ================= */
+const NAME = { sounds: '只听声音', player: '正在播放', call: '和 Amo 通话', chat: '打字聊聊', mine: '听过的', diary: '日记', settings: '设置' };
+const strip = title => html`<header class="strip"><h1>${V(title)}</h1><button class="back" data-go="home">${V('返回')}</button></header>`;
+const leaf = (title, body, other) => html`<div class="leaf"><header class="strip"><h2>${V(title)}</h2>${other || html`<button class="back" data-do="close">${V('好了')}</button>`}</header><div class="body">${body}</div></div>`;
+const unknown = () => amo.offline ? '…' : '';
+const row = (attr, label, value) => html`<button class="row" ${raw(attr)}><span>${label}</span><b>${value}</b>${icon.more}</button>`;
+const names = p => [p.music, p.nature].map(id => (amo.soundOf(id) || {}).name).filter(Boolean);
+const will = p => { const l = names(p); return l.length > 1 ? l.join('和') : l.length ? '只有' + l[0] : '先选一种声音'; };
+const minutesOf = n => n === 60 ? '一小时' : n ? han(n) + '分钟' : '一直放';
+const AWAY = '连不上 Amo 的服务，正在重试', away = () => html`<div class="empty">${V('连不上 Amo 的服务，')}${V('正在重试。')}</div>`; // instead of an empty list
+
+const item = ({ key, yes, act, arg, label, body, taste, busy }) => html`<div data-key="${key}" ${yes ? raw('data-on') : ''}>
+  <button class="choose" data-do="${act}" data-arg="${arg}" aria-pressed="${yes}" aria-label="${label}">${body}</button>
+  ${taste ? html`<button class="taste" data-do="${taste}" data-arg="${arg}" aria-label="${busy ? '停下' : '试听'}${label.split('，')[0]}">${busy ? icon.hush : icon.taste}</button>` : ''}</div>`;
+const shelf = (kind, p) => { // the first column of each group: none of it
+  const [name, none] = kind === 'music' ? ['音乐', '不放音乐'] : ['自然声', '不放自然声'];
+  return html`<section class="group" role="group" aria-label="${name}"><h2>${name}</h2><div class="shelf">${item({ key: 'none', yes: !p[kind], act: kind, arg: '', label: none, body: V(none) })}${amo.sounds.filter(s => s.kind === kind).map(s => {
+    const yes = p[kind] === s.id;
+    return item({ key: s.id, yes, act: kind, arg: s.id, label: s.name + '，' + s.about, taste: 'try-sound', busy: amo.trying === s.id,
+      body: html`${V(s.name)}${yes ? html`<small>${columns(s.about, innerHeight < 700 ? 7 : 8, 3)}</small>` : ''}` });
+  })}</div></section>`;
+};
+const shelves = p => amo.sounds.length ? [shelf('music', p), shelf('nature', p)] : amo.offline ? away() : '';
+const choices = (list, act, now) => list.map(([x, name]) => html`<button class="col" data-do="${act}" data-arg="${x}" ${now === undefined ? '' : on(x === now)}>${V(name)}</button>`);
+const tabs = (list, act, now) => html`<div class="tabs" role="group">${list.map(([x, name]) => html`<button data-do="${act}" data-arg="${x}" ${on(x === now)}><span>${name}</span></button>`)}</div>`;
+
+/* ================= pages ================= */
+const views = {
+  home() {
+    const p = amo.prefs, m = amo.mic, to = [['data-do="call"', '和 Amo 通话'], ['data-go="chat"', '打字聊聊'], ['data-go="sounds"', '只听声音'], ['data-go="mine"', '听过的'], ['data-go="diary"', '日记'], ['data-go="settings"', '设置']];
+    return html`<div class="page home">
+      <section class="ask grid"><h1>${V(amo.late ? '今晚怎么样？' : '现在怎么样？')}</h1>
+        ${amo.ideas.map((x, i) => html`<button class="col" data-do="idea" data-arg="${i}" ${on(ui.text.trim() === x.text)}>${V(x.name)}</button>`)}</section>
+      <section class="make"><div class="form">
+          <div class="write"><textarea data-bind="text" data-enter="start" maxlength="500" enterkeyhint="go" aria-label="想说的话" placeholder="写一句就好，不写也可以"></textarea>
+            <button class="mic" data-do="dictate" aria-label="${m ? '听着呢，点一下结束' : '用说的'}" ${on(m)}>${m ? icon.done : icon.mic}</button>
+            ${m ? html`<p class="hearing" role="status">${{ opening: '正在打开麦克风…', listening: '听着呢，说完点一下', thinking: '正在转成文字…' }[m.state]}</p>` : ''}</div>
+          ${row('data-sheet="length"', '时长', p.length + ' 分钟')}${row('data-sheet="sounds"', '背景声', amo.sounds.length ? names(p).join('和') || '没有' : unknown())}${row('data-sheet="voices"', '谁的声音', amo.voice ? amo.voice.name : unknown())}</div>
+        <button class="slab" data-do="start" id="start">${V('做一段冥想')}</button></section>
+      <nav class="toc grid" aria-label="目录">${to.map(([a, name]) => html`<button class="col" ${raw(a)}>${V(name)}</button>`)}</nav></div>`;
+  },
+
+  sounds() {
+    const p = amo.prefs;
+    return html`<div class="page inner sounds">${strip('只听声音')}
+      <div class="lists">${shelves(p)}</div>
+      <div class="foot"><button class="slab" data-do="listen">${V('开始播放')}</button><p class="will" role="status">${amo.sounds.length ? will(p) : ''}</p><div class="minutes" role="group" aria-label="放多久">${choices(amo.timers.map(n => [n, minutesOf(n)]), 'minutes', p.minutes)}</div></div></div>`;
+  },
+
+  player() {
+    const n = amo.now, cell = (attr, name, hide) => html`<button class="col" ${raw(attr)} ${hide ? raw('data-hide disabled') : ''}>${V(name)}</button>`, gap = html`<span class="col" data-hide></span>`, back = cell('data-go="home"', '返回');
+    if (!n) return html`<div class="page play" data-kind="sound"><div class="words" id="words" data-own></div><header class="run"><h1 class="v">只听声音</h1></header><nav class="band grid">${back}</nav></div>`; // the last sound was taken away, and the sheet with the others is still open
+    const t = n.track, talk = n.kind === 'meditation', runs = n.state === 'playing' || n.state === 'writing', over = n.state === 'ended', bad = n.state === 'failed';
+    const early = talk && n.line < 0 && n.done < 1 && ['writing', 'paused'].includes(n.state); // still being written, also when it is paused
+    const from = names(t), why = CJK.test(n.why || '') ? n.why.replace(/^\w*(Error|Exception):\s*/, '') : '', skip = early || !talk ? raw('data-hide disabled') : ''; // rain needs no fifteen seconds back
+    return html`<div class="page play" data-kind="${n.kind}">
+      <div class="rules" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => html`<i style="--i:${i};--w:${[.7, 1, .8, 1, .6][i - 1]}"></i>`)}</div>
+      <p class="told-aloud" role="status">${early ? '先听一会儿，正在为你写，大约半分钟' : bad ? '这次没写出来' : over ? talk ? '听完了' : '放完了' : ''}</p>
+      <div class="words" id="words" data-own></div>
+      <div class="mid">${talk ? '' : html`<div class="names" ${from.length > 1 ? '' : raw('data-single')}>${[t.music, t.nature].map(id => amo.soundOf(id)).filter(Boolean).map(s => html`<div>${V(s.name)}<small>${columns(s.about, 9, 2)}</small></div>`)}</div>`}${bad && why ? html`<p class="why">${columns(why, 12, 2)}</p>` : ''}</div>
+      <header class="run"><h1 class="v">${talk ? P(brief(t.title, 24)) : '只听声音'}</h1><i class="leader"></i><p class="time">${early || bad ? '' : html`<b>${clock(n.time)}</b><span>${n.total ? clock(n.total) : '一直放'}</span>`}</p></header>
+      ${over || bad ? html`<div class="transport act">${bad ? html`<button class="slab" data-do="again" data-arg="same">${V('再试一次')}</button>` : html`<button class="slab" data-do="toggle">${V(talk ? '再听一遍' : '再放一遍')}</button>${talk && from.length ? html`<button class="also" data-do="listen">${V(t.music ? '接着放音乐' : '接着放' + from[0])}</button>` : ''}`}</div>`
+        : html`<div class="transport"><button data-do="back" ${skip}>${V('后退 15 秒')}</button>
+        <button data-do="toggle" id="toggle" aria-label="${runs ? '暂停' : '播放'}">${runs ? icon.pause : icon.play}</button>
+        <button data-do="forward" ${skip}>${V('前进 15 秒')}</button></div>`}
+      <nav class="band grid" aria-label="播放">${back}${cell('data-sheet="sounds"', talk ? '背景声' : '换声音', bad)}${talk ? html`${cell('data-sheet="more"', '改一改', early || bad)}${cell('data-do="save"' + (t.saved ? ' aria-pressed="true"' : ''), t.saved ? '已收藏' : '收藏', early || bad)}` : html`${cell('data-sheet="timer"', '放多久')}`}${talk ? '' : gap}${gap}${cell('data-do="stop"', '结束')}</nav></div>`;
+  },
+
+  call() {
+    const c = amo.call; if (!c) return html`<div class="page"></div>`;
+    const [state, hint] = { connecting: ['正在接通', '稍等一下'], listening: ['在听', '直接说'], speaking: ['Amo 在说', '随时可以打断'], muted: ['已静音', ''] }[c.state];
+    const said = (who, name, words) => html`<section class="said ${who}"><i class="swell" aria-hidden="true"></i><h2>${name}</h2><div class="scroll"><p class="v" id="${who === 'me' ? 'you' : 'amo'}">${P(words)}</p></div></section>`;
+    return html`<div class="page inner talk" data-now="${c.state}"><header class="strip"><h1>${V(state)}</h1><p class="hint">${V(c.muted ? 'Amo 听不到你' : hint)}</p><button class="back" data-do="mute" ${on(c.muted)}>${V(c.muted ? '取消静音' : '静音')}</button></header>
+      <div class="both">${said('me', '我', c.you)}${said('amo', 'Amo', c.amo)}</div>
+      <div class="foot"><button class="slab" data-do="hangup">${V('挂断')}</button><p class="time">${clock(c.seconds)}</p></div></div>`;
+  },
+
+  chat() {
+    const m = amo.mic, last = amo.chat.findLast(x => !x.me);
+    return html`<div class="page inner chat"><p class="echo v" aria-hidden="true">${last && high(last.t) < 140 ? P(last.t) : ''}</p>${strip('打字聊聊')}
+      <button class="side" data-do="talk-to-meditation" ${amo.chat.length ? '' : raw('hidden')}>${V('把刚才聊的做成冥想')}</button>
+      <div class="log" id="log" tabindex="0" role="log" aria-label="聊天">${amo.chat.length ? html`<ol>${amo.chat.map(x => html`<li ${x.me ? raw('class="me"') : ''}><p>${flat(x.t)}</p></li>`)}${amo.thinking ? html`<li class="wait"><p>Amo 在想…</p></li>` : ''}</ol>` : html`<p class="empty">${V('想说什么都行。')}${V('说完，')}${V('还可以做成冥想。')}</p>`}</div>
+      <div class="foot"><button class="slab" data-do="send" ${amo.thinking ? 'disabled' : ''}>${V('发送')}</button>
+        <div class="write"><textarea data-bind="say" data-enter="send" maxlength="500" enterkeyhint="send" aria-label="想说的话" placeholder="写在这里"></textarea>
+          <button class="mic" data-do="dictate" data-arg="say" aria-label="${m ? '听着呢，点一下结束' : '用说的'}" ${on(m)}>${m ? icon.done : icon.mic}</button>
+          ${m ? html`<p class="hearing" role="status">${{ opening: '正在打开麦克风…', listening: '听着呢，说完点一下', thinking: '正在转成文字…' }[m.state]}</p>` : ''}</div></div></div>`;
+  },
+
+  mine() {
+    const now = amo.now && amo.now.track, h = $('#view').clientHeight, s = getComputedStyle(probe), letter = parseFloat(s.fontSize) * (hei ? 1.19 : 1.14); // the height of a letter, and of the room for a title
+    const room = Math.max(130, h - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) - (h < 480 ? 126 : 254)), most = Math.floor(room / letter);
+    return html`<div class="page inner mine">${strip('听过的')}
+      ${amo.library.length ? html`<div class="shelf spines">${amo.library.map(t => {
+        const d = new Date(t.created), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t.created).setHours(0, 0, 0, 0)) / 864e5);
+        const day = days === 0 ? '今天' : days === 1 ? '昨天' : `${han(d.getMonth() + 1)}月${han(d.getDate())}日`;
+        const lines = pieces(brief(t.title, Math.min(2.4 * most, 40)), most);
+        return html`<div data-key="${t.id}" ${now === t ? raw('data-on') : ''}><button class="choose" data-do="open" data-arg="${t.id}" aria-label="${t.title}，${day}，${t.length} 分钟" style="--lines:${lines.length}"><span class="v">${lines.map((x, i) => [i ? raw('<br>') : '', stand(x)])}</span>
+          <small>${V(day)}${V(han(t.length) + '分钟')}</small></button>
+          <button data-do="save" data-arg="${t.id}" ${on(t.saved)}>${t.saved ? '已收藏' : '收藏'}</button><button data-do="remove" data-arg="${t.id}">删除</button></div>`;
+      })}<p class="tail">${columns('收藏的一直留着，其余只留最近 12 段。', 10, 2)}</p></div>` : html`<div class="empty">${V('还没有。')}${V('做一段冥想，')}${V('就会留在这里。')}</div><div class="foot"><button class="slab" data-go="home">${V('做一段冥想')}</button></div>`}</div>`;
+  },
+
+  diary() {
+    const d = amo.diary, list = d.list || [];
+    return html`<div class="page inner diary">${strip('日记')}${!list.length && (d.list || amo.offline) ? amo.offline ? away() : html`<div class="empty">${V('还没有日记。')}${V('和 Amo 聊几句，')}${V('就能写成一篇。')}</div>` : html`<div class="scroll" id="days" tabindex="0" role="region" aria-label="日记">
+      ${list.map(e => { const [, m, n] = e.night.split('-'); return html`<article data-key="${e.night}"><p class="day">${han(+m)}月${han(+n)}日${e.mood ? ['　', P(e.mood)] : ''}</p><h2>${P(e.title)}</h2><p>${P(e.summary)}</p>
+        ${e.highlights.length ? html`<ul><li class="kind">值得记住</li>${e.highlights.map(x => html`<li>${P(x)}</li>`)}</ul>` : ''}${e.worries.length ? html`<ul><li class="kind">还惦记着</li>${e.worries.map(x => html`<li>${P(x)}</li>`)}</ul>` : ''}${e.note ? html`<p class="note">${P(e.note)}</p>` : ''}</article>`; })}</div>`}
+      <div class="foot"><button class="slab" data-do="diary" ${d.busy ? 'disabled' : ''}>${V(d.busy ? '正在写…' : '把今晚聊的写成日记')}</button></div></div>`;
+  },
+
+  settings() {
+    const p = amo.prefs;
+    return html`<div class="page inner settings">${strip('设置')}<div class="rows">
+      ${row('data-sheet="voices"', '谁的声音', amo.voice ? amo.voice.name : unknown())}
+      <section><h2>冥想用哪种语言</h2>${tabs([['auto', '跟着我说的'], ['zh', '中文'], ['en', 'English']], 'lang', p.lang)}</section>
+      <section><h2>白天和晚上</h2>${tabs([['auto', '晚上变暗'], ['light', '亮'], ['dark', '暗']], 'theme', p.theme)}</section>
+      ${row('data-do="styles"', '换一种界面', '')}${row('data-sheet="clear"', '清除全部数据', '')}
+      </div><p class="privacy">${P('通话文字和日记保存在运行 Amo 的电脑上，冥想的声音保存在这个浏览器里。用豆包或阿里云时，说的话会发给它们处理。')}</p></div>`;
+  },
+};
+
+const sheets = {
+  length: () => leaf('多长时间', html`<div class="options">${choices(amo.lengths.map(n => [n, han(n) + '分钟']), 'length', amo.prefs.length)}</div>`),
+  timer: () => leaf('再放多久', html`<div class="options">${choices(amo.timers.map(n => [n, minutesOf(n)]), 'minutes', amo.prefs.minutes)}</div>`),
+  sounds() {
+    const p = ui.view === 'player' && amo.now ? amo.now.track : amo.prefs;
+    return leaf('背景声', html`${shelves(p)}<label class="level"><span>音量</span><input type="range" min="0" max="100" data-slide="level" value="${p.level ?? amo.prefs.level}"></label>`);
+  },
+  voices() {
+    const p = amo.prefs, e = amo.engineOf(p.engine), other = otherVoice(); // somebody else is speaking in the player: again, with this voice
+    if (!e) return leaf('谁的声音', amo.offline ? away() : '');
+    return leaf('谁的声音', html`${tabs(amo.engines.map(x => [x.id, x.name]), 'engine', p.engine)}<p class="about">${e.about}</p>
+      <div class="pick" ${other ? raw('data-offer') : ''} ${e.voices.length % 6 ? '' : raw('data-full')}><div class="shelf voices">${e.voices.map(v => item({ key: v.id, yes: v === amo.voice, act: 'voice', arg: v.engine + '/' + v.id, label: v.name + '，' + v.about, taste: 'try-voice', busy: amo.trying === v.engine + '/' + v.id, body: html`<span class="v">${nameOf(v.name)}<small>${v.about}</small></span>` }))}</div>
+        ${other ? html`<button class="slab" data-do="again" data-arg="voice"><span class="v">用${nameOf(other.name)}重新做一段</span></button>` : ''}</div>`,
+      other && html`<button class="back" data-do="voice-back">${V('不用了')}</button>`);
+  },
+  more() {
+    const t = amo.now && amo.now.track, i = t ? amo.lengths.indexOf(t.length) : 0, v = amo.voice;
+    return leaf('改一改', html`<div class="options">${i > 0 ? choices([['shorter', '短一点']], 'again') : ''}${i < amo.lengths.length - 1 ? choices([['longer', '长一点']], 'again') : ''}${choices([['slower', '停顿再久一点'], ['voice', t && v && t.voice === v.id && t.engine === v.engine ? '换一个声音' : `换成${v ? v.name : ''}的声音`]], 'again')}</div><p class="about">会重新做一段，大约要半分钟。</p>`);
+  },
+};
+
+const bar = () => {
+  const n = amo.now, runs = n && (n.state === 'playing' || n.state === 'writing'), lost = amo.offline ? html`<p class="away" role="status">${AWAY}</p>` : '';
+  if (!n || ui.view === 'player' || ui.view === 'call') return lost;
+  return html`${lost}<button class="b-toggle" data-do="toggle" aria-label="${runs ? '暂停' : '播放'}">${runs ? icon.bars : icon.go}</button><button class="b-open" data-go="player"><b>${CJK.test(n.track.title) ? n.track.title : html`<span class="la">${n.track.title}</span>`}</b><span>${{ writing: '在写', failed: '没写出来', ended: '放完了' }[n.state] || clock(n.time)}</span></button>`;
+};
+
+/* ================= the words =================
+   Paragraphs hang side by side from the same line, the newest at the left. When the next one comes, all of
+   them move to the right together and the older ones fade. Every sentence, broken where one breathes, is a
+   column of its own; the voice writes it from top to bottom (a cover of paper moves down). English runs the
+   same way, only in lines, and upwards. */
+const book = { track: null, all: [] };
+const times = new WeakMap(); // when each piece of a paragraph is spoken, read off its sound
+const wave = u => .5 - .5 * Math.cos(Math.PI * clamp(u, 0, 1));
+
+const pair = (s, k) => k > 0 && s[k].breath === 'out' && s[k - 1].breath === 'in'; // breathing in and out stand together
+function present(n) { // which paragraph belongs on the page; a moment before its voice, so that the page is at rest again. Below zero: a message
+  if (n.state === 'ended') return ui.idle ? book.at : n.kind === 'meditation' ? -5 : -7; // on a quiet screen the last words only fade
+  if (n.kind !== 'meditation') return null;
+  if (n.state === 'failed') return -6;
+  const s = n.track.segs, next = s[n.line + 1], early = next && next.breath ? 1 : 1.6;
+  const k = (n.state === 'playing' || book.at > n.line) && next && next.pcm && next.at !== undefined && amo.place >= next.at - early ? n.line + 1 : n.line;
+  if (k >= 0) { book.spoken = true; return pair(s, k) ? k - 1 : k; }
+  if (!book.made || book.spoken) return null; // from the shelf, or once more from the start: the words come in a moment
+  if (s.some(x => x.pcm)) { // the first voices are here. Say so only when there is time to read it
+    if (n.state === 'paused') return -4;
+    book.ready ||= Date.now();
+    if (book.at === -1 || (n.state === 'writing' && Date.now() - book.ready > 700)) return -1;
+  }
+  return Date.now() - (n.since || n.track.created) > 35e3 ? -2 : -3;
+}
+function heard(s, parts) { // [[from, to]] in seconds for every part; parts: [{high, first}] first = begins a sentence
+  if (times.has(s)) return times.get(s);
+  const step = Math.round(s.pcm.length / s.d * .02), N = Math.floor(s.pcm.length / step), e = new Float32Array(N), sum = list => list.reduce((x, p) => x + p.high, 0);
+  for (let k = 0; k < N; k++) { let x = 0; for (let i = k * step; i < (k + 1) * step; i += 8) x += s.pcm[i] ** 2; e[k] = Math.sqrt(x); }
+  const quiet = e.reduce((a, b) => Math.max(a, b), 1) * .06, gaps = [], cuts = [];
+  let from = 0, to = N - 1;
+  while (from < to && e[from] < quiet) from++;
+  while (to > from && e[to] < quiet) to--;
+  for (let k = from; k <= to; k++) if (e[k] < quiet) { const a = k; while (e[k] < quiet) k++; if (k - a > 5) gaps.push([a, k]); }
+  // between sentences: the longest pauses. Inside a sentence: the pause nearest to where it should be
+  const starts = parts.map((p, i) => i).filter(i => i && parts[i].first), longest = gaps.slice().sort((a, b) => b[1] - b[0] - a[1] + a[0]).slice(0, starts.length).sort((a, b) => a[0] - b[0]);
+  starts.forEach((k, i) => { const guess = from + (to - from) * sum(parts.slice(0, k)) / sum(parts); cuts[k] = longest.length === starts.length ? longest[i] : [guess, guess]; });
+  for (let i = 0, j; i < parts.length; i = j) {
+    j = i + 1; while (j < parts.length && !parts[j].first) j++;
+    const a = i ? cuts[i][1] : from, b = j < parts.length ? cuts[j][0] : to;
+    for (let k = i + 1; k < j; k++) {
+      const want = a + (b - a) * sum(parts.slice(i, k)) / sum(parts.slice(i, j)), far = g => Math.abs((g[0] + g[1]) / 2 - want);
+      cuts[k] = gaps.filter(g => g[0] > a && g[1] < b && far(g) < 45).sort((x, y) => far(x) - far(y))[0] || [want, want];
+    }
+  }
+  const out = parts.map((p, i) => [(i ? cuts[i][1] : from) * .02, (i < parts.length - 1 ? cuts[i + 1][0] : to) * .02]);
+  times.set(s, out);
+  return out;
+}
+/* The dash that draws out a word, 吸——, is a stroke downwards in a column. Here it grows for as long as one
+   breathes in, and shortens for as long as one breathes out. */
+function breath(s, t) {
+  if (s.breath === 'in') return wave(t / s.len);
+  if (s.breath === 'out') return 1 - wave(t / s.len);
+  const u = t - s.d - 1.4, k = u % 10; // on one's own: four seconds in, six out
+  return u < 0 || u > Math.floor((s.len - s.d - 2) / 10) * 10 ? 0 : k < 4 ? wave(k / 4) : 1 - wave((k - 4) / 6);
+}
+
+const say = (i, t) => i === -3 ? (t.music ? '先听一会儿音乐，\n' : t.nature ? '先听一会儿，\n' : '') + '正在为你写，\n大约半分钟。' : i === -2 ? '这次要久一点，\n' + (t.music ? '先听音乐。' : '再等一会儿。')
+  : { '-1': '写好了，\n马上开始。', '-4': '写好了，\n点一下就开始。', '-5': '听完了。', '-6': '这次没写出来。', '-7': '放完了。' }[i];
+function set(i) { // one paragraph as type
+  const { box, flow, track, foreign } = book, W = box.clientWidth, H = box.clientHeight, el = document.createElement('div'), parts = [];
+  const segs = i < 0 ? [{ t: say(i, track) }] : pair(track.segs, i + 1 < track.segs.length ? i + 1 : 0) ? track.segs.slice(i, i + 2) : [track.segs[i]];
+  const wide = Math.min(W / 5, $('.run').offsetWidth), most = H < 290 ? 8 : 11;
+  let pitch = wide, size = foreign ? clamp(W / 13, 23, 40) : Math.min(H / (most + 1.2), pitch / 1.72, 54);
+  for (;;) { // every piece is a column. When they do not all stand side by side: longer columns, and only then smaller type
+    const room = foreign ? 1e3 : (H / size + AIR) / (1 + AIR);
+    for (let m = foreign ? 1e3 : Math.min(most, room); ; m = Math.min(m + 2, room)) {
+      parts.length = 0;
+      for (const s of segs) for (const l of s.t.split('\n').filter(Boolean)) pieces(l, m, room).forEach((text, k) => parts.push({ s, text, high: high(text), first: !k }));
+      if (m >= room || parts.length * size * 1.36 <= W) break;
+    }
+    pitch = Math.min(wide, W / parts.length);
+    if (foreign || pitch >= size * 1.36 || size < 17) break;
+    size = Math.max(16.9, size * .96);
+  }
+  el.className = foreign ? 'para en' : 'para'; if (foreign) el.lang = 'en';
+  if (foreign) el.style.width = Math.min(W, size * 16) + 'px'; else el.style.lineHeight = pitch + 'px';
+  el.style.fontSize = size + 'px';
+  el.innerHTML = html`${parts.map(p => html`<p ${foreign ? '' : raw(`style="width:${pitch}px"`)}>${stand(p.text)}<i></i></p>`)}`;
+  flow.append(el);
+  parts.forEach((p, k) => {
+    p.el = el.children[k]; p.cover = p.el.lastElementChild; p.done = -1;
+    if (p.s.breath && p.s.len && p.s.pcm && !still.matches && (k === parts.length - 1 || parts[k + 1].s !== p.s)) {
+      p.dash = p.el.appendChild(document.createElement('b'));
+      p.dash.style.setProperty('--long', (foreign ? W * .4 : Math.min(H * .42, H - size * 8.4)) + 'px');
+    }
+  });
+  for (const s of segs) if (s.pcm && s.pcm.length) { const own = parts.filter(p => p.s === s), t = heard(s, own); own.forEach((p, k) => { p.time = t[k]; }); }
+  return { i, el, segs, parts, pitch, long: foreign ? el.offsetHeight : parts.length * pitch };
+}
+function rest(p) { // the present paragraph stands a little left of the middle, so that the last words stay in sight
+  const { box, foreign } = book, free = Math.max(0, (foreign ? box.clientHeight : box.clientWidth) - p.long);
+  return foreign ? free * .45 : -Math.min(free, (p.i < 0 ? 1 : Math.floor(free / 2 / p.pitch + .01) + 1) * p.pitch);
+}
+const shift = x => `translate${book.foreign ? 'Y' : 'X'}(${x}px)`;
+function put(p, x) { p.x = x; p.el.style.transform = shift(x); return p; } // on the carrier, which moves all of them
+const following = old => book.foreign ? old.x + old.long + 34 : old.x - old.long, preceding = (p, next) => book.foreign ? next.x - p.long - 34 : next.x + p.long;
+function turn(k) {
+  const { box, track } = book, from = book.at, on = from !== null && k !== null && from > -5 && k > from && k - from < 5 && !still.matches, old = book.flow, full = old && old.firstChild && !still.matches;
+  book.at = k;
+  if (!on) { // the first one, or a jump: what stood there goes first
+    book.flow = box.appendChild(document.createElement('div')); book.all = [];
+    if (full) old.animate([{ opacity: getComputedStyle(old).opacity }, { opacity: 0 }], { duration: 320, fill: 'forwards' }).onfinish = () => old.remove(); else if (old) old.remove();
+  }
+  if (k === null) return;
+  const { flow } = book;
+  for (let i = on ? from + 1 : k; i <= k; i++) if (i < 0 ? i === k : !pair(track.segs, i)) { const p = set(i), last = book.all[book.all.length - 1]; book.all.push(put(p, last ? following(last) : 0)); }
+  const now = book.all[book.all.length - 1];
+  for (let i = k - 1; !on && i >= 0 && book.all.length < 3; i--) if (!pair(track.segs, i)) { const p = set(i); book.all.unshift(put(p, preceding(p, book.all[0]))); }
+  flow.style.transition = on ? '' : 'none';
+  flow.style.transitionDelay = on && k === -1 ? '.4s' : ''; // the rules go first, then the words move
+  if (on && k < 0) now.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 700, fill: 'backwards' });
+  flow.getBoundingClientRect(); // where everything stands before it moves
+  flow.style.transform = shift(rest(now) - now.x);
+  if (!on) { flow.getBoundingClientRect(); flow.style.transition = ''; if (!still.matches) flow.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: full ? 260 : 0, fill: 'backwards' }); }
+  box.style.setProperty('--fade', Math.min(book.foreign ? box.clientHeight * .24 : 30, Math.abs(rest(now))) + 'px'); // the page's edge fades old words, never the present ones
+  while (book.all.length > 4) book.all.shift().el.remove();
+  book.all.forEach((p, i) => { p.el.dataset.age = Math.min(3, book.all.length - 1 - i); if (p !== now) p.parts.forEach(q => inked(q, 1)); });
+}
+function inked(q, u) {
+  if (u === q.done) return;
+  q.done = u; q.cover.hidden = u === 1 || book.foreign;
+  if (book.foreign) q.el.style.opacity = u; else q.cover.style.transform = `translateY(${u * 100}%)`;
+}
+function ink() { // as far as the voice has come
+  const p = book.all[book.all.length - 1]; if (!p) return;
+  const silent = !p.segs[0].pcm; // a message, or a picture of the page without sound
+  for (const q of p.parts) {
+    if (silent || q.s.pcm && !q.s.pcm.length) { inked(q, 1); continue; }
+    const t = q.s.at === undefined ? -9 : amo.place - q.s.at, [a, b] = q.time || [9e9, 9e9];
+    inked(q, book.foreign || still.matches ? +(t >= a - .1) : clamp((t + .15 - a) / Math.max(.3, b - a), 0, 1));
+    if (q.dash) { q.dash.style.transform = `scale${book.foreign ? 'X' : 'Y'}(${breath(q.s, t).toFixed(4)})`; q.dash.style.opacity = +(t >= 0 && t < q.s.len + .2); }
+  }
+}
+function read(again) { // again: in every frame, when nothing can have changed but the time
+  const n = amo.now, words = $('#words');
+  if (!words) return;
+  if (!n) { if (words.firstChild) words.replaceChildren(); book.track = null; return; }
+  if (book.track !== n.track) Object.assign(book, { track: n.track, made: n.done < 1, spoken: false, ready: 0, at: null, box: null, flow: null });
+  const k = present(n), foreign = k >= 0 && k !== null && !CJK.test(n.track.segs[0].t);
+  if (!again || !book.box || !book.box.isConnected || book.foreign !== foreign) lay(words, foreign);
+  if (!words.firstChild) return;
+  words.parentElement.toggleAttribute('data-my-set', k !== null && k >= -1 || n.state === 'playing' && n.kind === 'meditation'); // the voice is there: no more rules
+  const last = book.all[book.all.length - 1];
+  if (k !== book.at || (k !== null && !last)) turn(k);
+  else if (last && n.line > k && k >= 0 && last.segs.length < 2) { book.at = null; turn(k); } // breathing out was not yet written when this was set
+  ink();
+}
+function lay(words, foreign) { // an empty page, when there is a new one, or its size is another one
+  const size = words.clientWidth + ' ' + words.clientHeight;
+  if (!words.clientHeight || (words.firstChild && book.box === words.firstChild && book.size === size && book.foreign === foreign)) return;
+  const box = document.createElement('div'), flow = box.appendChild(document.createElement('div'));
+  box.className = foreign ? 'foreign' : ''; words.replaceChildren(box);
+  Object.assign(book, { box, flow, size, foreign, at: null, all: [] });
+}
+new MutationObserver(() => { if (!ui.idle && ui.view === 'player') read(); }).observe(root, { attributes: true, attributeFilter: ['data-idle'] }); // touched again: "it is over" was not shown on the quiet screen
+
+/* ================= what the page does by itself ================= */
+const SWELL = [['.leader', 'voice'], ['.rules', 'music'], ['.me .swell', 'me'], ['.amo .swell', 'amo'], ['.write', 'me']];
+let loud = { voice: 0, music: 0, me: 0, amo: 0 };
+function swell() {
+  const n = amo.now, tell = (e, name, v) => { if (e.style.getPropertyValue(name) !== v) e.style.setProperty(name, v); };
+  for (const [where, who] of SWELL) { const e = $(where); if (e && !ui.idle) tell(e, '--loud', loud[who].toFixed(2)); }
+  const leader = $('.leader'); if (leader && !ui.idle) tell(leader, '--read', n && n.total ? Math.min(1, n.time / n.total).toFixed(4) : '0');
+}
+
+const ORDER = ['home', 'call', 'chat', 'sounds', 'mine', 'diary', 'settings', 'player'];
+let was = 'home', chosen = '';
+function edges() { // a softer edge where more of a text waits
+  for (const s of document.querySelectorAll('.scroll')) {
+    const past = Math.abs(s.scrollLeft), rest = s.scrollWidth - s.clientWidth - past;
+    s.toggleAttribute('data-my-more', rest > 6); s.toggleAttribute('data-my-past', past > 6);
+  }
+}
+const dye = () => { const paper = getComputedStyle(root).getPropertyValue('--paper').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== paper) { m.removeAttribute('media'); m.content = paper; } }); }; // the browser's own bars
+root.addEventListener('transitionend', e => { if (e.target === root) dye(); });
+function after(fresh) {
+  if (fresh) { // the next page of such a book comes from the left
+    const page = $('#view').firstElementChild, way = ORDER.indexOf(ui.view) < ORDER.indexOf(was) ? 16 : -16;
+    was = ui.view;
+    if (page) page.animate(still.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${way}px)` }, { opacity: 1, transform: 'none' }], { duration: still.matches ? 150 : 380, easing: 'cubic-bezier(.2,.6,.2,1)' });
+  }
+  root.toggleAttribute('data-away', amo.offline);
+  const log = $('#log'), field = $('.chat textarea');
+  if (log) { // the field grows with the words, up to five lines; the last answer stays in sight above it
+    field.style.height = 'auto'; field.style.height = field.scrollHeight + 'px';
+    const many = amo.chat.length + (amo.thinking ? .5 : 0) + ' ' + field.offsetHeight + ' ' + log.clientWidth;
+    if (log.dataset.myMany !== many) { log.dataset.myMany = many; log.scrollTop = log.scrollHeight; }
+  }
+  const echo = $('.echo'), side = echo && $('.side').getBoundingClientRect(); // on a laptop: the last answer once more, as large as there is room beside the button
+  if (echo && echo.offsetWidth) for (const fit of [1, .85, .72, .6, 0]) {
+    echo.style.setProperty('--fit', fit || .6); echo.style.visibility = fit ? '' : 'hidden';
+    if (echo.scrollWidth <= echo.clientWidth + 1 && [...echo.children].every(x => { const r = x.getBoundingClientRect(); return !side.height || r.left > side.right + 8 || r.bottom < side.top - 12; })) break;
+  }
+  for (const id of ['you', 'amo']) { // a call: as large as the room allows, the newest words in sight
+    const p = document.getElementById(id), box = p && p.parentElement, now = p && p.textContent + box.clientWidth + box.clientHeight;
+    if (!p || p.dataset.myText === now) continue;
+    p.dataset.myText = now;
+    for (const size of [1, 2, 3]) { box.dataset.mySize = size; const one = parseFloat(getComputedStyle(p).lineHeight) * 1.5; if (box.scrollWidth <= box.clientWidth + 1 && [...p.children].every(x => x.offsetWidth < one)) break; } // no phrase cut, nothing out of sight
+    box.scrollLeft = -box.scrollWidth;
+  }
+  const title = (NAME[ui.view] ? NAME[ui.view] + ' · ' : '') + 'Amo';
+  if (document.title !== title) document.title = title;
+  if (ui.sheet) $('#sheet').setAttribute('aria-label', ($('#sheet h2') || {}).textContent || '');
+  dye();
+  const picked = [...document.querySelectorAll('.shelf:not(.spines)>[data-on]')], key = ui.view + ui.sheet + picked.map(x => x.dataset.key); // what is chosen stays in sight
+  if (key !== chosen) { const open = chosen.startsWith(ui.view + ui.sheet); chosen = key; picked.forEach(x => bring(x, open)); }
+  edges(); swell();
+  if (ui.view === 'player') read();
+}
+function bring(x, slowly) {
+  const s = x.parentElement, a = x.getBoundingClientRect(), b = s.getBoundingClientRect(), by = a.left < b.left + 50 ? a.left - b.left - 50 : a.right > b.right ? a.right - b.right : 0;
+  if (by) s.scrollBy({ left: by, behavior: slowly && !still.matches ? 'smooth' : 'instant' });
+}
+app({
+  views, sheets, bar, after, typed: () => redraw(), frame: l => { loud = l; swell(); if (ui.view === 'player') read(true); },
+  actions: {
+    length: n => { amo.set({ length: +n }); if (ui.sheet) closeSheet(); },
+    minutes: n => { if (ui.view === 'player') { amo.timer(+n); closeSheet(); } else amo.set({ minutes: +n }); },
+  },
+});
+document.addEventListener('scroll', edges, true); addEventListener('resize', () => redraw());
+document.addEventListener('touchstart', () => {}, { passive: true }); // an iPhone shows :active only then
+document.addEventListener('wheel', e => { // a mouse wheel turns the columns
+  const s = e.target.closest('.shelf, .scroll');
+  if (!s || s.scrollWidth <= s.clientWidth + 1 || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+  e.preventDefault(); s.scrollLeft -= e.deltaY;
+}, { passive: false });
+</script>
+</body>
+</html>

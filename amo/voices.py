@@ -32,15 +32,15 @@ VOICES: dict[str, list[Voice]] = {
         Voice("zh_male_ruyaqingnian_uranus_bigtts", "儒雅青年", "Refined", "儒雅 refined"),
     ],
     "aliyun": [
-        Voice("zhixia", "知夏", "Zhixia", "推荐 recommended", "Serena"),
-        Voice("yunshu", "云舒", "Yunshu", "偏低 lower", "Serena"),
-        Voice("xiaoman", "小满", "Xiaoman", "清亮 bright", "Serena"),
-        Voice("wanfeng", "晚风", "Wanfeng", "清亮 bright", "Serena"),
-        Voice("qingyou", "青柚", "Qingyou", "清亮 bright", "Serena"),
-        Voice("poxiao", "破晓", "Poxiao", "偏低 lower", "Serena"),
-        Voice("maiya", "麦芽", "Maiya", "中等 medium", "Serena"),
-        Voice("wulong", "乌龙", "Wulong", "低沉 deep", "Andre"),
-        Voice("xuesong", "雪松", "Xuesong", "低沉 deep", "Andre"),
+        Voice("zhixia", "知夏", "Zhixia", "推荐 recommended", "longanlingxin_v3.1"),
+        Voice("yunshu", "云舒", "Yunshu", "偏低 lower", "longyuan_v3.1"),
+        Voice("xiaoman", "小满", "Xiaoman", "清亮 bright", "longwan_v3.1"),
+        Voice("wanfeng", "晚风", "Wanfeng", "清亮 bright", "baianran_v3.1"),
+        Voice("qingyou", "青柚", "Qingyou", "清亮 bright", "anruorou_v3.1"),
+        Voice("poxiao", "破晓", "Poxiao", "偏低 lower", "xieshurou_v3.1"),
+        Voice("maiya", "麦芽", "Maiya", "中等 medium", "longanlingxin_v3.1"),
+        Voice("wulong", "乌龙", "Wulong", "低沉 deep", "longjin_v3.1"),
+        Voice("xuesong", "雪松", "Xuesong", "低沉 deep", "longsanshu_v3.1"),
     ],
     # Left out: Anna and Sohee, native Japanese / Korean voices that stumble over Chinese.
     "local": [
@@ -52,10 +52,13 @@ VOICES: dict[str, list[Voice]] = {
         Voice("dylan", "Dylan", "Dylan", "北京口音 Beijing accent"),
         Voice("eric", "Eric", "Eric", "四川口音 Sichuan accent"),
     ],
+    # Calls only (amo/xiaozhi.py): its voice is chosen at xiaozhi.me. Doubao writes and reads for it.
+    "xiaozhi": [Voice("xiaozhi", "小智", "XiaoZhi", "会聊天，也会动手 talks and acts")],
 }
 
 if SETTINGS.is_online:  # a server has no Apple GPU, so the local engine is not offered
     del VOICES["local"]
+    del VOICES["xiaozhi"]  # its identity lives on this computer
 
 
 def pick(engine: str, voice: str | None) -> Voice:

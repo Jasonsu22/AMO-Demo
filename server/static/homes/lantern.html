@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Amo</title>
+<meta name="theme-color" content="#0f2c42">
+<script type="importmap">{"imports":{"amo":"/static/core.js","kit":"/static/kit.js"}}</script>
+<style>
+:root{--moon:#f3ead6;--mist:#c8d2dc;--flame:#ffdf9f;--ink:#26120a;--seal:#8c1f13;--song:"Songti SC","STSong","Noto Serif SC","PingFang SC",serif;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0f2c42;height:100%;overflow:hidden;transition:background-color 6s}
+html[data-view=player],html[data-view=player] body{background:#0a2033}
+body{color:var(--moon);font:400 15px/1.5 var(--song);-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;user-select:none;-webkit-user-select:none}
+button,textarea{font:inherit;color:inherit;background:none;border:0;border-radius:0;-webkit-appearance:none;appearance:none}
+button{cursor:pointer;touch-action:manipulation}
+:focus{outline:0}button:focus-visible{outline:1px solid #ffdf9f;outline-offset:2px}
+#scene{position:fixed;inset:0;overflow:hidden;background:#0f2c42 linear-gradient(#0c3152,#24364e 30%,#122a42 45%,#07182a 47%,#04101d)}
+#scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.1s ease-out}
+.lit #scene canvas{opacity:1}
+.nogl #scene{background:#08182a url(/static/homes/lantern/p.webp) 50% 50%/cover}.nogl #scene:before{content:"";position:absolute;inset:0;background:linear-gradient(#06121f00 55%,#06121fd0 72%)}.nogl canvas{display:none!important}
+#view,#ghost{position:fixed;inset:0;opacity:0;transition:opacity 1.2s .15s}.lit #view,.nogl #view{opacity:1}
+
+/* ---- the lantern: a sheet of paper to write on ---- */
+.lamp,#ink{position:absolute;left:0;top:0;width:var(--lw);height:var(--lh);transform-origin:50% 100%}
+.nogl .lamp{background:url(/static/homes/lantern/lantern.webp) 0 0/100% 100%}
+.lamp textarea,#ink div{position:absolute;left:17.5%;top:5%;width:calc(64%/var(--k,1));height:var(--th);transform:scale(var(--k,1));transform-origin:0 0;writing-mode:vertical-rl;font-family:"Kaiti SC","STKaiti",var(--song);font-weight:700;font-size:var(--fs);line-height:var(--fl,1.42);letter-spacing:.06em;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:none;text-align:start}
+.lamp textarea{color:transparent;caret-color:var(--ink);overflow:auto;scrollbar-width:none;user-select:text;-webkit-user-select:text;cursor:text}
+.lamp textarea::-webkit-scrollbar{display:none}
+.lamp textarea::placeholder{color:#26120a;opacity:.92;font-weight:400}
+.lamp textarea:focus::placeholder{opacity:.45}
+.lamp textarea::selection{background:#26120a33}
+#ink{pointer-events:none;color:var(--ink)}
+#ink span{animation:soak 1.9s cubic-bezier(.2,.6,.3,1) both}
+@keyframes soak{0%{color:#26120a00;text-shadow:0 0 11px #26120a00}12%{color:#26120a66;text-shadow:0 0 9px #26120acc}32%{color:#26120add;text-shadow:0 0 5px #26120a88}100%{color:#26120a;text-shadow:0 0 .6px #26120a77}}
+.seal{position:absolute;left:13.5%;top:min(69.5%,calc(88.5% - 66px));width:44px;min-height:66px;display:grid;place-items:center}
+.seal span{writing-mode:vertical-rl;background:var(--seal);color:#ffecd2;font-size:max(13px,calc(var(--lw)*.044));font-weight:700;letter-spacing:.1em;line-height:1;padding:.46em .4em .38em;border-radius:3px 2px 4px 2px;box-shadow:0 0 3px #7a1c1088}
+.seal[data-on] span{animation:hear 1.8s ease-in-out infinite}
+@keyframes hear{50%{background:#c23a24;box-shadow:0 0 14px #ff8a5a}}
+
+/* ---- small lanterns with an idea on each ---- */
+.idea{position:absolute;left:0;top:0;width:var(--iw);height:var(--ih);transform-origin:50% 100%;display:block}
+.idea span{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%);writing-mode:vertical-rl;font-size:var(--if);font-weight:700;line-height:1.24;letter-spacing:.03em;color:#1d0a03;transition:color .9s;white-space:pre;text-align:start}
+.idea[data-on] span{color:#f0cf9d}
+.few .idea[data-arg="3"]{display:none}
+.nogl .idea{background:url(/static/homes/lantern/lantern.webp) 0 0/100% 100%}
+
+/* ---- the sky: one line, and the night it is ---- */
+.title{position:absolute;right:var(--tx);top:var(--ty);writing-mode:vertical-rl;font-weight:300;font-size:var(--tf);line-height:1.5;letter-spacing:.16em;white-space:nowrap;color:var(--moon);text-shadow:0 0 18px #0a2036aa}
+.date{position:absolute;writing-mode:vertical-rl;left:var(--dx);top:var(--ty);font-size:calc(var(--u)*13);letter-spacing:.2em;line-height:1.75;color:#ccd3d8;white-space:nowrap;text-shadow:0 0 10px #0a2036}
+
+.low .title{line-height:1.62}.low .title span{display:block}.low .date{letter-spacing:.08em}
+
+/* ---- written on the water ---- */
+.water{position:absolute;left:var(--cx);transform:translateX(-50%);display:flex;justify-content:center;align-items:center;white-space:nowrap;text-shadow:0 1px 8px #031019}
+.go{position:absolute;left:var(--cx);top:var(--gy);width:var(--gw);height:var(--gh);margin-left:calc(var(--gw)/-2);margin-top:calc(var(--gh)/-2);font-size:var(--gf);font-weight:400;letter-spacing:.1em;color:#fff1cf;text-shadow:0 0 16px #ffb65a88,0 1px 10px #020a12;white-space:nowrap}
+.go i,.water i{font-style:normal;display:inline-block}
+.go b{font-weight:700}
+.len{top:var(--ly);height:44px}
+.len button{height:44px;min-width:var(--lb);font-family:Didot,"Bodoni 72",ui-serif,Georgia,serif;font-size:calc(var(--u)*19);color:var(--mist);transition:color .6s,font-size .5s,text-shadow .6s;font-variant-numeric:lining-nums}
+.len button[data-on]{color:var(--flame);font-size:calc(var(--u)*29);text-shadow:0 0 14px #ffae4e99}
+.len small{font:400 calc(var(--u)*14) var(--song);color:var(--flame);margin-left:.25em;letter-spacing:.06em}
+.pair{top:var(--py);height:44px;gap:var(--pg)}
+.pair button{height:44px;font-size:calc(var(--u)*15);color:#e6e4da;letter-spacing:.04em;max-width:64vw;overflow:hidden;text-overflow:ellipsis}
+.pair em{font-style:normal;color:var(--mist);font-size:calc(var(--u)*13);margin-right:.55em}
+.shore{position:absolute;left:var(--sx);right:var(--sx);bottom:calc(env(safe-area-inset-bottom) + var(--sb));display:flex;justify-content:space-between}
+.shore button{height:44px;min-width:38px;font-size:var(--sf);color:#dfe5ea;white-space:nowrap;letter-spacing:.02em;transition:color .4s}
+@media(hover:hover){.shore button:hover,.pair button:hover,.len button:hover{color:#fff3d6}}
+
+/* ---- afterwards: only the voice ---- */
+#words,#ghost div{position:absolute;left:24px;right:24px;top:var(--wy);transform:translateY(-50%);text-align:center;font-weight:300;font-size:var(--ws);line-height:1.8;letter-spacing:.05em;color:#fbf2df;text-shadow:0 0 22px #03101c,0 0 6px #03101c99}
+#words p{animation:rise 2s cubic-bezier(.2,.6,.25,1) both;animation-delay:calc(var(--i)*.28s);white-space:nowrap}
+#words .wait p{animation-delay:calc(3.4s + var(--i)*.9s)}
+#words .soft{font-size:.68em;color:#c9d2d8;letter-spacing:.06em;margin-top:.5em}
+@keyframes rise{from{opacity:0;filter:blur(9px);transform:translateY(16px) scaleY(.8)}}
+#ghost{pointer-events:none;opacity:1}#ghost div{animation:sink 1.3s ease-in both}
+@keyframes sink{to{opacity:0;filter:blur(8px)}}
+.ctl{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*30);font-size:calc(var(--u)*15);color:var(--mist);transition:opacity 2.4s}
+.ctl button{min-width:calc(var(--u)*56);height:48px;letter-spacing:.1em;color:#dfe2e0}
+.ctl span{font:calc(var(--u)*16) Didot,"Bodoni 72",ui-serif,Georgia,serif;letter-spacing:.04em;min-width:calc(var(--u)*98);text-align:center}
+.again{height:48px;padding:0 18px;color:var(--flame);font-size:18px;letter-spacing:.08em}
+[data-idle] .ctl{opacity:0;pointer-events:none}#words{transition:opacity 3s}[data-idle] #words{opacity:.72}
+
+/* ---- the two panels: the water rises, a shelf of lanterns ---- */
+dialog{position:fixed;margin:auto auto 0;width:100%;max-width:none;max-height:92dvh;overflow:auto;scrollbar-width:none;color:var(--moon);border:0;background:linear-gradient(#04111f00,#04111fd9 64px,#04101df5 150px);padding:74px 19px calc(env(safe-area-inset-bottom) + 14px);animation:tide .8s cubic-bezier(.2,.7,.2,1)}
+dialog::-webkit-scrollbar{display:none}
+dialog::backdrop{background:#020a1466;animation:veil .8s}
+@keyframes tide{from{opacity:0;transform:translateY(60px)}}@keyframes veil{from{opacity:0}}
+dialog>div{max-width:760px;margin:0 auto;zoom:var(--z,1)}
+dialog h2{font-weight:300;font-size:25px;letter-spacing:.1em;line-height:1.3}
+.told{color:#ccd3d8;font-size:14px;min-height:22px;margin-top:4px}
+.shelf{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.shelf h3{font-weight:400;font-size:15px;color:#ccd3d8;letter-spacing:.1em}
+.none{height:44px;padding-left:16px;color:var(--mist);font-size:14px}.none[data-on]{color:var(--flame)}
+.row{display:grid;grid-template-columns:repeat(8,1fr);row-gap:4px;justify-items:center}
+.slip{display:flex;flex-direction:column;align-items:center;width:100%}
+.slip .pick{position:relative;width:min(43px,98%);height:106px;display:flex;justify-content:center;align-items:center;padding-bottom:11px;color:#e3e6e2;transition:color .5s;isolation:isolate}
+.slip .pick:before,.slip .pick:after{content:"";position:absolute;inset:0;z-index:-1;-webkit-mask:url(/static/homes/lantern/lantern.webp) 0 0/100% 100%;mask:url(/static/homes/lantern/lantern.webp) 0 0/100% 100%;background:url(/static/homes/lantern/lantern.webp) 0 0/100% 100%,linear-gradient(#5d86ab 88%,#a07a4c 90%);background-blend-mode:luminosity}
+.slip .pick:before{filter:brightness(.29)}
+.slip .pick:after{opacity:0;transition:opacity .7s;background:radial-gradient(80% 60% at 50% 74%,#fff3c4,#f9c777 60%,#dc9f5c),url(/static/homes/lantern/lantern.webp) 0 0/100% 100%;background-blend-mode:multiply}
+.slip .pick[data-on]{color:#2b1206;filter:drop-shadow(0 4px 13px #ff9f3f99)}.slip .pick[data-on]:after{opacity:1}
+.slip .n{writing-mode:vertical-rl;font-size:15px;font-weight:700;line-height:1;letter-spacing:.05em;white-space:nowrap}
+.slip .try{height:40px;width:100%;min-width:38px;font-size:12.5px;color:var(--mist)}.slip .try[data-on]{color:var(--flame)}
+.who .row{grid-template-columns:repeat(6,1fr)}
+.who .slip .pick{width:min(58px,99%);height:134px;gap:4px;flex-direction:row-reverse;padding-bottom:14px}
+.who .n{font-size:17px}.who .a{writing-mode:vertical-rl;font-size:12px;line-height:1;padding-top:12px;opacity:.9;white-space:nowrap}
+.makers{display:flex;gap:26px;margin:8px 0 6px}.makers button{height:44px;font-size:16px;color:var(--mist)}.makers [data-on]{color:var(--flame)}
+.done{display:block;margin:6px auto 0;height:52px;padding:0 40px;font-size:20px;letter-spacing:.14em;color:#fff1cf;text-shadow:0 0 14px #ffb65a99}
+@media(min-aspect-ratio:1/1){.slip .try,.who .a{font-size:13px}dialog{padding-inline:40px}.sounds .row{grid-template-columns:repeat(13,1fr)}.who .row{grid-template-columns:repeat(11,1fr)}}@media(min-aspect-ratio:3/5){.nogl #scene{background-image:url(/static/homes/lantern/l.webp)}}
+.phones{list-style:none;margin:12px 0}.phones a{display:flex;gap:14px;padding:12px 0;color:inherit}dialog>button,dialog>p{display:block;margin:10px auto;max-width:560px;min-height:44px}dialog>h2{max-width:560px;margin:0 auto}
+#note{position:fixed;inset:calc(env(safe-area-inset-top) + 14px) auto auto 50%;transform:translateX(-50%);width:max-content;max-width:88vw;color:#fff1cf;font-size:15px;letter-spacing:.04em;text-align:center;padding:12px 34px;background:radial-gradient(closest-side,#061626f2 55%,#06162600);opacity:0;pointer-events:none;transition:opacity .5s}#note[data-on]{opacity:1}
+@media(prefers-reduced-motion:reduce){*,*:before{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="scene"><canvas></canvas><div id="ink" aria-hidden="true"><div></div></div></div>
+<div id="ghost" aria-hidden="true"></div>
+<script type="module">
+import amo from 'amo';
+import { app, html, on, ui, clock, tellUser } from 'kit';
+const $ = (s, e = document) => e.querySelector(s), root = document.documentElement, css = (k, v) => root.style.setProperty(k, v);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, u) => a + (b - a) * u, smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= words ================= */
+const soundNames = p => [p.music, p.nature].map(id => amo.soundOf(id)).filter(Boolean).map(s => s.name).join('、') || '不放';
+const N = '〇一二三四五六七八九十', han = n => n <= 10 ? N[n] : (n < 20 ? '' : N[n / 10 | 0]) + '十' + (n % 10 ? N[n % 10] : '');
+const moonDay = d => { try { const p = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { month: 'long', day: 'numeric' }).formatToParts(d), day = parseInt(p.find(x => x.type === 'day').value), m = p.find(x => x.type === 'month').value; return isNaN(day) ? '' : m + (day <= 10 ? '初' + N[day] : day === 20 ? '二十' : day === 30 ? '三十' : (day < 20 ? '十' : '廿') + N[day % 10]); } catch { return ''; } };
+const columns = s => s.replace(/^(明天有事|脑子|今天|半夜|午休|想专心)，?(?=.)/, '$1\n'); // an idea in two short columns
+const each = s => [...s].map(c => html`<i>${c}</i>`);
+const parts = (t, max) => { // one breath per line, broken at the commas
+  const out = [];
+  for (const l of t.split('\n')) for (const p of l.match(/[^，。；：？！、…]+[，。；：？！、…”’」]*/g) || [l]) {
+    const last = out[out.length - 1];
+    if (last !== undefined && !/[。？！…]$/.test(last) && (last + p).length <= max) out[out.length - 1] = last + p;
+    else if (p.length <= max + 1) out.push(p);
+    else { let k = Math.ceil(p.length / 2); try { let at = 0, best = k; for (const s of new Intl.Segmenter('zh', { granularity: 'word' }).segment(p)) { if (at && Math.abs(at - k) <= Math.abs(best - k) + 1 && s.isWordLike) best = at; at += s.segment.length; } k = best; } catch { /* by half */ } out.push(p.slice(0, k), p.slice(k)); }
+  }
+  return out.map(l => l.replace(/[，、；]$/, ''));
+};
+
+const lines = t => { let l, m = W < 700 ? 10 : 15; do l = parts(t, m++); while (l.length > 3 && m < 26); l.size = Math.min(V.wf, (W - 44) / Math.max(...l.map(x => x.length)) / 1.07); return l; };
+
+const views = {
+  home() {
+    const p = amo.prefs, d = new Date(), lunar = moonDay(d);
+    return html`<h1 class="title">${amo.late ? '今晚' : '此刻'}，<span>把心事交给河水</span></h1>
+      <p class="date">${han(d.getMonth() + 1)}月${han(d.getDate())}日　星期${'日一二三四五六'[d.getDay()]}${lunar ? html`<br>农历${lunar}` : ''}</p>
+      ${amo.ideas.slice(0, 4).map((x, i) => html`<button class="idea" data-do="idea" data-arg="${i}" ${on(ui.text === x.text)}><span>${columns(x.name)}</span></button>`)}
+      <div class="lamp"><textarea data-bind="text" data-enter="start" maxlength="500" aria-label="想说的话，写在灯上" placeholder="${amo.late ? '今晚' : '现在'}，&#10;把放不下的&#10;写在这里" spellcheck="false" enterkeyhint="go"></textarea>
+        <button class="seal" data-do="dictate" ${on(amo.mic)} aria-label="${amo.mic ? '听着呢，点一下结束' : '用说的'}"><span>${amo.mic ? '说完了' : '用说的'}</span></button></div>
+      <button class="go w" data-do="start">${each('放灯，开始冥想')}</button>
+      <div class="water len" role="group" aria-label="时长">${amo.lengths.map(n => html`<button class="w" data-do="length" data-arg="${n}" ${on(p.length === n)} aria-label="${n} 分钟">${n}${p.length === n ? html`<small>分钟</small>` : ''}</button>`)}</div>
+      <div class="water pair"><button class="w" data-sheet="sounds"><em>背景声</em>${soundNames(p)}</button><button class="w" data-sheet="voices"><em>声音</em>${amo.voice ? amo.voice.name : ''}</button></div>
+      <nav class="shore">${['和 Amo 通话', '打字聊聊', '只听声音', '听过的', '日记', '设置'].map(x => html`<button class="w" data-do="later" data-arg="${x}">${x}</button>`)}</nav>`;
+  },
+  player() {
+    const n = amo.now; if (!n) return '';
+    const seg = n.line >= 0 && n.track.segs && n.track.segs[n.line], line = (t, i, c = '') => html`<p class="w ${c}" style="--i:${i}">${t}</p>`;
+    const said = seg ? lines(seg.t) : null; css('--ws', (said ? said.size : V.wf).toFixed(1) + 'px');
+    const words = n.state === 'failed' ? html`<div data-key="f">${line('这盏灯没漂出去', 0)}${line('没写成，再试一次就好', 1, 'soft')}<button class="again" data-do="again" data-arg="same">再试一次</button></div>`
+      : n.state === 'ended' ? html`<div data-key="e">${line('灯都漂远了', 0)}${line('今晚就到这里', 1, 'soft')}</div>`
+      : !seg ? html`<div data-key="w" class="wait">${line('灯漂远了', 0)}${line('先听一会儿，正在为你写', 1, 'soft')}</div>`
+      : html`<div data-key="${n.line}">${said.map((t, i) => line(t, i))}</div>`;
+    return html`<div id="words" aria-live="polite">${words}</div>
+      <div class="ctl"><button data-do="toggle">${n.state === 'playing' || n.state === 'writing' ? '暂停' : n.state === 'ended' ? '再听一遍' : '继续'}</button><span>${clock(n.time)}${n.total ? ' / ' + clock(n.total) : ''}</span><button data-do="stop">结束</button></div>`;
+  },
+};
+const slip = (x, kind, chosen, tryKind, key, about) => html`<div class="slip" data-key="${x.id}"><button class="pick" data-do="${kind}" data-arg="${key}" ${on(chosen)} aria-label="${x.name}，${x.about}"><span class="n">${x.name}</span>${about ? html`<span class="a">${x.about}</span>` : ''}</button><button class="try" data-do="${tryKind}" data-arg="${key}" ${on(amo.trying === key)} aria-label="试听${x.name}">${amo.trying === key ? '停' : '试听'}</button></div>`;
+const sheets = {
+  sounds() {
+    const p = amo.now ? amo.now.track : amo.prefs;
+    return html`<div class="sounds"><h2>背景声</h2>${['music', 'nature'].map(kind => { const s = amo.soundOf(p[kind]); return html`<div class="shelf"><h3>${kind === 'music' ? '音乐' : '自然声'}</h3><button class="none" data-do="${kind}" data-arg="" ${on(!p[kind])}>${kind === 'music' ? '不放音乐' : '不放自然声'}</button></div>
+      <div class="row">${amo.sounds.filter(x => x.kind === kind).map(x => slip(x, kind, p[kind] === x.id, 'try-sound', x.id))}</div><p class="told">${s ? s.about : ''}</p>`; })}<button class="done" data-do="close">好了</button></div>`;
+  },
+  voices() {
+    const p = amo.prefs, e = amo.engineOf(p.engine);
+    return html`<div class="who"><h2>谁来陪你</h2><div class="makers">${amo.engines.map(x => html`<button data-do="engine" data-arg="${x.id}" ${on(x.id === p.engine)}>${x.name}</button>`)}</div>
+      <div class="row">${(e ? e.voices : []).map(v => slip(v, 'voice', v === amo.voice, 'try-voice', v.engine + '/' + v.id, true))}</div><button class="done" data-do="close">好了</button></div>`;
+  },
+};
+
+/* ================= where everything is (CSS pixels) ================= */
+const canvas = $('#scene canvas'), inkBox = $('#ink'), ink = $('#ink div'), ghost = $('#ghost'), A = 645 / 1050;
+let V = { wf: 27 }, W = 390, H = 844, wide = false, land = false, lift = 0, Hy = 380, homeHy = 380, awayHy = 340, lamp = { x: 195, y: 550, w: 223, h: 363 }, slots = [], ring = [195, 640, 130, 30];
+function layout() {
+  W = innerWidth; H = innerHeight; wide = W >= H; land = W / H > .6; const low = wide && H < 520, few = !wide && H < 720;
+  let v;
+  if (wide) {
+    const PH = Math.max(H * .5 / .5326, W * 1.03 / 1.6); // the moon must stay in the picture on low windows
+    homeHy = clamp(.4076 * PH + 64, H * .5, H * .58); awayHy = homeHy - H * .022;
+    const flat = smooth(700, 600, H); // a low window: the lines on the water need the room
+    const lh = Math.min(H * .665, W * .46), cx = Math.round(W * .245);
+    lamp = { x: W * .645, y: H * .805, h: lh, w: lh * A };
+    const ih = Math.min(clamp(H * .175, 112, 200), W * .143), iw = ih * A;
+    slots = [[.075, .655], [.175, .625], [.315, .632], [.425, .665]].map(([x, y], i) => ({ x: W * x, y: H * (y - .02 * flat), h: ih * [1.04, .94, .96, 1.06][i] }));
+    const gy = H * (.752 - .027 * flat);
+    ring = [cx, gy, clamp(W * .128, 140, 260), clamp(H * .043, 30, 52)];
+    v = { iw, ih, if: clamp(ih * .125, 14.5, 25), tx: W * .085, ty: H * .076, tf: clamp(H * .036, 25, 42), dx: W * .845, cx, gy, gw: ring[2] * 2, gh: ring[3] * 2, gf: clamp(W * .0225, 26, 43), ly: H * (.80 - .028 * flat), lb: clamp(W * .042, 48, 62), py: H * (.855 - .01 * flat), pg: 34, sx: W * .056, sb: H * .018, sf: 14, wy: H * .72, wf: clamp(W * .029, 32, 56) };
+    v.dx = W - v.tx - v.tf * 1.5 - 62 * clamp(W / 1280, 1, 1.35);
+  } else {
+    const u = clamp(Math.min(W / 560, H / 800), 1, 1.4); // a tablet held upright: everything written grows with it
+    homeHy = land ? H * (few ? .47 : .49) : clamp(.3585 * Math.max(H * .455 / .4925, W * 1.03 / .4615) + 36, H * .455, H * .528); awayHy = homeHy - H * (H < 720 ? .014 : .032);
+    const lh = Math.min(H * .43, W * .96), tight = H < 720;
+    lamp = { x: W * .5, y: H * (tight ? .652 : .656), h: lh, w: lh * A };
+    const ih = few ? clamp(W * .232, 80, 100) : clamp(W * .262, 88, 116 * u), iw = ih * A, e = iw * .5 + W * mix(.022, .06, smooth(440, 800, W));
+    slots = (few ? [[e, .545], [W - e, .628], [e, .706]] : land ? [[e, .548], [W - e, .566], [e + 4, .715], [W - e - 4, .737]] : [[e, .556], [W - e, .580], [e + 4, .710], [W - e - 4, .722]]).map(([x, y], i) => ({ x, y: H * y, h: ih * [.95, .97, 1.04, 1.04][i] }));
+    const gy = H * (tight ? .722 : .742);
+    ring = [W / 2, gy, few ? Math.min(W * .285, 170) : Math.min(W * .298, 180 * u), H * .032];
+    v = { iw, ih, if: few ? 13 : clamp(W * .0365, 13, 15.5 * u), tx: W * .052, ty: Math.max(26, H * .052), tf: clamp(H * .0285, 19, 26 * u), dx: W * .06, cx: W / 2, gy, gw: ring[2] * 2, gh: Math.max(44, ring[3] * 2), gf: clamp(W * .0585, 20, 25 * u), ly: H * (tight ? .776 : .79), lb: clamp(W * .118, 40, 52 * u), py: H * (tight ? .845 : .847), pg: 22 * u, sx: W * .046, sb: tight ? 4 : 12, sf: clamp(W * .0345, 12.3, 14 * u), wy: H * (few ? .695 : .665), wf: clamp(W * .0695, 23, 31 * u), u };
+  }
+  if (low) { // a phone held sideways: two short columns in the sky, all above the horizon
+    homeHy = H * .48; awayHy = H * .43; const ih = Math.min(H * .235, W * .135);
+    slots = slots.map((s, i) => ({ x: s.x, y: H * [.572, .548, .553, .578][i], h: ih })); ring = [ring[0], H * .645, Math.min(150, W * .205), 25]; lamp.y = H * .84; lamp.x = W * .615;
+    Object.assign(v, { iw: ih * A, ih, if: 13, gy: ring[1], gw: ring[2] * 2, gh: 50, gf: clamp(W * .029, 20, 24), ly: H * .705, py: H * .80, sb: 2, ty: 18, tx: W * .05, tf: clamp((homeHy - 26) / 8.2, 15, 22), wy: H * .665, wf: 27 });
+    v.dx = W - v.tx - v.tf * 3.24 - 66; }
+  v.u = wide ? clamp(W / 1280, 1, 1.35) : v.u; if (wide) { v.sf = 14 * v.u; v.lb *= v.u > 1.2 ? 1.1 : 1; }
+  root.classList.toggle('low', low); root.classList.toggle('few', few); css('--z', wide ? clamp(W / 1400, 1, 1.3).toFixed(3) : v.u > 1 ? clamp(v.u, 1, 1.2).toFixed(3) : 1);
+  { const [hv, my] = land ? [.5326, .1245] : [.4925, .134], PH = Math.max((homeHy + 6) / hv, W * 1.03 / (land ? 1.6 : .4615)); lift = Math.max(0, Math.min(44, homeHy * .24) - (homeHy - (hv - my) * PH)); } // a low window: the empty sky is folded so that the moon stays
+  V = v;
+  for (const k in v) css('--' + k, v[k].toFixed(1) + 'px');
+  css('--lw', lamp.w + 'px'); css('--lh', lamp.h + 'px');
+  fit(); size();
+}
+
+/* ================= ink ================= */
+let written = '', spans = [];
+function fit(whole) { // the biggest letters with which everything still has room; only when 15 px are too big does the paper scroll
+  const a = lamp.w * .64, b = Math.min(lamp.h * .63, lamp.h * .835 - 60), t = written || '今晚，\n把放不下的\n写在这里', least = 15, most = Math.min(32 * (wide ? V.u : 1), lamp.w * .104), lead = f => f < 18 ? 1.42 - (18 - f) * .04 : 1.42;
+  const need = f => { const per = Math.floor(b / (f * 1.06)); return t.split('\n').reduce((s, l) => s + Math.max(1, Math.ceil([...l].length / per)), 0) * f * lead(f); };
+  const set = (f, tall) => { const k = Math.min(1, f / 16); css('--fs', (f / k).toFixed(1) + 'px'); css('--fl', lead(f).toFixed(3)); css('--k', k.toFixed(4)); css('--th', ((tall ? tall * f * 1.06 + f * .4 : b) / k).toFixed(1) + 'px'); }; // below 16 px the field itself stays at 16 and is drawn smaller, or an iPhone zooms in
+  let f = most, tall = 0; while (f > least && need(f) > a) f -= .5;
+  f = Math.max(least, f);
+  const c = [...t], top = f; // words that arrive in one piece end their columns at the commas
+  if (whole && !t.includes('\n')) for (let g = top; g > Math.max(16, top * .78) && !tall; g -= .5) for (let per = Math.floor((b - 2) / (g * 1.06)); per > 3 && !tall; per--) { let good = Math.ceil(c.length / per) * g * 1.42 <= a; for (let i = per; i < c.length; i += per) good = good && /[，。？！]/.test(c[i - 1]); if (good) { tall = per; f = g; } }
+  set(f, tall);
+  if (written && !tall) while (f > least && ink.scrollWidth > ink.clientWidth + 2) set(f = Math.max(least, f - .5)); // punctuation may take a column more than counted
+  const e = $('.lamp textarea'); if (e) { if (amo.mic) e.scrollLeft = -1e6; else if (document.activeElement !== e) e.scrollLeft = 0; follow(); }
+}
+function write(t) { // new letters soak in, the others stay as they are
+  if (t === written) return;
+  const was = [...written], now = [...t]; let a = 0, z = 0;
+  while (a < was.length && a < now.length && was[a] === now[a]) a++;
+  while (z < was.length - a && z < now.length - a && was[was.length - 1 - z] === now[now.length - 1 - z]) z++;
+  spans.splice(a, was.length - a - z).forEach(s => s.remove());
+  const next = spans[a] || null, many = now.length - a - z;
+  now.slice(a, now.length - z).forEach((c, i) => { const s = document.createElement('span'); s.textContent = c; if (many > 1) s.style.animationDelay = (i * Math.min(70, 1400 / many) + (spark ? 620 : 0)) + 'ms'; ink.insertBefore(s, next); spans.splice(a + i, 0, s); });
+  written = t; fit(many > 5);
+}
+const follow = () => { // what lies outside the paper fades away at that edge
+  const f = $('.lamp textarea'); if (!f) return; ink.scrollLeft = f.scrollLeft;
+  const before = f.scrollLeft < -3, more = f.scrollWidth - f.clientWidth + f.scrollLeft > 4, m = before || more ? `linear-gradient(270deg,${before ? '#0000 2%,#000 16%' : '#000 0'},${more ? '#000 82%,#0003 99%' : '#000 100%'})` : '';
+  ink.style.maskImage = m; ink.style.webkitMaskImage = m; };
+addEventListener('focusout', e => { if (e.target.matches('.lamp textarea') && !amo.mic) e.target.scrollTo({ left: 0, behavior: calm ? 'auto' : 'smooth' }); }); // back to the beginning when nobody is writing
+addEventListener('scroll', follow, true);
+
+/* ================= the lanterns ================= */
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let loose = [], fish = 9, own = { mode: 'arrive', t: 0, z: 1, x: 0, y: 0, h: 0, dip: 0, tilt: 0, spin: 0, lit: 0 }, spark = null, wave = -1, T = 0, clockT = 0, born = 0;
+const ideas = [0, 1, 2, 3].map(i => ({ lit: 1, tilt: 0, spin: 0, z: 1, seed: 11 + i * 7.7 }));
+const F = () => H - homeHy; // one unit of distance: the water from the horizon to the lower edge
+function sow() { // z = distance; near the horizon there are many
+  seed = 7; loose = [];
+  const n = wide ? 62 : 44;
+  for (let i = 0; i < n; i++) { const z = (wide ? 7 : 5.2) + (wide ? 23 : 25) * Math.pow((i + rnd() * .8) / n, 1.25); loose.push({ z, px: (rnd() - .5) * 1.12 * W * z, r: .42 + rnd() * .16, seed: rnd() * 50, ox: 0, tilt: 0, spin: 0, v: .012 + rnd() * .02, a: 1 }); }
+}
+const rings = []; // touches on the water: x, z in the world, age, strength
+const world = (x, y) => { const z = F() / Math.max(6, y - Hy); return [(x - W / 2) / F() * z, z]; };
+function touch(x, y, s = 1) { if (y < Hy + 5) return; const [wx, wz] = world(x, y); rings.unshift({ x: wx, z: wz, t: 0, s, sx: x, sy: y }); rings.length = Math.min(rings.length, 6); }
+addEventListener('pointerdown', e => { if (!e.target.closest('dialog,textarea')) { touch(e.clientX, e.clientY, e.target.closest('button') ? .6 : 1); wakeUp(); } });
+let mx = 0, my = 0, px = 0, py = 0, trail = 0;
+addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; mx = e.clientX / W * 2 - 1; my = e.clientY / H * 2 - 1; if (T - trail > .55 && !ui.sheet && Math.abs(e.movementX) + Math.abs(e.movementY) > 7) { trail = T; touch(e.clientX, e.clientY, .28); } });
+
+/* the chosen sound is the weather */
+const sky = { rain: 0, swell: 0, flow: 0, stars: 0, hush: 0, night: 0, train: 0, fire: 0 }, clear = { ...sky };
+const weather = () => { const n = amo.now, p = n ? n.track : amo.prefs, tr = amo.trying && amo.soundOf(amo.trying), a = tr && tr.kind === 'nature' ? tr.id : p.nature, m = tr && tr.kind === 'music' ? tr.id : p.music;
+  return { ...clear, rain: a === 'rain' ? 1 : a === 'eaves' ? .7 : 0, swell: a === 'waves' ? 1 : 0, flow: a === 'stream' ? 1 : 0, stars: m === 'stars' ? 1 : 0, hush: a === 'hush' ? 1 : 0, night: a === 'night' ? 1 : 0, train: a === 'train' ? 1 : 0, fire: a === 'fire' ? 1 : 0 }; };
+let level = { voice: 0, music: 0 }, trainT = 3;
+
+function step(dt) {
+  T += dt;
+  const u = calm ? 1 : 1 - Math.exp(-dt * 1.6), want = weather();
+  for (const k in sky) sky[k] += (want[k] - sky[k]) * (calm ? 1 : 1 - Math.exp(-dt * .7));
+  const away = own.mode === 'away';
+  own.t += dt; others += ((away && amo.now && amo.now.total && amo.now.line >= 0 ? amo.now.state === 'ended' ? 1 : clamp(amo.now.time / amo.now.total) : 0) - others) * (calm ? 1 : 1 - Math.exp(-dt * .5));
+  Hy += ((away ? awayHy : homeHy) - Hy) * (calm ? 1 : 1 - Math.exp(-dt * (away ? .22 : 1.1)));
+  px += ((wide ? mx : Math.sin(T * .11) * .7) - px) * u; py += ((wide ? my : Math.sin(T * .083) * .5) - py) * u;
+  trainT = sky.train > .1 ? trainT + dt : 3;
+  for (const r of rings) r.t += dt;
+  while (rings.length && rings[rings.length - 1].t > 9) rings.pop();
+  if (!calm && (fish -= dt) < 0) { fish = 13 + Math.random() * 16; touch(W * (.12 + .76 * Math.random()), Hy + (H - Hy) * (.12 + .3 * Math.random()), .7); }
+  // my lantern
+  if (away) { const t = own.t, tau = 1.5; own.z = calm ? 15 : Math.min(15, 1 + .62 * Math.max(0, t - tau * (1 - Math.exp(-t / tau)))); if (own.z >= 15) own.z += 9 * clamp(amo.now && amo.now.total ? amo.now.time / amo.now.total : 0); }
+  else own.z = calm ? 1 : mix(.62, 1, 1 - Math.pow(1 - clamp(own.t / 2.2), 3));
+  const g = smooth(1, 9, own.z), bob = calm ? 0 : Math.sin(T * .83) * 2.1 + Math.sin(T * 1.37 + 1) * 1.1;
+  const lane = W * (wide ? .56 : .54);
+  own.x = mix(lamp.x, lane, smooth(1, 7, own.z)) + (calm ? 0 : Math.sin(own.t * .5) * W * .02 * g * (1 - g) * 4) + px * (wide ? 9 : 3) * (1 - g);
+  own.dip += (0 - own.dip) * Math.min(1, dt * 1.5);
+  own.y = Hy + (lamp.y - homeHy) / own.z + (bob + own.dip) / own.z * (1 + sky.swell);
+  own.h = lamp.h / own.z * mix(1, wide ? .62 : .74, g); own.lit += ((away ? 1.12 : 1) - own.lit) * (calm ? 1 : 1 - Math.exp(-dt * 1.7));
+  own.a = away ? 1 : smooth(0, .5, own.t);
+  const rock = (o, x, y, k) => { // rings that arrive push the lantern
+    for (const r of rings) { const d = Math.hypot(x - r.sx, (y - r.sy) * 2.4), front = r.t * F() / r.z * .3; if (Math.abs(front - d) < 26) o.spin += Math.sign(x - r.sx || 1) * r.s * dt * k * Math.exp(-r.t * .5); }
+    o.spin += (-o.tilt * 9 - o.spin * 1.5) * dt; o.tilt += o.spin * dt; };
+  rock(own, own.x, own.y, .16);
+  own.turn = own.tilt + (calm ? 0 : (Math.sin(T * .61) * .0085 + Math.sin(T * .37 + 2) * .006) * (1 + sky.swell));
+  if (away && wave < 0 && own.t > (calm ? 0 : 9.5)) wave = 0; if (wave >= 0) wave += dt;
+  // the ideas
+  ideas.forEach((o, i) => { const s = slots[i] || slots[1], text = amo.ideas[i] && amo.ideas[i].text, lit = !away && ui.text === text ? .26 : 1;
+    o.lit += (lit - o.lit) * (calm ? 1 : 1 - Math.exp(-dt * 2.2));
+    o.z += away ? dt * (.16 + i * .035) * smooth(0, 3, own.t) * Math.min(1.7, o.z) : (1 - o.z) * u;
+    o.x = mix(s.x, W / 2 + (s.x - W / 2) * 1.12, smooth(1, 2, o.z)) + px * (wide ? 6 : 2); if (away) o.x = W / 2 + (o.x - W / 2) * (1 - .35 * smooth(1.5, 7, o.z));
+    o.y = Hy + (s.y - homeHy) / o.z + (calm ? 0 : (Math.sin(T * .9 + o.seed) * 1.6 + Math.sin(T * 1.5 + o.seed * 2) * .8) * (1 + sky.swell)); o.h = s.h / o.z * mix(1, .75, smooth(1, 5, o.z));
+    rock(o, o.x, o.y, .3); o.turn = o.tilt + (calm ? 0 : Math.sin(T * .7 + o.seed) * .016); });
+  // the others drift away from us, and make room for mine
+  for (const o of loose) {
+    o.z += dt * o.v * o.z * .35 * (1 + sky.flow * 2); if (o.z > 31) { o.z = wide ? 7 : 5.2; o.a = 0; }
+    o.a = Math.min(1, o.a + dt * .25);
+    const y = Hy + F() / o.z, x0 = W / 2 + o.px / o.z, h = F() / o.z * o.r; let wantX = 0;
+    if (away && own.z > 2.4) { const dx = x0 - own.x, room = own.h * .62 + 10; wantX = Math.sign(dx || 1) * room * Math.exp(-Math.abs(dx) / room / 1.1) * smooth(own.h * 1.5 + 30, own.h * .4, Math.abs(y - own.y)); }
+    o.ox += (wantX - o.ox) * Math.min(1, dt * .9);
+    o.x = x0 + o.ox + px * 3; o.y = y + (calm ? 0 : Math.sin(T + o.seed) * h * .03); o.h = h; rock(o, o.x, o.y, .3);
+    o.turn = o.tilt + (calm ? 0 : Math.sin(T * .8 + o.seed) * .03);
+  }
+  if (spark) { spark.t += dt / .95; if (spark.t >= 1) { spark = null; own.lit = 1.5; } }
+}
+function place(el, o, w, h, more = '') { if (el) { el.style.transform = `translate3d(${(o.x - w / 2).toFixed(2)}px,${(o.y - h).toFixed(2)}px,0) rotate(${o.turn.toFixed(5)}rad)${more}`; } }
+let labels = [];
+function dress() { // the parts of the page that float along
+  place(inkBox, own, lamp.w, lamp.h, ` scale(${(own.h / lamp.h).toFixed(4)})`);
+  inkBox.style.opacity = own.mode === 'away' ? 1 - smooth(5, 11, own.z) : smooth(.5, 1.6, own.t);
+  if (ui.view !== 'home') return;
+  const l = $('.lamp'); if (l) { place(l, own, lamp.w, lamp.h, ` scale(${(own.h / lamp.h).toFixed(4)})`); l.style.opacity = smooth(.5, 1.6, own.t); }
+  document.querySelectorAll('.idea').forEach((b, i) => { const o = ideas[i], iw = b.offsetWidth, ih = b.offsetHeight; if (ih) place(b, o, iw, ih, ` scale(${(o.h / ih).toFixed(4)})`); });
+  if (!calm) for (const b of labels) b.e.style.transform = `translate3d(${(Math.sin(T * .7 + b.x * .021) * .7).toFixed(2)}px,${(Math.sin(T * 1.15 + b.x * .017 + b.y * .05) * b.k).toFixed(2)}px,0)`;
+}
+
+/* ================= the picture ================= */
+const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
+const HEAD = `#version 300 es
+precision highp float;uniform vec2 R;uniform float Hy,T,PX;`;
+const FULL = HEAD + `out vec2 q;void main(){vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);q=vec2(c.x,1.-c.y)*R;gl_Position=vec4(c*2.-1.,0,1);}`;
+const PIC = `uniform sampler2D pic;uniform vec4 P;uniform vec2 M;uniform float hv,lift;
+vec3 look(vec2 s){if(lift>0.)s.y-=lift*(1.-smoothstep(Hy*.36,Hy*.84,s.y));vec2 u=vec2((s.x-P.x)/P.z,(s.y-P.y)/P.w);return textureLod(pic,clamp(u,vec2(.001),vec2(.999)),max(0.,log2(float(textureSize(pic,0).x)/(P.z*PX)))).rgb;}`; // P: where the picture lies
+const progs = {
+  mirror: [FULL, HEAD + PIC + `in vec2 q;out vec4 o;void main(){vec3 c=look(vec2(q.x,Hy-P.w*.0095-abs(q.y-Hy)));o=vec4(c*(1.02+1.1*smoothstep(.62,.9,c.r)),1);}`],
+  scene: [FULL, HEAD + PIC + `in vec2 q;out vec4 o;uniform sampler2D refl,noise,txt;uniform float F,lit,music,textUp,melt;uniform vec4 ring;uniform vec4 rp[6];uniform vec2 rq[6];uniform vec4 sky,sky2;uniform float trainT;uniform vec3 press;uniform vec4 push;uniform vec4 edge;
+float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+vec2 drops(vec2 p,float n,float t){vec2 s=vec2(0);for(int k=0;k<2;k++){vec2 g=p*n+float(k)*vec2(3.7,8.1),i=floor(g);float r=h1(i+float(k)*17.),a=fract(t*.75+r*9.),c=floor(t*.75+r*9.);vec2 f=fract(g)-.3-.4*vec2(h1(i+c),h1(i.yx+c*1.7));float d=length(f),w=d-a*.42;s+=f/(d+.01)*sin(w*62.)*exp(-w*w*700.)*(1.-a)*step(.25,h1(i*1.3+c));}return s;}
+void main(){
+ vec3 c;
+ if(q.y<Hy){
+  vec2 s=q;float up=clamp((Hy-q.y)/Hy,0.,1.);float n=texture(noise,vec2(q.x/900.+T*.0035,q.y/420.)).r-.5,m=length(q-M);
+  s.x+=n*16.*smoothstep(.42,.6,up)*smoothstep(26.,90.,m);s.y+=n*7.*smoothstep(.42,.6,up)*smoothstep(26.,90.,m);
+  c=look(s);
+  c+=vec3(.95,.82,.6)*exp(-m/(70.+30.*music))*(.10+.03*sin(T*.4)+.12*music)*smoothstep(8.,40.,m);
+  vec2 g=q/19.,i=floor(g),f=fract(g)-.5;float r=h1(i);vec2 w=(vec2(h1(i+7.),h1(i+3.))-.5)*.7;
+  float st=smoothstep(.985-.07*sky.w,1.,r)*exp(-dot(f-w,f-w)*(230.))*smoothstep(.38,.75,up)*(.55+.45*sin(T*(.6+r*2.)+r*90.));c+=st*(.35+.65*sky.w)*vec3(.9,.95,1.)*smoothstep(40.,110.,m);
+ }else{
+  float y=q.y-Hy,d=max(y,.6)/F,z=1./d;vec2 p=vec2((q.x-R.x*.5)/F*z,z);
+  float t=T*(1.+.9*sky2.x);
+  vec2 a=texture(noise,p*vec2(.24,.86)+vec2(t*.010,-t*.040)).gb-.5,b=texture(noise,p*vec2(.47,2.1)+vec2(-t*.017,-t*.062)+.37).gb-.5,e=texture(noise,p*vec2(1.05,4.6)+vec2(t*.03,-t*.09)).gb-.5,g=texture(noise,p*vec2(2.1,9.)+vec2(-t*.05,-t*.15)).gb-.5,l=texture(noise,p*vec2(.07,.17)+vec2(t*.004,-t*(.012+.012*sky.y))).gb-.5;
+  vec2 s=a*.72+b*.80+e*.55+g*.42*smoothstep(.15,.7,d)+l*(.8+1.9*sky.y);s.x*=.62;
+  s*=1.+sky2.x*.5;s*=1.-.45*sky2.y;
+  float bump=0.;
+  for(int k=0;k<6;k++){vec4 r=rp[k];if(r.w<=0.)continue;vec2 v=(p-r.xy)/r.y;v.y*=1.;float dd=length(v),w=dd-r.z*.3;float en=exp(-w*w*260./(1.+r.z*.8))*exp(-r.z*.62)*r.w;float q1=sin(w*58.)*en;s+=v/(dd+.004)*q1*.5;bump+=q1;}
+  if(sky.x>.01){s+=drops(p,4.1,T)*sky.x*1.15*smoothstep(9.,2.,z)+drops(p*.42+5.,2.6,T*1.1)*sky.x*.8*smoothstep(16.,4.,z);}
+  float glow=0.;
+  if(push.w>0.){vec2 v=(p-push.xy)/push.y;float dd=length(v),t1=push.z,t2=t1-.62,front=.55+.45*smoothstep(.3,-.8,v.y/(dd+.004));
+   float w1=(dd-.105-.25*pow(t1,.86))/(.012+.006*t1);glow=exp(-w1*w1)*exp(-t1*.55)*smoothstep(0.,.10,t1)*(1.-smoothstep(.27,.52,dd));s+=v/(dd+.004)*w1*exp(-w1*w1)*.55*exp(-t1*.5);
+   if(t2>0.){float w2=(dd-.10-.25*pow(t2,.86))/(.010+.006*t2);glow+=.5*exp(-w2*w2)*exp(-t2*.7)*smoothstep(0.,.12,t2)*(1.-smoothstep(.27,.52,dd));s+=v/(dd+.004)*w2*exp(-w2*w2)*.3*exp(-t2*.5);}
+   glow*=front*push.w;}
+  float far=smoothstep(0.,.10,d);
+  float K=62.*F/470.;vec2 off=vec2(s.x*30.,s.y*K*(1.+.4*(1.-far)));
+  float sm=(5.+9.*far)*F/470.;float j=(h1(q)-.5)*.6;vec3 w=vec3(0);
+  for(int k=0;k<4;k++){float u=(float(k)-1.5+j);vec2 at=q+off+vec2(s.x*u*5.,u*sm);at.y=Hy+abs(at.y-Hy)+.5;w+=texture(refl,vec2(at.x,R.y-at.y)/R).rgb;}w*=.25;w=mix(w,vec3(dot(w,vec3(.3,.5,.2))),.14);
+  float fr=clamp(.86-.40*d+s.y*1.05,.12,1.25);
+  vec3 deep=mix(vec3(.030,.082,.135),vec3(.010,.034,.062),smoothstep(0.,.8,d));
+  c=w*fr+deep*(1.-.72*fr);
+  c+=vec3(.16,.22,.28)*max(s.y,0.)*.30*far*(1.-.5*d);c=mix(look(vec2(q.x,Hy+P.w*.0005))*.8,c,smoothstep(0.,7.,y));
+  c+=vec3(1.,.69,.33)*glow*(.80+.9*s.y);
+  // letters lie on it
+  vec2 tq=q+s*vec2(5.,9.)*(1.+melt*7.);vec4 tx=texture(txt,vec2(tq.x,tq.y)/R);
+  c*=1.-.62*tx.g*textUp;c+=vec3(1.,.86,.62)*tx.r*textUp*.62*(1.+s.y*2.);
+  // the button: a ring in the water, lit by the lantern
+  if(ring.w>0.&&textUp>.001){vec2 v=(q-ring.xy)/ring.zw;float an=atan(v.y,v.x),e0=length(v)+s.y*.10+s.x*.05;
+   float wd=.030+.012*sin(an*3.+T*.5);float cr=exp(-pow((e0-1.)/wd,2.));float cr2=exp(-pow((e0-1.13)/.022,2.))*.34;float pu=fract(T/5.5),cr3=exp(-pow((e0-1.-pu*.62)/.03,2.))*(1.-pu)*smoothstep(0.,.1,pu)*.5;
+   float side=.62+.38*sin(an*2.+T*.35+1.)+.35*smoothstep(-.2,-1.,v.y/max(length(v),.01));
+   c*=1.-.35*smoothstep(1.05,.6,e0)*textUp;c+=vec3(1.,.70,.34)*(cr*.86+cr2+cr3)*side*textUp*(1.+press.x);}
+  // the far lights of the picture itself
+  float band=smoothstep(P.w*.021,P.w*.010,y);if(band>0.){vec3 v=look(q+vec2(s.x*2.,0.));float k=smoothstep(.10,.34,v.r-v.b);c=mix(c,v*press.z*(1.05+.5*(texture(noise,vec2(q.x/70.,T*.11)).r-.5)),k*band);}
+ }
+ if(sky2.z>.02){ // the night train on the far shore: six coaches, and their light in the water
+  float X=(q.x-R.x*(.055*mod(trainT,36.)-.30))/R.x,len=.27,yy=q.y<Hy?Hy-8.-q.y:(q.y-Hy-8.)*.32;float co=fract(X/len*6.),wi=fract(X/len*66.);
+  float bd=smoothstep(q.y<Hy?1.5:3.,.4,abs(yy))*(q.y<Hy?1.:.22);c+=vec3(1.,.80,.48)*bd*step(0.,X)*step(X,len)*smoothstep(.0,.04,co)*smoothstep(1.,.93,co)*smoothstep(.25,.45,wi)*(.6+.4*h1(vec2(floor(X/len*66.),3.)))*sky2.z*.7;}
+ // mist on the horizon
+ float mh=exp(-pow((q.y-Hy+R.y*.012)/(R.y*(.048+.05*sky2.y)),2.));float mn=texture(noise,vec2(q.x/1300.+T*.004,q.y/700.-T*.0015)).a*.65+texture(noise,vec2(q.x/520.-T*.006,q.y/330.)).a*.35;
+ c=mix(c,vec3(.27,.36,.47),mh*smoothstep(.30,.78,mn)*(.42+.4*sky2.y));
+ c*=mix(.25,1.,lit);float vg=length((q/R-vec2(.5,.52))*vec2(.95,.92));c*=1.-.42*smoothstep(.42,.86,vg);
+ c=mix(c,edge.rgb,edge.w*max((1.-smoothstep(0.,44.,q.y))*smoothstep(14.,64.,length(q-M)),1.-smoothstep(0.,40.,R.y-q.y)));
+ c+=(h1(q+fract(T)*61.)-.5)/170.;o=vec4(c,1);}`],
+  body: [HEAD + `uniform float flip;layout(location=0)in vec4 a;layout(location=1)in vec4 b;layout(location=2)in vec4 e;out vec2 u;out vec4 v;out vec4 k;void main(){vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);u=c;v=b;k=e;float up=flip>.5?-1.:1.;if(flip>.5)u.y=c.y*1.1;
+  vec2 p=vec2((c.x-.5)*a.z,(u.y-1.)*a.w);float s=sin(b.x),co=cos(b.x);p=vec2(p.x*co-p.y*s,p.x*s+p.y*co);p.y*=up;p+=a.xy;gl_Position=vec4(p.x/R.x*2.-1.,1.-p.y/R.y*2.,0,1);}`,
+   HEAD + `uniform sampler2D tex;uniform float flip;in vec2 u;in vec4 v,k;out vec4 o;void main(){vec2 w=vec2(u.x,min(u.y,.985));vec4 t=texture(tex,w);float a=t.a;vec3 c=t.rgb;
+  // night: the paper only has the light of its candle
+  float fl=.93+.05*sin(T*7.3+k.x)+.04*sin(T*11.9+k.x*2.3)*sin(T*2.1+k.x)+.05*sin(T*1.7+k.x*3.);
+  float dq=length((u-vec2(.5,.73))*vec2(.62,1.));vec3 lamp=mix(vec3(1.2,1.04,.78),vec3(.90,.64,.41),smoothstep(.02,.74,dq));
+  float edge=smoothstep(.5,.30,abs(u.x-.5));lamp*=mix(vec3(.72,.60,.50),vec3(1.),edge);
+  float wood=max(smoothstep(.896,.903,u.y),smoothstep(.80,.82,u.y)*smoothstep(.413,.420,abs(u.x-.5)));lamp=mix(lamp,mix(vec3(.52,.33,.17),vec3(.98,.66,.36),exp(-pow((u.x-.5)/.26,2.)))*mix(1.,.55,smoothstep(.90,.99,u.y)),wood);
+  vec3 near=c*lamp*fl*v.y,cold=c*vec3(.30,.36,.44);near=mix(cold,near,clamp(v.y*1.25-.12,0.,1.));
+  float L=dot(c,vec3(.35,.5,.15));vec3 far=(vec3(1.18,.60,.22)*pow(L,.8)+vec3(.35,.28,.12)*exp(-dq*dq*22.*a))*a*fl*v.y;
+  c=mix(near,far,v.z);
+  float al=v.w;if(flip>.5){c*=vec3(1.16,.88,.42);al*=exp(-k.y*max(0.,1.-u.y))*mix(.95,1.,1.-u.y);}else{al*=smoothstep(1.,.978,u.y+.006*sin(u.x*21.+T*2.)); }
+  o=vec4(c,a)*al;}`],
+  halo: [HEAD + `uniform float flip;layout(location=0)in vec4 a;layout(location=1)in vec4 b;layout(location=2)in vec4 e;out vec2 u;out vec4 v;out vec4 k;void main(){vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;u=c;v=b;k=e;vec2 p=a.xy+vec2(c.x*a.w*e.z,(flip>.5?1.:-1.)*a.w*.36+c.y*a.w*e.z);gl_Position=vec4(p.x/R.x*2.-1.,1.-p.y/R.y*2.,0,1);}`,
+   HEAD + `in vec2 u;in vec4 v,k;out vec4 o;void main(){float d=length(u);float g=exp(-d*d*5.2)-.0055;float s=k.w;vec3 c=s>1.5?vec3(.74,.80,.30):vec3(1.,.56,.22);float fl=1.+.07*sin(T*7.3+k.x)+.05*sin(T*1.7+k.x*3.);o=vec4(c*max(g,0.)*(s>.5?.95:.36)*v.y*v.w*fl,0);}`],
+  over: [FULL, HEAD + `in vec2 q;out vec4 o;uniform float rain;uniform sampler2D noise;void main(){float s=0.;for(int k=0;k<3;k++){float n=float(k),sc=46.-11.*n;vec2 g=vec2((q.x+q.y*.035)/sc*3.2,q.y/(sc*8.)-T*(2.5-.4*n)+n*3.);float r=fract(sin(floor(g.x)*(91.7+n))*4375.5);g.y+=r*7.;float r2=fract(sin(dot(vec2(floor(g.x),floor(g.y)),vec2(12.9,78.2)))*4375.5);vec2 f=fract(g);s+=smoothstep(.10,.0,abs(f.x-.5))*smoothstep(0.,.35,f.y)*smoothstep(.42,.36,f.y)*step(.62,r2)*(.20-.045*n);}o=vec4(vec3(.72,.82,.92)*s*rain,0);}`],
+};
+let P = {}, tex = {}, fbo, rw = 0, rh = 0, scale = Math.min(1.75, devicePixelRatio || 1), vb, inst = new Float32Array(96 * 12), ready = false, pics = {};
+function build() {
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+  for (const k in progs) { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, progs[k][0])); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, progs[k][1])); gl.linkProgram(p); const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } P[k] = { p, u }; }
+  vb = gl.createBuffer(); gl.bindVertexArray(gl.createVertexArray()); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, inst.byteLength, gl.DYNAMIC_DRAW);
+  for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); }
+  // waves: height, its slopes, and a second noise for mist; it can be laid side by side without a seam
+  const n = 256, hgt = new Float32Array(n * n), mist = new Float32Array(n * n), data = new Uint8Array(n * n * 4); seed = 99;
+  const add = (to, cells, amp) => { const g = Array.from({ length: cells * cells }, rnd), s = x => x * x * x * (x * (x * 6 - 15) + 10); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n * cells, v = y / n * cells, a = u | 0, b = v | 0, c = (a + 1) % cells, d = (b + 1) % cells, fu = s(u - a), fv = s(v - b); to[y * n + x] += amp * mix(mix(g[b * cells + a], g[b * cells + c], fu), mix(g[d * cells + a], g[d * cells + c], fu), fv); } };
+  add(hgt, 5, .5); add(hgt, 11, .3); add(hgt, 23, .15); add(hgt, 47, .06); add(mist, 3, .5); add(mist, 7, .28); add(mist, 17, .15); add(mist, 41, .07);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, w = n - 1, k = 4.3; data.set([hgt[i] * 255, clamp(.5 + (hgt[y * n + (x + 1 & w)] - hgt[y * n + (x - 1 & w)]) * k) * 255, clamp(.5 + (hgt[(y + 1 & w) * n + x] - hgt[(y - 1 & w) * n + x]) * k) * 255, mist[i] * 255], i * 4); }
+  tex.noise = texture(n, data, gl.REPEAT); const aniso = gl.getExtension('EXT_texture_filter_anisotropic'); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  tex.txt = gl.createTexture(); tex.refl = gl.createTexture(); fbo = gl.createFramebuffer();
+}
+function texture(src, data, wrap = gl.CLAMP_TO_EDGE) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !data);
+  if (data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, src, src, 0, gl.RGBA, gl.UNSIGNED_BYTE, data); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  gl.generateMipmap(gl.TEXTURE_2D); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  return t;
+}
+const load = async src => { const i = new Image(); i.src = '/static/homes/lantern/' + src; await i.decode(); return i; };
+async function picture() { const k = land ? 'l' : 'p'; if (!pics[k]) pics[k] = load(k + '.webp').then(i => ({ t: texture(i), a: i.width / i.height })); const p = await pics[k]; if (k === (land ? 'l' : 'p')) tex.pic = p; wakeUp(); }
+function size() {
+  if (!gl || !vb) return;
+  canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
+  rw = Math.round(W * Math.min(1, scale * .7)); rh = Math.round(H * Math.min(1, scale * .7));
+  gl.bindTexture(gl.TEXTURE_2D, tex.refl); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, rw, rh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex.refl, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  picture(); letters(true);
+}
+
+/* the letters' reflection, and the calm dark water under them */
+const pad = document.createElement('canvas'), pen = pad.getContext('2d'); let drawn = '', textUp = 0, melt = 0, textWant = 1;
+function letters(force) {
+  labels = [...document.querySelectorAll('#view .w')].map(e => { const r = e.getBoundingClientRect(); return { e, x: r.left, y: r.top, k: e.classList.contains('go') ? 1.1 : .8 }; });
+  if (!gl || !tex.txt) return;
+  const list = [...document.querySelectorAll('#view .w')].flatMap(e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), out = []; while (w.nextNode()) { const n = w.currentNode, m = document.createRange(); if (!n.data.trim()) continue; m.selectNodeContents(n); out.push({ e, r: m.getBoundingClientRect(), c: getComputedStyle(n.parentElement), t: n.data }); } return out; });
+  const mark = ui.view + W + 'x' + H + list.map(l => l.t + Math.round(l.r.left / 3)).join('|');
+  if (!force && mark === drawn) return;
+  const flip = drawn.slice(0, 4) !== mark.slice(0, 4) || ui.view === 'player'; drawn = mark; if (flip) textUp = 0;
+  const q = Math.min(1.5, scale); pad.width = Math.round(W * q); pad.height = Math.round(H * q); pen.setTransform(q, 0, 0, q, 0, 0); pen.fillStyle = '#000'; pen.fillRect(0, 0, W, H); pen.globalCompositeOperation = 'lighter';
+  pen.textBaseline = 'alphabetic'; pen.textAlign = 'left';
+  const soft = (blur, x, y, w, h) => { const far = pad.width * 3; pen.shadowColor = pen.fillStyle; pen.shadowBlur = blur * 2; pen.shadowOffsetX = far; pen.fillRect(x - far / q, y, w, h); pen.shadowColor = 'transparent'; pen.shadowBlur = pen.shadowOffsetX = 0; }; // only the shadow lands on the canvas; not pen.filter, which Safari does not know
+  for (const { e, r, c, t } of list) {
+    const f = parseFloat(c.fontSize), y = lineBottom(r, f), blur = e.matches('.shore .w') ? 19 : 12;
+    pen.fillStyle = e.matches('.len .w,.pair .w,.shore .w') ? '#00b000' : '#009000'; soft(blur, r.left - 4, r.top + r.height / 2 - f * .6, r.width + 8, f * 1.3); if (e.matches('.shore .w')) soft(blur, r.left - 4, r.top - 2, r.width + 8, r.height + 6);
+    pen.save(); pen.translate(0, y * 2 + f * .10); pen.scale(1, -.86); pen.translate(0, y * .163); pen.font = `${c.fontWeight} ${f}px ${c.fontFamily}`; pen.letterSpacing = c.letterSpacing === 'normal' ? '0px' : c.letterSpacing; const a = e.matches('.shore .w') ? 0 : e.matches('.go,p:last-child') ? 150 : e.matches('p') ? 40 : e.matches('[data-on]') ? 90 : 46;
+    pen.fillStyle = `rgb(${a},0,0)`; pen.fillText(t, r.left, y - f * .12); pen.restore();
+  }
+  pen.globalCompositeOperation = 'source-over';
+  gl.bindTexture(gl.TEXTURE_2D, tex.txt); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pad);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+}
+const lineBottom = (r, f) => r.top + r.height / 2 + f * .5;
+
+let press = 0, others = 0, from = [0, 0]; // others: how many of the other lights have gone out (0..1)
+function draw() {
+  const pic = tex.pic; let n = 0;
+  const hv = land ? .5326 : .4925, PH = Math.max((homeHy + 6) / hv, W * 1.03 / pic.a), PW = PH * pic.a, moon = land ? [.243, .1245] : [.4535, .134], X = (land && !wide ? clamp(W * .27 - moon[0] * PW, W * 1.01 - PW, -W * .01) : (W - PW) / 2) - px * W * .008, Y = Hy - hv * PH;
+  const put = (o, bright, far, alpha, fade, halo, kind = 0, w = o.h * A) => { inst.set([o.x, o.y, w, o.h, o.turn || 0, bright, far, alpha, o.seed || 0, fade, halo, kind], n++ * 12); };
+  const pulse = o => { if (wave < 0 || wave > 9) return 0; const r = Math.hypot(o.x - own.x, (o.y - own.y) * 2) - wave * W * .16; return .75 * Math.exp(-r * r / (W * W * .012)) * Math.exp(-wave * .28); };
+  const rise = z => calm ? 1 : smooth(0, 1, (T - .1 - z * .06) / 1.1), breath = 1 + level.voice * .55 + sky.fire * .12, crowd = own.mode === 'away' ? mix(1, .8, smooth(9, 20, own.t)) : 1;
+  const still = o => { const at = .12 + .78 * ((o.seed * 7.31) % 1); return crowd * (1 - smooth(at, at + .1, others)); }; // one after the other they go out, mine is the last
+  for (const o of loose.slice().sort((a, b) => b.z - a.z)) { const s = still(o); put(o, (.92 + pulse(o)) * breath * rise(o.z) * s, smooth(10, 34, 300 / o.h), o.a * smooth(31, 27, o.z) * smooth(0, .55, s), 2, 1.7); }
+  const farN = n, mine = { ...own, seed: 3 }, ownFar = smooth(3, 13, own.z);
+  const near = ideas.slice(0, slots.length).map((o, i) => ({ o, y: o.y, i })).concat({ o: mine, y: own.y, i: -1 }).sort((a, b) => a.y - b.y);
+  for (const { o, i } of near) if (i < 0) put(o, own.lit * (own.mode === 'away' ? mix(1, breath * 1.42, ownFar) + pulse({ x: own.x + wave * W * .16, y: own.y }) * .5 : 1), ownFar, own.a, mix(wide ? 4 : 2.7, 2, ownFar), mix(1.3, 3.1, ownFar)); else { const s = still(o); put(o, (o.lit * 1.06 + pulse(o)) * mix(1, breath, smooth(1, 3, o.z)) * rise(i * 1.2) * s, mix(.16, 1, smooth(1, 6, o.z)), smooth(0, .55, s), 2.4, 1.35); }
+  const nb = n;
+  if (sky.night > .02) for (let i = 0; i < 11; i++) { const a = T * (.16 + i * .013) + i * 2.4, s = i % 2 ? 1 : -1, x = W / 2 + s * W * (.26 + .2 * Math.abs(Math.sin(a * .7 + i))), on = Math.max(0, Math.sin(T * (.5 + i * .07) + i * 1.9)); put({ x, y: Hy + 4 - H * .05 * (1 + Math.sin(a * 1.3)), h: 6, seed: i }, on * on * sky.night, 1, 0, 1, 1, 2); inst[(n - 1) * 12 + 7] = 1; }
+  if (spark) { const u = spark.t * spark.t * (3 - 2 * spark.t), a = ideas[spark.i], x = mix(a.x, own.x, u), y = mix(a.y - a.h * .3, own.y - own.h * .27, u) - Math.sin(u * Math.PI) * H * .05; put({ x, y: y + 12, h: 34, seed: 1 }, 1.5 * Math.sin(Math.PI * clamp(spark.t * .92 + .06)), 0, 1, 1, 1.5, 1); }
+  const bodies = nb;
+  gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst, 0, n * 12);
+  const use = (k, f) => { const { p, u } = P[k]; gl.useProgram(p); if (u.PX) gl.uniform1f(u.PX, scale); gl.uniform2f(u.R, W, H); gl.uniform1f(u.Hy, Hy); gl.uniform1f(u.T, T % 3600); if (u.flip) gl.uniform1f(u.flip, f || 0); return u; };
+  const bind = (i, t, at) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(at, i); gl.activeTexture(gl.TEXTURE0); };
+  const some = (k, a, b, flip) => { if (b <= a) return; const u = use(k, flip); if (u.tex) bind(0, tex.lamp, u.tex); for (let i = 0; i < 3; i++) gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, a * 48 + i * 16); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, b - a); };
+  const add = () => gl.blendFunc(gl.ONE, gl.ONE), over = () => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA), full = () => { gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 48, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); };
+  const sight = u => { bind(0, pic.t, u.pic); gl.uniform4f(u.P, X, Y, PW, PH); if (u.M) gl.uniform2f(u.M, X + moon[0] * PW, Y + moon[1] * PH + lift); if (u.lift) gl.uniform1f(u.lift, lift); };
+  // what the water sees
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, rw, rh); gl.disable(gl.BLEND); sight(use('mirror')); full(); gl.enable(gl.BLEND); add(); some('halo', 0, n, 1); over(); some('body', 0, bodies, 1);
+  // the water, the sky
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.BLEND);
+  const u = use('scene'); sight(u); bind(1, tex.refl, u.refl); bind(2, tex.noise, u.noise); bind(3, tex.txt, u.txt);
+  gl.uniform1f(u.F, F()); gl.uniform1f(u.lit, calm ? 1 : smooth(0, 1.5, T)); gl.uniform1f(u.music, own.mode === 'away' ? level.music : 0); gl.uniform1f(u.textUp, textUp); gl.uniform1f(u.melt, melt); gl.uniform4f(u.ring, ...(own.mode === 'away' && melt === 0 ? [0, 0, 1, 0] : ring)); gl.uniform3f(u.press, press, 0, mix(1, .45, others)); { const k = own.mode === 'away' ? calm ? 1 : clamp(own.t / 6) : 0; gl.uniform4f(u.edge, mix(15, 10, k) / 255, mix(44, 32, k) / 255, mix(66, 51, k) / 255, wide ? 0 : .92); } // the picture ends in the colour that a phone gives to the strips above and below the page
+  { const on = own.mode === 'away' && own.t < 9 && !calm, z = F() / Math.max(6, from[1] - Hy); gl.uniform4f(u.push, (from[0] - W / 2) / F() * z, z, own.t, on ? 1.15 : 0); }
+  const rp = new Float32Array(24); rings.forEach((r, i) => rp.set([r.x, r.z, r.t, r.s], i * 4)); gl.uniform4fv(u.rp, rp);
+  gl.uniform4f(u.sky, sky.rain, sky.swell, 0, sky.stars); gl.uniform4f(u.sky2, sky.flow, sky.hush, sky.train, 0); gl.uniform1f(u.trainT, trainT); full();
+  gl.enable(gl.BLEND); add(); some('halo', 0, farN); over(); some('body', 0, farN); add(); some('halo', farN, bodies); over(); some('body', farN, bodies); add(); some('halo', bodies, n);
+  if (sky.rain > .02) { const v = use('over'); gl.uniform1f(v.rain, sky.rain); full(); }
+}
+
+/* ================= time ================= */
+let last = 0, slow = 0, frames = 0, still = false;
+function tick(now) {
+  if (!calm) requestAnimationFrame(tick);
+  if (document.hidden || !ready) { last = now; return; }
+  const gap = now - last; if (gap < 12 && !calm) return; last = now;
+  const dt = calm ? .016 : Math.min(.05, gap / 1000);
+  if (!calm && ++frames > 40) { slow += (gap - slow) * .06; if (slow > 27 && scale > .8) { scale = Math.max(.8, scale * .8); slow = 0; frames = 0; size(); } } // a weak phone gets a softer picture, not a slower one
+  step(dt);
+  const player = ui.view === 'player';
+  textUp += ((melting || (own.mode === 'away' && own.t < 4.2 && lineWas && lineWas.key === 'w') ? 0 : 1) - textUp) * (calm ? 1 : 1 - Math.exp(-dt * (melting ? 1.5 : 1.3))); melt = melting ? melt + dt * .6 : 0; if (melting && melt > 1.3) { melting = false; textUp = 0; letters(true); }
+  press *= Math.exp(-dt * 1.2);
+  dress(); draw();
+}
+const wakeUp = () => { if (calm && ready && !still) { still = true; requestAnimationFrame(t => { still = false; tick(t); }); } };
+
+/* ================= the kit ================= */
+let melting = false, spoken = '', lineWas = null;
+app({ views, sheets,
+  actions: { later: name => tellUser(`${name}：等你选好首页，再做这一页`, 2200) },
+  typed() { write(ui.text); wakeUp(); },
+  after(fresh) {
+    const home = ui.view === 'home'; if (fresh) $('meta[name=theme-color]').content = home ? '#0f2c42' : '#0a2033';
+    if (fresh && !home && own.mode !== 'away') { // the push
+      own.mode = 'away'; own.t = 0; own.dip = 7; own.spin -= .05; wave = -1; press = 2.2; from = [lamp.x, lamp.y - lamp.h * .012]; touch(lamp.x, lamp.y + 6, 1.15); setTimeout(() => touch(own.x, own.y + 4, 1), 900); if (!calm && textUp > .2) { melting = true; melt = .01; }
+    } else if (fresh && home && own.mode === 'away') { own.mode = 'home'; own.t = 0; own.lit = 0; own.dip = 0; wave = -1; melting = false; spans.forEach(s => s.remove()); spans = []; written = ''; fit(); ideas.forEach(o => { o.lit = 0; }); }
+    if (home) { const i = amo.ideas.slice(0, 4).findIndex(x => x.text === ui.text); if (ready && !calm && i >= 0 && i < slots.length && ui.text !== written) spark = { i, t: 0 }; write(ui.text); }
+    const w = $('#words'), now = w && w.firstElementChild ? w.firstElementChild.dataset.key : null; // the old words sink
+    if (lineWas && now !== lineWas.key && now !== null && !calm) { ghost.innerHTML = ''; const g = document.createElement('div'); g.append(...lineWas.html); ghost.append(g); setTimeout(() => g.remove(), 1300); }
+    lineWas = now === null ? null : { key: now, html: [...w.firstElementChild.cloneNode(true).childNodes].filter(x => x.nodeName === 'P') };
+    if (ready && own.a !== undefined) dress(); if (!melting) letters(); wakeUp();
+  },
+  frame(l) { level = l; },
+});
+let later = 0; addEventListener('resize', () => { layout(); clearTimeout(later); later = setTimeout(() => { letters(true); wakeUp(); }, 700); }); // once the letters have their new size, their reflections too document.addEventListener('visibilitychange', wakeUp);
+(async () => {
+  if (!gl) { root.classList.add('nogl'); ready = false; layout(); step(1.6); dress(); const f = t => { if (!document.hidden) { step(.03); dress(); } if (!calm) setTimeout(f, 33); }; f(); return; }
+  build(); layout(); Hy = homeHy; sow();
+  if (calm) { T = 12; own.t = 5; }
+  const [i] = await Promise.all([load('lantern.webp'), picture()]); tex.lamp = texture(i); ready = true; own.t = calm ? 5 : 1; own.mode = ui.view === 'home' ? 'home' : 'away'; letters(true);
+  if (calm) wakeUp(); requestAnimationFrame(t => { last = t; tick(t); root.classList.add('lit'); });
+  addEventListener('resize', sow);
+  document.fonts.ready.then(() => letters(true));
+})();
+</script>
+</body>
+</html>

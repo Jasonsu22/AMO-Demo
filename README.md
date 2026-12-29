@@ -3,14 +3,14 @@
 Demo of the two voice features from the Feishu doc "AMO 睡眠抱枕 Demo 方案":
 
 1. **Bedtime chat + morning diary (语音交互 + 每日复盘日记):** bilingual (中文 / English / mixed) voice chat. Every turn is logged to SQLite, and an LLM writes the diary for that night.
-2. **Meditation guidance (冥想引导语):** a script personalised from tonight's chat and spoken in a calm voice. Breathing cues are timed to the airbag rhythm (inhale 4 s, exhale 6 s, gradually slowing), with background music and a fade-out at the end.
+2. **Meditation guidance (冥想引导语):** one sentence about how you feel becomes a personal session. The method is chosen from research notes to suit your state, a calm voice reads it slowly, breathing cues run on a clock, and it ends in quiet background sound. See [How meditations are made](#how-meditations-are-made).
 
 Talking is always live and hands-free. There are three engines, each with its own voices:
 
 | Engine | Live talk | Meditation and diary |
 |---|---|---|
 | 豆包 Doubao | realtime voice 3.0 (Seeduplex), full duplex | doubao-seed-2.1-pro, seed-tts-2.0 |
-| 阿里云 Aliyun | qwen-audio-4.0-realtime-preview, full duplex, murmurs along | qwen3.7-plus, qwen3-tts-flash |
+| 阿里云 Aliyun | qwen-audio-4.0-realtime-preview, full duplex, murmurs along | qwen4-max, qwen-audio-3.1-tts-flash |
 | 本地 Local (this Mac, MLX) | Qwen3-ASR 0.6B + Qwen3.5-4B + Qwen3-TTS 1.7B with automatic turn taking | Qwen3.5-4B, Qwen3-TTS 1.7B 8-bit |
 
 ## Quick start
@@ -81,7 +81,7 @@ One command starts everything. There is no separate front end to build or start:
 
 | Part | Where | What it does |
 |---|---|---|
-| Front end | `server/static/` (`index.html`, `connect.js`, `connect.css`) | The app in your browser: screens, microphone, playing the voice |
+| Front end | `server/static/` (`homes/*.html`, `core.js`, `kit.js`) | The app in your browser: screens, microphone, mixing voice and music. See [The front end](#the-front-end) |
 | Back end | `server/app.py`, `server/companion.py`, `amo/` | Talks to Doubao, Aliyun or the local models, and saves chats and diaries in `data/amo.db` |
 
 The page and the server talk only on your own computer: live calls over `/ws/live`, everything else over `/api/...`. Keys stay in `.env` on the server side and never reach the page.
@@ -94,10 +94,14 @@ AMO_NO_WARM=1 .venv/bin/python -m uvicorn server.app:app --port 8765
 
 ### 5. Use the app
 
-1. Tap **进入 Amo**, then the voice button at the top right (豆包 · Vivi). Pick an engine, listen with ▶, and tap the voice you like.
-2. **和Amo通话** starts a live call. Allow the microphone and just talk: there is no button to hold, and you can interrupt at any time. The words appear on screen, and after the call they are in **和Amo聊聊**, where you can also type.
-3. **生成我的引导语** asks a few questions and makes a meditation from your answers and tonight's chat. It starts playing while the rest is still being made.
-4. **我的 → 睡前日记** turns the night into a diary entry.
+http://localhost:8765 opens the original front end (`index.html`). The other designs are at http://localhost:8765/styles: tap **就用这个** on one to make it the start page in this browser.
+
+1. **Meditation (冥想):** write or say one sentence, or nothing at all, choose how long, which background sound and whose voice, and start. The music plays at once; the voice joins after about 10 to 20 seconds. In the player you can change the sound and its volume, go back 15 seconds, save it, or ask for a shorter, longer or slower one.
+2. **Call (通话):** allow the microphone and just talk: there is no button to hold, and you can interrupt at any time. Afterwards the words are in the chat (打字聊聊), where you can also type, and turn the talk into a meditation.
+3. **Only sound (只听声音):** one music, one sound of nature, or both, for 15, 30 or 60 minutes or until you stop it.
+4. **Diary (日记):** turns tonight's talk into a diary entry.
+
+The page turns dark by itself from 20:00 to 6:00 (设置). The sound plays on with the phone locked.
 
 ### If something does not work
 
@@ -148,7 +152,7 @@ There are no commands to learn. Talk about your day the way you would to a frien
 
 Replies are made up freshly each time, so yours will differ.
 
-Then tap **把刚才说的，做成一段冥想** for a meditation written from that conversation, and open **我的 → 睡前日记** to turn the night into a diary entry.
+Then tap **把刚才说的，做成一段冥想** for a meditation written from that conversation, and open **睡前日记** to turn the night into a diary entry.
 
 ## How it works
 
@@ -170,13 +174,61 @@ You can also write the diary from the command line (`local`, `aliyun` or `volc`)
 .venv/bin/python -m amo.diary --stack local
 ```
 
-## The app design
+## How meditations are made
 
-`server/static/index.html` is the designer's V5 file with only two lines added, which load `connect.css` and `connect.js`. For a new version, replace the file and add those two lines again. `connect.js` replaces the design's functions by name, so check it if functions were renamed.
+```
+one sentence ─► choose a method ─► write ─► check ─► read aloud ─► time and mix
+               knowledge/          two calls  banned    a paragraph   quiet after each line
+               meditation/         at once    phrases,  at a time     by its kind, growing
+               cards.json                     worries   and slowly    towards sleep
+```
 
-Still for show in the design: 同频社区 (notes are only kept in your own browser), membership, and the nickname.
+- **Knowledge** (`knowledge/meditation/`): about 100 sources on sleep meditation, voice and script writing, distilled into `research/science.md` and `research/craft.md` and from there into the cards. `amo/knowledge.py` looks up the card: a busy mind gets one detailed scene, an anxious one sounds and touch before breath, a tense body gentle tension and release, and so on. To teach Amo something new, edit `cards.json`; no code is needed.
+- **Writing** (`amo/session.py`): one method per session, a word budget for the length, no promises, no clichés, the worry mentioned once and then left alone. Someone who types that they are driving gets no meditation.
+- **Voice** (`amo/reading.py`): the voice keeps its natural speed; the calm comes from pauses of 2 to 3.5 seconds between sentences and longer ones between paragraphs. Even volume, softer towards the end. Every voice has its own speed setting, measured by `scripts/calibrate_reading.py`; run it again after changing voices.
+- **Timing** (`pace` in `core.js`): only the quiet is stretched to reach the chosen length. Breathing in and out takes 3.5 to 6 seconds, never held, and is left out for beginners and anxious listeners.
+- **Mix** (`bake` in `core.js`): the browser makes one WAV file from the paragraphs and the background, which stays 13 to 17 dB below the voice and dips a little while it speaks. The opening is written and voiced first, so that the voice can begin while the rest is still being made.
 
-The earlier page, which shows the pillow's airbag moving with the meditation, is at http://localhost:8765/pillow.
+It is a relaxation aid, not a treatment. The match between a state of mind and a method is our own reading of the research.
+
+## The front end
+
+Plain HTML, no build step and no libraries. All front ends share one engine and differ only in how they look and work:
+
+| File in `server/static/` | What it is |
+|---|---|
+| `core.js` | The engine: making and mixing meditations, sounds, calls, dictation, chat, diary, library. No looks |
+| `kit.js` | Drawing, pages, sheets, and what `data-do="…"` on a button means |
+| `homes/*.html` | Nine home pages to choose from, one file each, with their pictures in a folder of the same name. So far they have the home page, the first minutes of listening and the panels for sound and voice; the other pages follow once one is chosen |
+| `homes.html` | The page at `/styles` that shows them side by side; `homes/shots/` holds its pictures |
+| `styles/*.html` | Six earlier, plain styles with all pages, one file each: a set of functions that return HTML, and a style sheet |
+| `index.html`, `connect.*`, `look.*` | The earlier front end from the designer's V5 file, still there as "蘑菇" (`/s/classic`) |
+
+Your choice is kept in a cookie. To set the style that new visitors see, put for example `AMO_STYLE=lantern` in `.env`. To add one, copy a file, change it, and add its name to the list in `homes.html`.
+
+The pictures of the home pages were made with Aliyun's image models (wan2.7-image, qwen-image-3.0); everything that moves is code.
+
+The earliest page, which shows the pillow's airbag moving with the meditation, is at http://localhost:8765/pillow.
+
+## XiaoZhi (小智)
+
+The fourth engine for calls is [XiaoZhi](https://xiaozhi.me), the cloud service made for small voice boxes. Amo is a device of its own in your account (`amo/xiaozhi.py`). Besides talking, XiaoZhi can act in Amo: start a meditation, play a sound, write the diary, hang up (`TOOLS`). It only talks: Doubao writes and reads the meditations.
+
+1. `brew install opus`
+2. Open http://localhost:8765/xiaozhi and type the six digits in at xiaozhi.me. Paste the character text from that page there and choose a voice.
+3. In Amo choose the voice **小智**, then **和 Amo 通话**.
+
+The identity is in `data/xiaozhi.json` (not in git, only on this computer), so the online copy does not offer XiaoZhi.
+
+## Background sounds
+
+All of them are written in code, without samples or downloads, so they are free to use. `scripts/bgm/synth.py` is a small studio in numpy (strings, pipes, bowls, felt piano, choirs, rooms, loops without a seam); the pieces are in `keys.py`, `plucked.py` and `nature.py` next to it. To change or add one, edit its function and render it:
+
+```bash
+.venv/bin/python scripts/bgm/keys.py moonlight
+```
+
+This writes `assets/bgm/moonlight.m4a` and its entry in `catalog.json`, which the app's list is made from. Rendering needs `ffmpeg`. The `scene` of an entry picks a matching place for the meditation (`scenes` in `cards.json`), for example a night train under the train sound.
 
 ## Voices
 
@@ -204,11 +256,15 @@ amo/
   providers/      local.py (MLX), aliyun.py, volc.py — same interface
   registry.py     build stacks ("local", "aliyun", "volc", or per-stage mix)
   pipeline.py     ASR → streaming LLM → sentence split → streaming TTS, timed
-  meditation.py   phased script generation, breath template, renderer, mixdown, fallback
-  guidance.py     meditation script from the app's questions, typed chat
+  knowledge.py    chooses the meditation method and scene from knowledge/meditation/cards.json
+  session.py      plans, writes and checks a meditation, and sets the quiet between lines
+  reading.py      reads it aloud: paragraph by paragraph, at the voice's natural speed and an even volume
+  meditation.py   the earlier meditation with the airbag (/pillow)
+  guidance.py     the app's answers → a session; typed chat
   diary.py        night's turns → diary JSON
   live.py         live talk session (Doubao realtime voice, 20 ms pacing, interruption)
   live_aliyun.py  live talk with Aliyun Qwen-Audio-Live
+  xiaozhi.py      live talk with XiaoZhi: its device, Opus sound, and the tools it can use
   live_local.py   live talk with local engines (drafts replies during pauses, interruption)
   voices.py       the voices users can choose from
   turns.py        voice detection, end-of-turn, recognising our own echo (CPU)
@@ -218,11 +274,15 @@ amo/
 server/
   app.py          live calls (/ws/live) and the pillow meditation (/ws)
   companion.py    the app's other routes: scripts, speech, dictation, typed chat
-  static/index.html   the app design (V5), as it came from the designer
-  static/connect.js   joins the design to the engines; connect.css styles what it adds
-  static/pillow.html  the earlier page
+  static/core.js      the app's engine in the browser; kit.js draws the pages
+  static/homes/       home pages to choose from, one HTML file each; homes.html shows them side by side
+  static/styles/      six earlier styles
+  static/index.html   the earlier front end (V5 design), with connect.* and look.*
+  static/pillow.html  the earliest page
+knowledge/meditation/  research notes with sources, and the cards made from them
 tests/            live-talk tests: stand-in Doubao and Aliyun servers, local turn taking and echo (no key, no GPU)
-assets/           voice previews, fallback meditation scripts (zh/en), generated ambient music
+assets/           background sounds (bgm/), voice previews, fallback meditation scripts (zh/en)
+scripts/bgm/      the background sounds as code
 PLAN.md           research + plan
 ```
 

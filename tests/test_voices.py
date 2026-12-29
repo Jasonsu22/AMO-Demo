@@ -15,7 +15,7 @@ from amo.voices import VOICES, catalog, pick
 for engine, voices in VOICES.items():
     assert len({v.id for v in voices}) == len(voices) == len({v.zh for v in voices}), f"duplicate in {engine}"
     assert pick(engine, voices[-1].id) is voices[-1] and pick(engine, "no-such-voice") is voices[0] and pick(engine, None) is voices[0]
-assert all(v["preview"] for vs in catalog().values() for v in vs), "a voice has no preview clip"
+assert all(v["preview"] for e, vs in catalog().items() if e != "xiaozhi" for v in vs), "a voice has no preview clip"  # XiaoZhi: chosen at xiaozhi.me
 assert all(v.read for v in VOICES["aliyun"]), "Aliyun voices need a reading voice"
 
 last = VOICES["doubao"][-1].id

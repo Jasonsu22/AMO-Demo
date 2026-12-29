@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Amo</title>
+<meta name="theme-color" content="#15110b">
+<link rel="preload" as="image" href="/static/homes/room/on-p.webp" media="(max-aspect-ratio: 77999/100000), (max-aspect-ratio: 9999/10000) and (max-width: 599px)">
+<link rel="preload" as="image" href="/static/homes/room/off-p.webp" media="(max-aspect-ratio: 77999/100000), (max-aspect-ratio: 9999/10000) and (max-width: 599px)">
+<link rel="preload" as="image" href="/static/homes/room/on-l.webp" media="(min-aspect-ratio: 1/1), (min-aspect-ratio: 78/100) and (min-width: 600px)">
+<link rel="preload" as="image" href="/static/homes/room/off-l.webp" media="(min-aspect-ratio: 1/1), (min-aspect-ratio: 78/100) and (min-width: 600px)">
+<script type="importmap">{"imports":{"amo":"/static/core.js","kit":"/static/kit.js"}}</script>
+<style>
+:root{
+  --cream:#f3e6c8;--brass:#e2bd7a;--graphite:#3a3430;--moon:#d5e2ea;
+  --song:"Songti SC","STSong","Noto Serif SC","PingFang SC",serif;
+  --hand:"Kaiti SC","STKaiti","Songti SC","PingFang SC",serif;
+  --sans:"PingFang SC","HarmonyOS Sans SC","Noto Sans SC",system-ui,sans-serif;
+  color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+/* the browser colours its own strips from these: the dark of the room, and the deeper dark once the lamp is out */
+html,body,#scene{background-color:#15110b;transition:background-color 1.2s}
+html[data-lamp=off],html[data-lamp=off] :is(body,#scene){background-color:#0a1016}
+html[data-view=player],html[data-view=player] :is(body,#scene){background-color:#050a0f}
+html{height:100%;overflow:hidden;--z:1}
+body{color:var(--cream);font:15px/1.5 var(--sans);height:100%;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button,input,textarea{font:inherit;color:inherit;background:none;border:0;padding:0;border-radius:0}
+button{cursor:pointer;touch-action:manipulation}
+:focus{outline:0}
+:focus-visible{outline:1.5px dashed var(--brass);outline-offset:1px}
+textarea:focus-visible{outline:0}
+
+/* until the photographs are here: only the window, seen with sleepy eyes */
+#scene{position:fixed;inset:0;z-index:0;touch-action:none;background-image:radial-gradient(60% 26% at 47% 9%,#31536b,#1b3346 55%,transparent)}
+[data-wide] #scene{background-image:radial-gradient(22% 40% at 76% 16%,#3b617c,#1c3447 60%,transparent)}
+[data-ready] #scene{background-image:none}
+#scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s ease}
+[data-ready] #scene canvas{opacity:1}
+
+#view{position:fixed;inset:0;z-index:1;pointer-events:none}
+#view>*{position:absolute}
+#view button,#view textarea{pointer-events:auto}
+#view .hit{z-index:0}
+[data-view=home] #view{transition:opacity .7s ease .25s;opacity:0}
+[data-view=home][data-awake] #view{opacity:1}
+[data-keys] #view,[data-keys] #scene{transform:translateY(calc(-1*var(--lift)))}
+#view{transition:transform .35s ease,opacity .7s ease}#scene{transition:transform .35s ease,background-color 1.2s}
+
+/* what is painted into the cloth or onto the pane by the shader keeps its place here, without colour */
+.gl [data-beam],.gl [data-ink],.gl [data-ink]::placeholder,.gl [data-pane]{color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}
+.gl textarea[data-ink]::selection{background:rgba(120,40,30,.25);color:transparent}
+
+/* ---- the pane ---- */
+#hello{font:400 27px/1.3 var(--hand);letter-spacing:.04em;text-align:center;white-space:nowrap;color:var(--moon)}
+#day{font:400 calc(12.5px*var(--zc))/1.3 var(--song);letter-spacing:.06em;text-align:center;white-space:nowrap;color:#dbe7ee;text-shadow:0 0 8px #0b2436,0 0 3px #0b2436}
+
+/* ---- the bed ---- */
+#field{font:700 19px/30px var(--song);letter-spacing:.02em;color:#241a15;caret-color:#7a2418;resize:none;overflow:hidden auto;scrollbar-width:none;display:block;white-space:pre-wrap;word-break:break-word}
+#field::placeholder{color:#3a2b22;opacity:1}
+#field::-webkit-scrollbar{display:none}
+#mirror{visibility:hidden;pointer-events:none}
+.thought{font:700 calc(14px*var(--z))/calc(40px*var(--z)) var(--song);white-space:nowrap;color:#2b1f18}
+#ideas,#lengths{display:flex;align-items:center}
+#ideas button,#lengths button{min-height:40px;flex:none}
+#lengths button{min-width:40px;font:700 calc(19px*var(--z))/calc(40px*var(--z)) "Baskerville","Hoefler Text",Georgia,serif;text-align:center;color:#2b1f18;position:relative}
+#lengths span{font:700 calc(14px*var(--z))/calc(40px*var(--z)) var(--song);color:#2b1f18;padding-left:4px;white-space:nowrap}
+#start{font:700 calc(20px*var(--z))/54px var(--song);letter-spacing:.14em;text-indent:.14em;white-space:nowrap;color:#f7ead0;text-align:center}
+
+/* without WebGL: the same words, as they are */
+html:not(.gl) #start{background:repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0 1px,transparent 1px 3px),#5d1a17;box-shadow:0 4px 10px rgba(0,0,0,.6)}
+html:not(.gl) #lengths [data-on],html:not(.gl) #ideas [data-on]{text-decoration:underline dashed 2px;text-underline-offset:6px}
+html:not(.gl):not([data-wide]) :is(#field,.thought,#lengths button,#lengths span){color:#f3e6c8;text-shadow:0 1px 2px #1a100a,0 0 8px #1a100a,0 0 16px #1a100a}html:not(.gl):not([data-wide]) #field::placeholder{color:#f3e6c8}
+html:not(.gl) #words{text-shadow:0 0 14px #07151f,0 0 5px #07151f}
+/* ---- captions beside the things ---- */
+.cap{color:var(--cream);white-space:nowrap;display:flex;align-items:center;justify-content:center;font:500 calc(13px*var(--zc))/1.25 var(--song);letter-spacing:.05em;text-shadow:0 1px 1px rgba(10,6,2,.75),0 0 7px rgba(14,9,4,.8);transition:color 1s,text-shadow 1s}
+.cap b{font-weight:600}.cap[data-thing=phone]:not(.emboss){font-weight:600;text-shadow:0 1px 1px rgba(28,16,4,.9),0 0 3px rgba(40,24,6,.8),0 0 9px rgba(40,24,6,.85),0 0 16px rgba(40,24,6,.5)}
+.cap span{display:block;transform:var(--t,none)}
+.cap.dark{color:#2a1d12;text-shadow:0 1px 0 rgba(255,238,200,.28)}
+.cap.pencil{font:400 calc(13px*var(--zc))/1.15 var(--hand);color:var(--graphite);text-shadow:none;letter-spacing:.02em}
+.cap.emboss{font-family:var(--sans);font-weight:500;letter-spacing:.03em;color:#f0e4c6;text-shadow:0 -1px 0 rgba(3,16,9,.8),0 1px 1px rgba(170,220,180,.18)}
+.cap.brass{color:var(--brass);text-shadow:0 -1px 0 rgba(0,0,0,.85),0 1px 0 rgba(255,214,140,.14)}
+.cap.dial{font:600 calc(12px*var(--zc))/1.2 var(--song);letter-spacing:.02em;color:#ffefc4;text-shadow:0 0 6px #ff9d2e,0 0 2px #5a2600}
+.cap small{font-size:calc(12px*var(--zc));font-weight:400;opacity:.86;display:block;letter-spacing:.02em}
+[data-lamp=off] .cap{color:#c9d8e2;text-shadow:0 1px 2px #04090d,0 0 7px #04090d}
+[data-lamp=off] .cap.dial{color:#ffcf85;text-shadow:0 0 7px #ff8f1e}
+[data-lamp=off] .cap.pencil{color:#0c1116;text-shadow:none}
+.leader{height:1px;background:linear-gradient(90deg,rgba(243,230,200,.75),rgba(243,230,200,.25));transform-origin:0 0;pointer-events:none;transition:background 1s}
+[data-lamp=off] .leader{background:rgba(190,210,225,.4)}
+
+/* ---- listening ---- */
+[data-view=player] #view{opacity:1;transition:none}
+#words{display:flex;flex-direction:column;justify-content:center;text-align:center;font:400 26px/1.62 var(--hand);letter-spacing:.04em;color:var(--moon);line-break:strict}
+#words p{text-wrap:balance}
+#words p+p{margin-top:0}
+#words.wait{font-size:calc(21px*var(--z))}
+#words button{min-height:44px;font:500 16px/1 var(--song);color:var(--cream);align-self:center;margin-top:12px;border-bottom:1px dashed}
+#small{display:flex;align-items:baseline;justify-content:center;gap:26px;color:#b9cad5;font:500 calc(15px*var(--z))/44px var(--song);letter-spacing:.08em;opacity:0;animation:come 2.2s ease 4.2s forwards;text-shadow:0 0 9px #04090d,0 1px 2px #04090d}
+#small button{min-height:44px;min-width:52px;opacity:.95}
+#small i{font:400 calc(14px*var(--z))/44px "Baskerville",Georgia,serif;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.03em;color:#a9bbc7}
+[data-idle] #small{opacity:0!important;animation:none;transition:opacity 2s}
+@keyframes come{to{opacity:1}}
+
+/* ---- two panels: the radio seen from close by, and the flyleaf of a book ---- */
+dialog{border:0;padding:0;color:inherit;margin:auto auto 0;width:min(560px,100%);max-width:100%;zoom:var(--z);max-height:min(calc(86dvh/var(--z)),760px);overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain}
+dialog::-webkit-scrollbar{display:none}
+dialog::backdrop{background:radial-gradient(90% 60% at 30% 40%,rgba(12,8,4,.35),rgba(6,6,8,.78))}
+dialog[open]{animation:up .55s cubic-bezier(.2,.75,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+dialog h2{font:700 21px/1.3 var(--song);letter-spacing:.08em}
+dialog[data-sheet=sounds]{background:#5a3015;padding:14px 14px 0;box-shadow:0 -20px 60px #000,inset 0 2px 0 rgba(255,205,140,.28),inset 0 0 60px rgba(0,0,0,.55);border-radius:26px 26px 0 0}
+:root{--wood:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='500'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .16' numOctaves='4' seed='8'/%3E%3CfeColorMatrix values='0 0 0 0 .10 0 0 0 0 .04 0 0 0 0 .01 1.9 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='700' height='500' filter='url(%23a)'/%3E%3C/svg%3E")}
+dialog[data-sheet=sounds]{background:var(--wood) local,linear-gradient(100deg,#8a4e22,#5e3114 60%,#472410) local}
+.scale{position:relative;border-radius:14px;padding:16px 14px 8px;background:
+   radial-gradient(120% 70% at 50% 36%,rgba(255,170,60,.22),transparent 70%),#170c05;
+   box-shadow:inset 0 3px 14px #000,inset 0 0 0 1px rgba(255,190,100,.14),0 0 0 3px #3a2010,0 1px 0 4px rgba(255,205,140,.22)}
+.scale h2{color:#ffdca0;text-shadow:0 0 14px rgba(255,150,40,.55);display:flex;justify-content:space-between;align-items:baseline}
+.scale h2 small{font:400 13px/1 var(--song);letter-spacing:.03em;color:#dcb47a;text-shadow:none}
+.scale h3{font:500 13px/1 var(--song);letter-spacing:.06em;color:#dcb47a;display:flex;align-items:center;gap:10px;margin:18px 0 4px}
+.scale h3::after{content:"";flex:1;height:9px;background:repeating-linear-gradient(90deg,rgba(255,196,110,.7) 0 1px,transparent 1px 7px);-webkit-mask:linear-gradient(#000,#000) bottom/100% 5px no-repeat,repeating-linear-gradient(90deg,#000 0 1px,transparent 1px 35px);mask:linear-gradient(#000,#000) bottom/100% 5px no-repeat,repeating-linear-gradient(90deg,#000 0 1px,transparent 1px 35px)}
+.band{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+.st{display:flex;position:relative;border-bottom:1px solid rgba(255,190,110,.11)}
+.st>button{min-height:46px;text-align:left}
+.st>button:first-child{flex:1;min-width:0;font:500 16px/1.2 var(--song);letter-spacing:.03em;color:#e3c493;padding:8px 0 8px 10px;white-space:nowrap;transition:color .5s,text-shadow .5s}
+.st small{display:block;font:400 12px/1.25 var(--sans);letter-spacing:0;color:#bb976a;white-space:normal;margin-top:2px}
+.st>button:last-child:not(:first-child){font:400 13px/1 var(--song);color:#c69d67;width:40px;text-align:right;flex:none}
+.st>button:first-child::before{content:"";position:absolute;left:0;top:50%;height:0;width:2px;background:#ff5a2c;box-shadow:0 0 8px #ff6a30;transition:height .4s,top .4s}
+.st>[data-on]:first-child{color:#fff0c9;text-shadow:0 0 14px #ff9c33,0 0 3px rgba(255,170,70,.7)}
+.st>[data-on]:first-child small{color:#e8bd80}
+.st>[data-on]:first-child::before{top:9px;height:28px}
+.knob{position:sticky;bottom:0;display:block;width:calc(100% + 28px);margin:0 -14px;min-height:60px;background:var(--wood),linear-gradient(100deg,#7d451d,#4c2711);box-shadow:0 -10px 18px rgba(20,8,2,.55),inset 0 1px 0 rgba(255,205,140,.3);font:700 17px/60px var(--song);letter-spacing:.2em;text-indent:.2em;color:#fbe7bf;text-shadow:0 -1px 0 #1a0c04}
+dialog[data-sheet=voices]{color:#33261a;background:
+   radial-gradient(130% 90% at 12% 0,rgba(255,226,166,.5),transparent 60%),
+   linear-gradient(90deg,rgba(60,36,14,.5),rgba(60,36,14,0) 26px),#bfa67c;padding:26px 24px 0 40px;box-shadow:0 -20px 60px #000,inset 0 0 70px rgba(74,44,16,.42);border-radius:3px 12px 0 0}
+dialog[data-sheet=voices] h2{font:400 25px/1.3 var(--hand);letter-spacing:.04em}
+.eng{display:flex;gap:22px;margin:6px 0 8px;flex-wrap:wrap}
+.eng button{min-height:42px;font:500 14px/1 var(--song);color:#4b3825}
+.eng [data-on]{color:#7a2013;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1.5px}
+.vo{display:flex;border-top:1px solid rgba(70,44,18,.24)}
+.vo button{min-height:58px;text-align:left}
+.vo button:first-child{flex:1;font:700 18px/1.3 var(--song);padding:8px 0;position:relative}
+.vo small{display:block;font:400 13px/1.35 var(--sans);color:#4e3b28}
+.vo button:last-child{width:52px;text-align:right;font:500 14px/1 var(--song);color:#5a2a1b}
+.vo [data-on]{color:#7a2013}
+.vo [data-on]::before{content:"";position:absolute;left:-26px;top:-1px;width:12px;height:52px;background:linear-gradient(90deg,#8e2a1b,#6d1c11);clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);box-shadow:2px 3px 5px #000}
+dialog[data-sheet=voices]>[data-do=close]{display:block;position:sticky;bottom:0;background:linear-gradient(90deg,#84683f,#b0966b 7%,#b99f74 60%,#a68c62);width:calc(100% + 64px);margin:0 -24px 0 -40px;min-height:58px;border-top:1px solid rgba(70,44,18,.4);box-shadow:0 -10px 16px rgba(120,90,50,.35);font:700 17px/58px var(--song);letter-spacing:.2em;text-indent:.2em}
+dialog:not([data-sheet=sounds]):not([data-sheet=voices]){background:#bfa67c;color:#33261a;padding:24px}
+dialog:not([data-sheet=sounds]):not([data-sheet=voices])>button{min-height:48px;margin-right:20px;font-weight:600}
+[data-wide] dialog{margin:auto}[data-wide] dialog[data-sheet=sounds]{width:min(760px,96%);border-radius:26px;background-size:200% auto}[data-wide] .band{grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-wide] .st small{font-size:13px}[data-near] .band{grid-template-columns:repeat(2,minmax(0,1fr))}.st small{text-shadow:none!important}
+[data-wide] dialog[data-sheet=voices]{margin:auto auto auto calc(6vw/var(--z));width:460px;border-radius:3px 12px 12px 3px}
+[data-wide] #hello{font-size:calc(52px*var(--z));letter-spacing:.06em}[data-wide] #day{font-size:calc(15px*var(--z))}
+[data-wide] :is(#maybe,.thought){font:500 calc(18px*var(--z))/calc(42px*var(--z)) var(--song);letter-spacing:.04em}
+[data-wide] #say{font-weight:700;text-align:left}[data-wide] #say.thought{color:#2b1f18}[data-wide] #say.cap{justify-content:flex-start;font-size:16px}
+[data-wide] .cap{font-size:calc(15.5px*var(--z))}[data-wide] :is(.cap.pencil,.cap.dial){font-size:calc(14px*var(--z))}[data-wide] .cap.emboss{font-size:calc(14px*var(--z))}
+[data-wide] .near.cap:is(.emboss,.dial){font-size:13px;letter-spacing:0}
+[data-near] #lengths button{min-width:36px}
+[data-wide] .cap.brass{font-size:calc(16px*var(--z))}
+[data-wide] #lengths button{font-size:calc(21px*var(--z))}[data-wide] #lengths span{font-size:calc(16px*var(--z))}
+[data-wide] #start{font-size:calc(23px*var(--z))}
+[data-wide] #small{font-size:calc(17px*var(--z))}[data-wide] #small i{font-size:calc(16px*var(--z))}
+[data-wide] #words.wait{font-size:min(calc(30px*var(--z)),4vw)}
+/* what the lamp throws on the wall: laid out here, painted as light by the shader */
+#wall{transform-origin:0 0;pointer-events:none}
+#wall>*{position:absolute;white-space:nowrap}
+#ask{font:700 60px/1.15 var(--song);letter-spacing:.05em;color:#ffe6b4;text-shadow:0 0 22px rgba(255,180,80,.6)}
+#wall :is(#maybe,.thought){color:#ffe9c0;text-shadow:0 0 14px rgba(255,190,100,.6),0 1px 4px rgba(30,16,2,.8)}#wall #maybe{color:#dcc08a}
+html:not(.gl) #wall .thought:hover{color:#fff}
+[data-lamp=off] #wall>*{color:#b9cbd8;text-shadow:0 0 12px #04090d}
+/* a message is a slip of paper */
+#note{position:fixed;inset:calc(env(safe-area-inset-top) + 14px) auto auto 50%;transform:translate(-50%,-14px) rotate(-.6deg);width:max-content;max-width:88vw;background:linear-gradient(100deg,#e9d9b4,#d6c193);color:#33261a;font:500 calc(15px*var(--z))/1.5 var(--song);padding:9px 18px;box-shadow:0 8px 24px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.3) inset;opacity:0;pointer-events:none;transition:opacity .4s,transform .5s}
+#note[data-on]{opacity:1;transform:translate(-50%,0) rotate(-.6deg)}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
+</head>
+<body>
+<div id="scene"><canvas></canvas></div>
+<script type="module">
+import amo from 'amo';
+import { app, html, on, ui, clock, today, tellUser, redraw } from 'kit';
+
+const root = document.documentElement, scene = document.getElementById('scene'), canvas = scene.firstChild;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
+const run = (t, a, b) => ease(clamp((t - a) / (b - a)));
+
+/* ==== 1. The room. Everything is placed in units of the photograph (portrait 646×1400, landscape 1400×875).
+   A photograph never has the shape of the screen, so it lies on a net that gives way where nobody sees it: cloth and bare wall
+   stretch, the lower part of the pane and the front of the table draw together; lamp, telephone and radio keep their shape. ==== */
+let W = 1, H = 1, wide = false, X, Y, PX, PY; // units to pixels: X, Y at home; PX, PY at the window
+const curve = (xs, ys) => { // a smooth line through the points that never turns back
+  const n = xs.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+  for (let i = 0; i < n; i++) m.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+  return x => { let i = 0; while (i < n - 2 && x > xs[i + 1]) i++; const h = xs[i + 1] - xs[i], t = (x - xs[i]) / h, a = t * t, b = a * t;
+    return (2 * b - 3 * a + 1) * ys[i] + (b - 2 * a + t) * h * m[i] + (3 * a - 2 * b) * ys[i + 1] + (b - a) * h * m[i + 1]; };
+};
+const stack = (xs, parts, from) => { const ys = [from]; parts.forEach((p, i) => ys.push(ys[i] + p * (xs[i + 1] - xs[i]))); return curve(xs, ys); };
+let z = 1, zc = 1, near = false, S = 1; // z: how much the type has grown; near: a window between phone and laptop
+function survey() {
+  W = innerWidth; H = innerHeight; wide = W >= H || W >= 600 && W / H >= .78;
+  if (!wide) {
+    z = clamp(Math.min(W / 430, H / 930), 1, 1.7); near = false;
+    const w1 = W / 646, s = w1 * clamp((H - 222 * z) / (741 * w1), .87, 1), short = H / W < 1.9, crop = short ? 52 : 30, c = short ? .94 : 1; S = s;
+    const f = clamp((H - s * (178 - crop + 488 * c) - Math.max(200 * z, .335 * H)) / (s * 391), .4, 1);
+    const used = s * (178 - crop + 488 * c + f * 391);
+    X = x => x * w1; const low = Math.max(.5 * s, (H - used) / 343); Y = stack([0, 158, 178, 372, 400, 835, 860, 1057, 1400], [s, s, s * f, s * c, s * c, s * c, s * f, low], -crop * s);
+    const n = .94 * W / 335; PX = x => (x - 298) * n + W / 2; PY = y => (y - 16) * n;
+  } else {
+    /* The bed must stay wide enough to write on and the window must be seen. Where the window is too narrow for both, the room is
+       seen from a step further back, and the sky, the lamp's foot and the front of the table become taller. */
+    z = clamp(Math.min(W / 1280, H / 800), 1, 2);
+    const full = H / 875, bedW = clamp(W * .345, 262, 300), s = Math.min(full, Math.max((W - bedW) / 780, Math.min(.85 * full, (W - bedW) / 712))); S = s; near = s < .86;
+    const over = W / s - 1400, a = s < full ? bedW / 330 / s : Math.max(clamp(1.42 + (over > 0 ? over / 330 : over / 250), 1.1, 2.6), bedW / 330 / s);
+    const xs = [0, 330, 375, 1055, 1120, 1290, 1400], parts = [s * a, s, s, s, s * .74, s];
+    const end = parts.reduce((q, p, i) => q + p * (xs[i + 1] - xs[i]), 0), k = Math.max(1, W / end), more = H - 875 * s;
+    X = stack(xs, parts.map(p => p * k), 0);
+    Y = more < 1 ? y => y * s : stack([0, 97, 103, 172, 180, 378, 385, 472, 480, 688, 698, 875], [s, s, s + more * .30 / 69, s, s, s, s + more * .14 / 87, s, s, s, s + more * .56 / 177], 0);
+    const n = Math.max(.46 * W / 385, H / 640); PX = x => (x - 926) * n + W / 2; PY = y => y * n;
+  }
+  root.toggleAttribute('data-wide', wide); root.toggleAttribute('data-near', near); zc = wide ? z : W < 600 ? z : clamp(W / 560, z, 1.6); root.style.setProperty('--z', z.toFixed(3)); root.style.setProperty('--zc', zc.toFixed(3));
+}
+const pane = () => wide ? [733, 0, 1100, 385] : [141, 0, 447, 462];
+
+/* ==== 2. The words. ==== */
+const at = (x, y, w, h, more = '') => `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;${more}`;
+const over = (x0, y0, x1, y1, more) => { let a = X(x0), b = Y(y0), w = X(x1) - a, h = Y(y1) - b; if (h < 42) { b -= (42 - h) / 2; h = 42; } if (w < 44) { a -= (44 - w) / 2; w = 44; } return at(a, b, w, h, more); };
+const names = p => [p.music, p.nature].map(id => amo.soundOf(id)).filter(Boolean).map(s => s.name);
+const soundName = () => names(amo.prefs)[0] || '安静';
+const lines = (text, most) => { // whole phrases on a line; a comma stays with what it follows
+  const out = [];
+  for (const row of text.split('\n')) { let line = ''; for (const p of row.match(/[^，。；：？！、…,.;:?!]+[，。；：？！、…,.;:?!”’」]*|[，。；：？！、…]+/g) || []) { if (line && (line + p).replace(/[，。]$/, '').length > most) { out.push(line); line = ''; } line += p; } if (line) out.push(line); }
+  return out;
+};
+const field = () => html`<textarea id="field" data-ink="thread" data-bind="text" data-enter="start" maxlength="500" enterkeyhint="go" aria-label="想说的话" placeholder="把今天放在枕头上，
+写一句就好，不写也可以" style="${bed.field}"></textarea><div id="mirror" aria-hidden="true" style="${bed.field}"></div>`;
+let bed = {};
+function makeBed() {
+  if (!wide) {
+    const low = H - 12 * z, tight = H - Y(1057) < 235 * z, st = (tight ? 48 : 54) * z, w = Math.min(310 * z, W - 56);
+    const y1 = low - st, y2 = y1 - (tight ? 42 : 46) * z, y3 = y2 - (tight ? 38 : 42) * z, y4 = y3 - 62 * z, m = 24 * z, wl = Math.min(W - 36, 430 * z);
+    bed = { start: at((W - w) / 2, y1, w, st, `line-height:${st}px`), lengths: at(z > 1.05 ? (W - wl) / 2 : 12, y2, wl, 40 * z, 'justify-content:space-between'), ideas: at(m, y3, W - 2 * m, 40 * z, `gap:${(W < 380 ? 11 : 17) * z}px`), field: at(m, y4, X(490) - m, 60 * z, `font-size:${19 * z}px;line-height:${30 * z}px`), say: at(W - 74 * zc, y4 + 8 * z, 62 * zc, 44 * z) };
+  } else {
+    const x = near ? 24 : Math.max(34, X(0) + .03 * W), beside = X(322) - x - 58 * z > 270 * z, right = X(beside ? 322 : 332), w = beside ? right - x - 58 * z : right - x - 4, size = Math.min(24 * z, w / 11.6), lh = 37 * z, st = 64 * z;
+    const y1 = H - Math.max(26, .045 * H) - st, y2 = Math.min(Y(700) + 20, y1 - 50 * z), y0 = Math.min(Y(530), y2 - 2 * lh - (beside ? 12 : 48));
+    bed = { beside, field: at(x, y0, w, 2 * lh, `font-size:${size.toFixed(1)}px;line-height:${lh}px`), say: beside ? at(right - 50 * z, y0 + 32 * z, 70 * z, 42 * z) : at(x, y0 + 2 * lh + 3, 70, 42), lengths: at(x - 10, y2, Math.min(338 * z, X(338) - x), 42 * z, 'justify-content:space-between'), start: at(x - 8, y1, Math.min(330 * z, X(325) - x), st, `line-height:${st}px`) };
+  }
+}
+/* the wall: the question and the ideas, thrown there by the lamp. In coordinates of their own, a little aslant. */
+const LEAN = [.9985, -.0545, -.075, .9985];
+function makeWall() {
+  const x = near ? 26 : Math.max(38, .033 * W), step = 42 * z, fs = 18 * z, floor = Y(335) - 10, room = X(338) - x, gap = 20 * z;
+  const long = s => s.length * fs * 1.04, spots = []; let cx = 0, row = 0;
+  const rows = floor > 330 * z ? 4 : floor < 236 * z ? 2 : 3;
+  for (const [i, t] of [['maybe', '也许是……'], ...amo.ideas.map((q, j) => [j, q.name])]) { const w = long(t); if (cx && cx + w > room) { cx = 0; row++; } if (row >= rows) break; spots.push({ i, t, x: cx, row, w }); cx += w + gap; }
+  const deep = (row >= rows ? rows : row + 1) * step, size = Math.min((X(near ? 575 : 545) - x) / 6.7, (floor - deep - 34) / 1.54, 104 * z), top = Math.max(size * .30 + 22, Math.min(floor - deep - size * 1.40, .115 * H));
+  return { x, top, size, step, spots, first: size * 1.36 };
+}
+const later = (what, thing, cls, style, inner) => html`<button class="${cls}" data-do="later" data-arg="${what}" data-thing="${thing}" aria-label="${what}" style="${style}"><span>${inner || what}</span></button>`;
+const ask = () => amo.late ? '今晚怎么样？' : '现在怎么样？';
+const views = {
+  home() {
+    const p = amo.prefs, t = today(), voice = amo.voice ? amo.voice.name : '';
+    let room = W / z - 40; const ideas = wide ? amo.ideas : amo.ideas.filter((x, i) => (room -= x.name.length * 14 + (W < 380 ? 11 : 17)) > 0 || i < 3).slice(0, 4), small = !wide && Y(182) + 62 * zc > Y(386);
+    makeBed();
+    const g = pane(), gr = Math.min(W, X(g[2])), gx = (X(g[0]) + gr) / 2, wall = wide && makeWall(), slim = near ? ' near' : '', beside = X(1003) + 80 * z < W;
+    const things = wide ? html`
+      ${later('和 Amo 通话', 'phone', 'cap emboss' + slim, over(585, 484, 790, 614, `--t:translate(${(X(685) - X(687)).toFixed(1)}px,${(Y(594) - Y(549)).toFixed(1)}px)`))}
+      <button class="cap dial${slim}" data-sheet="sounds" data-thing="radio" aria-label="背景声：${names(p).join('、') || '不放'}" style="${over(812, 494, 921, 608, `--t:translateY(${(Y(535) - Y(551)).toFixed(1)}px)`)}"><span>${soundName()}</span></button>
+      ${beside ? html`<div class="leader" style="${at(X(972), Y(556), X(1000) - X(972), 1)}"></div>` : ''}
+      ${beside ? later('只听声音', 'radio', 'cap', at(X(1003), Y(556) - 22, 76 * z, 44)) : later('只听声音', 'radio', 'cap', at(Math.min(X(978), W - 44), Y(556) - 24, 42, 48), html`只听<br>声音`)}
+      ${later('听过的', 'photos', 'cap', over(716, 612, 950, 680, 'align-items:flex-end;padding-bottom:2px'))}
+      ${later('日记', 'book', 'cap pencil', over(376, 594, 514, 658, '--t:translate(5px,-5px) rotate(-3deg) skewX(-10deg)'), near ? '日记' : html`${t.date}　日记`)}
+      ${later('打字聊聊', 'pencil', 'cap', over(518, 602, 660, 680, 'align-items:flex-end;padding-bottom:2px'))}
+      ${later('设置', 'drawer', 'cap brass', over(600, 716, 740, 806))}
+      <button class="cap brass" data-sheet="voices" data-thing="head" style="${at((near ? 24 : Math.max(34, .03 * W)) - 2, Y(near ? 372 : 400), near ? X(335) - 24 : 260 * z, 46, 'justify-content:flex-start')}"><span>${voice} 的声音，在枕边陪你</span></button>
+      ` : html`
+      ${later('和 Amo 通话', 'phone', 'cap', over(222, 572, 405, 744, `align-items:flex-start;--t:translate(${X(30).toFixed(1)}px,-1px) rotate(-7deg)`))}
+      <button class="cap dial" data-sheet="sounds" data-thing="radio" aria-label="背景声：${names(p).join('、') || '不放'}" style="${over(406, 606, 540, 706, `--t:translate(${(-X(4)).toFixed(1)}px,${(Y(645) - Y(656)).toFixed(1)}px) rotate(2deg)`)}"><span>${soundName()}</span></button>
+      ${later('只听声音', 'radio', 'cap', at(X(478) - 36 * zc, Y(604) - 45, 72 * zc, 42, 'align-items:flex-end'))}
+      ${later('听过的', 'photos', 'cap', over(425, 714, 646, 800, 'align-items:flex-end;justify-content:flex-end;padding-right:14px'))}
+      ${later('日记', 'book', 'cap pencil', over(200, 768, 352, 856, '--t:translate(13px,-1px) rotate(14deg) skewX(-24deg)'), html`${t.date}<br>日记`)}
+      ${later('打字聊聊', 'pencil', 'cap', over(352, 748, 510, 846, 'align-items:flex-end;--t:translate(17px,-2px) rotate(-11deg)'))}
+      ${later('设置', 'drawer', 'cap brass', over(410, 850, 620, 925))}
+      <button class="cap brass" data-sheet="voices" data-thing="books" style="${over(340, small ? 955 : 985, 640, small ? 1080 : 1110)}"><span><b>${voice} 的声音</b><small>换个人念给你听</small></span></button>`;
+    return html`<button class="hit" data-do="lamp" aria-label="${lampOn ? '关灯' : '开灯'}" style="${wide ? over(385, 185, 616, 596) : over(74, 392, 222, 762)}"></button>
+      <p id="day" style="${small ? at(X(262), Y(182) + 37 * z, X(442) - X(262), 20) : at(gx - 150, wide ? Y(212) + 78 * z : Y(182) + 40 * zc, 300, 24)}">${t.date}　${small ? '' : t.day}${wide ? '' : html`${small ? '' : '　'}${t.time}`}</p>
+      ${wide ? html`<p id="hello" data-pane style="${at(gx - 150, Y(212), 300, 70 * z)}">${t.time}</p>` : html`<h1 id="hello" data-pane style="${at(gx - 150 * zc, Y(182) - 2, 300 * zc, 36 * zc, `font-size:${Math.min(27 * zc, (X(g[2]) - X(g[0])) / 7.2).toFixed(1)}px`)}">${ask()}</h1>`}
+      ${wide ? html`<div id="wall" style="${at(wall.x, wall.top, 10, 10, `transform:matrix(${LEAN.join()},0,0)`)}"><h1 id="ask" data-beam style="left:0;top:0;font-size:${wall.size.toFixed(1)}px">${ask()}</h1>${wall.spots.map(q => q.i === 'maybe' ? html`<p id="maybe" data-beam style="left:0;top:${wall.first.toFixed(1)}px">${q.t}</p>` : html`<button class="thought" data-beam data-do="idea" data-arg="${q.i}" ${on(ui.text === amo.ideas[q.i].text)} style="left:${q.x.toFixed(1)}px;top:${(wall.first + q.row * wall.step).toFixed(1)}px">${q.t}</button>`)}</div>` : ''}
+      ${things}${field()}
+      <button class="${bed.beside ? 'thought' : 'cap'}" id="say" ${raw_ink(bed.beside)} data-do="dictate" style="${bed.say}">${amo.mic ? '听着呢…' : '用说的'}</button>
+      ${wide ? '' : html`<div id="ideas" style="${bed.ideas}">${ideas.map((x, i) => html`<button class="thought" data-ink="thread" data-do="idea" data-arg="${i}" ${on(ui.text === x.text)}>${x.name}</button>`)}</div>`}
+      <div id="lengths" role="group" aria-label="多长" style="${bed.lengths}">${amo.lengths.map(n => html`<button data-ink="thread" data-do="length" data-arg="${n}" aria-label="${n} 分钟" ${on(p.length === n)}>${n}</button>`)}<span data-ink="thread">分钟</span></div>
+      <button id="start" data-ink="light" data-do="start" style="${bed.start}">躺下，开始冥想</button>`;
+  },
+  player() {
+    const n = amo.now; if (!n) return '';
+    const seg = n.line >= 0 && n.track.segs ? n.track.segs[n.line].t : '', g = pane();
+    const said = seg ? [wide ? 13 : 10, wide ? 17 : 13, wide ? 13 : 10].map(m => lines(seg, m)).find((l, i) => l.length < 4 || i === 2) : lines('先听一会儿音乐，正在为你写…', wide ? 20 : 8);
+    const x0 = Math.max(16, PX(g[0]) + 8), x1 = Math.min(W - 16, PX(g[2]) - 8), y0 = PY(wide ? 105 : 158), y1 = PY(wide ? 345 : 392);
+    const long = Math.max(...said.map(x => x.length)), size = wide ? Math.min(42 * z, (x1 - x0) / (Math.min(long, 17) * 1.04 + .3), Math.max(30, W * .033)) : Math.min(27 * z, (x1 - x0) / (Math.min(long, 14) * 1.05 + .3));
+    const done = n.state === 'ended', failed = n.state === 'failed';
+    return html`<div id="words" class="${seg ? '' : 'wait'}" style="${at(x0, y0, x1 - x0, y1 - y0, seg ? `font-size:${size.toFixed(1)}px` : '')}">${failed ? html`<p data-pane>这次没写出来。</p><button data-do="again" data-arg="same">再试一次</button>` : said.map(w => html`<p data-pane>${w}</p>`)}</div>
+      <div id="small" style="${at(0, H - (wide ? 70 : 68) * Math.sqrt(z), W, 44)}"><button data-do="toggle">${n.state === 'playing' || n.state === 'writing' ? '暂停' : done ? '再听一遍' : '继续'}</button><i>${clock(n.time)}${n.total ? ' / ' + clock(n.total) : ''}</i><button data-do="stop">结束</button></div>`;
+  },
+};
+function raw_ink(yes) { return yes ? RAW : ''; }
+const RAW = on(false).constructor ? new (on(false).constructor)('data-ink="thread"') : '';
+
+const station = (kind, s, p) => html`<div class="st" data-key="${s.id}"><button data-do="${kind}" data-arg="${s.id}" ${on(p[kind] === s.id)}>${s.name}<small>${s.about}</small></button><button data-do="try-sound" data-arg="${s.id}" aria-label="试听${s.name}">${amo.trying === s.id ? '停' : '试听'}</button></div>`;
+const sheets = {
+  sounds() {
+    const p = amo.prefs;
+    return html`<div class="scale"><h2>背景声<small>${names(p).join('，') || '安静'}</small></h2>${['music', 'nature'].map(kind => html`<h3>${kind === 'music' ? '音乐' : '自然声'}</h3><div class="band">${amo.sounds.filter(s => s.kind === kind).map(s => station(kind, s, p))}<div class="st"><button data-do="${kind}" data-arg="" ${on(!p[kind])}>${kind === 'music' ? '不放音乐' : '不放自然声'}</button></div></div>`)}</div><button class="knob" data-do="close">好了</button>`;
+  },
+  voices() {
+    const p = amo.prefs, e = amo.engineOf(p.engine);
+    return html`<h2>今晚谁来念</h2><div class="eng">${amo.engines.map(x => html`<button data-do="engine" data-arg="${x.id}" ${on(x.id === p.engine)}>${x.name}</button>`)}</div>${(e ? e.voices : []).map(v => html`<div class="vo" data-key="${v.id}"><button data-do="voice" data-arg="${v.engine}/${v.id}" ${on(v === amo.voice)}>${v.name}<small>${v.about}</small></button><button data-do="try-voice" data-arg="${v.engine}/${v.id}" aria-label="试听${v.name}">${amo.trying === v.engine + '/' + v.id ? '停' : '试听'}</button></div>`)}<button data-do="close">好了</button>`;
+  },
+};
+
+/* ==== 3. Thread and breath: the page's own text, painted into two pictures that the shader lays into the cloth and onto the glass. ==== */
+const cloth = document.createElement('canvas'), glass = document.createElement('canvas'), ci = cloth.getContext('2d'), gi = glass.getContext('2d');
+let scale = 1, clothNew = true, glassNew = true;
+const letters = el => { // every character with its place on the screen
+  const out = [], range = document.createRange(), walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), cs = getComputedStyle(el), font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  ci.font = font; const up = ci.measureText('国').fontBoundingBoxAscent, down = ci.measureText('国').fontBoundingBoxDescent;
+  while (walk.nextNode()) { const t = walk.currentNode; let i = 0;
+    for (const c of t.data) { range.setStart(t, i); range.setEnd(t, i += c.length); const r = range.getBoundingClientRect(); if (r.width && c.trim()) out.push({ c, x: r.left, w: r.width, y: r.top + (r.height - up - down) / 2 + up, top: r.top, bottom: r.bottom, font, size: parseFloat(cs.fontSize) }); } }
+  return out;
+};
+const lift = () => root.hasAttribute('data-keys') ? parseFloat(root.style.getPropertyValue('--lift')) || 0 : 0;
+function sew() {
+  if (!GL || ui.view !== 'home') return;
+  const dy = lift(); ci.setTransform(1, 0, 0, 1, 0, 0); ci.globalCompositeOperation = 'source-over'; ci.fillStyle = '#000'; ci.fillRect(0, 0, cloth.width, cloth.height);
+  ci.setTransform(scale, 0, 0, scale, 0, 0); ci.globalCompositeOperation = 'lighter';
+  const put = (list, colour, fat = 0) => { ci.fillStyle = ci.strokeStyle = colour; ci.lineWidth = fat; ci.lineJoin = 'round'; for (const l of list) { ci.font = l.font; ci.fillText(l.c, l.x, l.y); if (fat) ci.strokeText(l.c, l.x, l.y); } };
+  const box = document.getElementById('field'), mirror = document.getElementById('mirror');
+  if (!box) return;
+  const stitch = (x0, y0, x1, y1, colour, w = 1.6) => { ci.strokeStyle = colour; ci.lineWidth = w; ci.lineCap = 'round'; ci.setLineDash([5, 4.5]); ci.beginPath(); ci.moveTo(x0, y0); ci.lineTo(x1, y1); ci.stroke(); ci.setLineDash([]); };
+  { // the field: a copy of it that can be measured
+    const cs = getComputedStyle(box); mirror.style.font = cs.font; mirror.style.letterSpacing = cs.letterSpacing; mirror.style.whiteSpace = 'pre-wrap'; mirror.style.wordBreak = 'break-word'; mirror.style.overflow = 'hidden';
+    mirror.textContent = box.value || box.placeholder;
+    const r = box.getBoundingClientRect(), step = parseFloat(cs.lineHeight);
+    ci.save(); ci.beginPath(); ci.rect(r.left - 4, r.top - 2, r.width + 8, r.height + 5); ci.clip();
+    put(letters(mirror).map(l => ({ ...l, y: l.y - box.scrollTop })), box.value ? '#f00' : '#d20000', .5); ci.restore();
+    for (let y = r.top + step; y < r.bottom + 3; y += step) stitch(r.left, y - 1.5, r.right - 6, y - 1.5, box === document.activeElement ? '#0f0' : '#008a00', 1.4);
+  }
+  const k = z * (wide ? 1.08 : 1);
+  for (const el of document.querySelectorAll('#view [data-ink]')) {
+    if (el === box) continue;
+    put(letters(el), el.dataset.ink === 'light' ? '#00f' : '#f00', el.dataset.ink === 'light' ? 0 : .45);
+    if (el.hasAttribute('data-on')) {
+      const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      if (el.dataset.do === 'length') { ci.strokeStyle = '#0f0'; ci.lineWidth = 2.1; ci.lineCap = 'round'; ci.setLineDash([4.6, 4]); ci.beginPath(); ci.ellipse(cx, cy, 17.5 * k, 15.5 * k, -.2, 0, 7); ci.stroke(); ci.setLineDash([]); }
+      else stitch(r.left, r.bottom - 8, r.right, r.bottom - 8, '#0f0', 2);
+    }
+  }
+  if (dy) { /* the page is lifted for the keyboard: paint where it lies without that */ const copy = document.createElement('canvas'); copy.width = cloth.width; copy.height = cloth.height; copy.getContext('2d').drawImage(cloth, 0, 0); ci.setTransform(1, 0, 0, 1, 0, 0); ci.globalCompositeOperation = 'source-over'; ci.fillStyle = '#000'; ci.fillRect(0, 0, cloth.width, cloth.height); ci.drawImage(copy, 0, dy * scale); }
+  if (wide) { ci.setTransform(1, 0, 0, 1, 0, 0); ci.globalCompositeOperation = 'lighter'; ci.drawImage(shine(), 0, 0); }
+  const s = document.getElementById('start').getBoundingClientRect(); label = [s.left, s.top + dy, s.width, s.height];
+  clothNew = true; still();
+}
+/* the slide in the lamp: red is the light of the letters, green the glow around them, blue what is chosen or pointed at */
+let slide = null, slideKey = '', warm = null;
+function shine() {
+  const wall = document.getElementById('wall'), all = [...wall.querySelectorAll('[data-beam]')], key1 = W + 'x' + H + scale + all.map(e => e.textContent + e.style.cssText + e.hasAttribute('data-on') + (e === warm)).join();
+  if (key1 === slideKey) return slide; slideKey = key1;
+  slide ||= document.createElement('canvas'); slide.width = cloth.width; slide.height = Math.max(1, Math.ceil(Y(400) * scale));
+  const x = slide.getContext('2d'), [a, b, c, d] = LEAN.map(v => v * scale); x.fillStyle = '#000'; x.fillRect(0, 0, slide.width, slide.height); x.globalCompositeOperation = 'lighter';
+  x.setTransform(a, b, c, d, wall.offsetLeft * scale, wall.offsetTop * scale);
+  for (const el of all) {
+    const cs = getComputedStyle(el), size = parseFloat(cs.fontSize), big = el.id === 'ask', dim = el.id === 'maybe', lit = el === warm || el.hasAttribute('data-on'), list = [...el.textContent]; let left = el.offsetLeft; const base = el.offsetTop + el.offsetHeight / 2 + size * .36;
+    list.forEach((ch, i) => { // the light spreads on its way: what is further from the lamp is a little larger
+      const q = big ? size * (1.09 - .16 * i / (list.length - 1)) : size, w = q * (big ? 1.05 : 1.04); x.font = `${cs.fontWeight} ${q}px ${cs.fontFamily}`;
+            x.setTransform(a, b, c, d, wall.offsetLeft * scale - 20000, wall.offsetTop * scale); x.shadowOffsetX = 20000; x.fillStyle = '#000'; // only the soft shadow of the letter falls on the slide
+      const cast = (colour, blur) => { x.shadowColor = colour; x.shadowBlur = blur * scale; x.fillText(ch, left, base); };
+      cast(dim ? '#b80000' : '#f00', big ? size * (.05 - .006 * i) : size * .045); if (!big) cast(dim ? '#400000' : '#900000', size * .03);
+      if (lit) cast('#00f', size * .08);
+      cast(lit ? '#0f0' : dim ? '#006000' : '#00b000', big ? size * .5 : size * .9);
+      x.shadowColor = 'transparent'; x.shadowBlur = x.shadowOffsetX = 0; x.setTransform(a, b, c, d, wall.offsetLeft * scale, wall.offsetTop * scale);
+      left += w; });
+    if (el.hasAttribute('data-on')) { x.fillStyle = '#f0f'; x.fillRect(el.offsetLeft, base + size * .34, left - el.offsetLeft, 1.6 * z); }
+  }
+  return slide;
+}
+let label = [0, 0, 1, 1];
+/* the pane: words that a finger wrote into the mist. They come stroke by stroke, water runs from them, and the mist closes over them. */
+let written = [], key = '', trail = [], drips = [], paneUntil = 0;
+function write(again) {
+  if (!GL) return;
+  const els = [...document.querySelectorAll('#view [data-pane]')], now = performance.now(), k = ui.view + W + 'x' + H + els.map(e => e.textContent).join('|');
+  if (k === key && !again) return;
+  key = k;
+  const first = ui.view === 'player' && now - turned < 6500, start = first ? turned + 6200 : now + (written.length ? 700 : 250), dy = lift();
+  for (const w of written) w.gone = Math.min(w.gone, now);
+  let i = 0; const born = [];
+  for (const el of els) for (const l of letters(el)) born.push({ ...l, y: l.y + dy, fat: .03 + .03 * Math.random(), tilt: (Math.random() - .5) * .07, hop: (Math.random() - .5) * l.size * .05, view: ui.view, born: start + 85 * i++, gone: Infinity });
+  written = written.filter(w => now - w.gone < 1400 && w.view === ui.view).concat(born);
+  drips = drips.filter(d => now - d.born < 9000 && d.view === ui.view);
+  for (let n = 0; n < Math.min(wide ? 2 : 3, born.length / 2); n++) { const l = born[Math.floor((n + .2 + Math.random() * .7) * born.length / (wide && ui.view === 'home' ? 2 : 3))]; if (l && !/[，。？！…]/.test(l.c)) drips.push({ x: l.x + l.w * (.25 + Math.random() * .5), y: l.y - l.size * .02, r: l.size * .035 + .5, long: l.size * (ui.view === 'home' ? .16 + Math.random() * .2 : .4 + Math.random() * .8), born: l.born + 500, of: l, view: ui.view }); }
+  paneUntil = Math.max(paneUntil, start + 85 * i + 8500);
+}
+function breathe(now) { // draws the pane's picture; only while something on it changes
+  if (now > paneUntil && !glassNew) return;
+  gi.setTransform(1, 0, 0, 1, 0, 0); gi.globalCompositeOperation = 'source-over'; gi.fillStyle = '#000'; gi.fillRect(0, 0, glass.width, glass.height); gi.setTransform(scale, 0, 0, scale, 0, 0); gi.globalCompositeOperation = 'lighter';
+  const puff = (x, y, rx, ry, a) => { gi.save(); gi.translate(x, y); gi.scale(rx, ry); const q = gi.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(0,255,0,${a})`); q.addColorStop(.55, `rgba(0,255,0,${a * .8})`); q.addColorStop(1, 'rgba(0,255,0,0)'); gi.fillStyle = q; gi.fillRect(-1, -1, 2, 2); gi.restore(); };
+  if (ui.view === 'home' && written.length) { const l = written.filter(w => w.gone === Infinity); if (l.length) { const x0 = l[0].x, x1 = l[l.length - 1].x + l[0].w, y = l[0].y - l[0].size * .3; puff((x0 + x1) / 2, y, wide ? l[0].size * 2.9 : (x1 - x0) * .86, l[0].size * (wide ? 2 : 2.5), .98 * run(now, l[0].born - 700, l[0].born + 300)); } }
+  gi.lineJoin = gi.lineCap = 'round';
+  for (const w of written) { const a = clamp((now - w.born) / 420) * (1 - clamp((now - w.gone) / 1300)); if (a <= 0) continue; gi.globalAlpha = a; gi.fillStyle = gi.strokeStyle = '#f00'; gi.lineWidth = w.size * w.fat; gi.font = w.font; gi.save(); gi.translate(w.x + w.w / 2, w.y + w.hop); gi.rotate(w.tilt); gi.fillText(w.c, -w.w / 2, 0); gi.strokeText(w.c, -w.w / 2, 0); gi.restore(); }
+  for (const d of drips) { const k = 1 - Math.exp(-(now - d.born) / 2600), a = (1 - clamp((now - d.of.gone) / 1300)); if (now < d.born || a <= 0) continue; gi.globalAlpha = .62 * a; gi.strokeStyle = '#f00'; gi.lineWidth = d.r * 1.5; gi.beginPath(); gi.moveTo(d.x, d.y); gi.lineTo(d.x + Math.sin(d.long) * 1.2, d.y + d.long * k); gi.stroke(); gi.globalAlpha = .95 * a; gi.beginPath(); gi.arc(d.x + Math.sin(d.long) * 1.2, d.y + d.long * k, d.r * 1.55, 0, 7); gi.fillStyle = '#f00'; gi.fill(); }
+  gi.globalAlpha = 1;
+  trail = trail.filter(p => now - p.t < 9000);
+  for (const p of trail) puff(p.x, p.y, 54, 54, .3 * (1 - (now - p.t) / 9000));
+  gi.lineWidth = wide ? 13 : 11;
+  for (const p of trail) { if (!p.from) continue; gi.strokeStyle = `rgba(255,0,0,${.85 * (1 - clamp((now - p.t - 4500) / 4500))})`; gi.beginPath(); gi.moveTo(p.from.x, p.from.y); gi.lineTo(p.x, p.y); gi.stroke(); }
+  glassNew = true;
+}
+
+/* ==== 4. Light. ==== */
+const VERT = `attribute vec2 uv,home,near;uniform vec2 size;uniform float e;uniform vec2 sway;varying vec2 q,h,n;uniform vec2 pic;
+void main(){q=uv*pic;h=home;n=near;vec2 p=mix(home,near,e);float d=mix(.35+.65*smoothstep(.55,1.,uv.y),.5,e);p+=sway*d;gl_Position=vec4(p.x/size.x*2.-1.,1.-p.y/size.y*2.,0.,1.);}`;
+const FRAG = `precision highp float;
+varying vec2 q,h,n;uniform vec2 pic,size;uniform sampler2D tOn,tOff,tSoft,tInk,tGlass;
+uniform float t,lamp,heat,expo,e,ink,fog,rain,wide,which,press,dial,glow,voice,music;uniform vec4 lab,box,more;uniform vec2 push,bulb,moonAt;uniform float water,spin;
+float hash(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+float grain(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 hash3(float p){vec3 a=fract(vec3(p)*vec3(.1031,.11369,.13787));a+=dot(a,a.yzx+19.19);return fract(vec3((a.x+a.y)*a.z,(a.x+a.z)*a.y,(a.y+a.z)*a.x));}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+vec3 lin(vec3 c){return c*c*(.7+.3*c);}
+vec3 softOn(vec2 p){vec2 u=clamp(p/pic,.004,.996);return lin(texture2D(tSoft,vec2(u.x,u.y*.496)).rgb);}
+vec3 softOff(vec2 p){vec2 u=clamp(p/pic,.004,.996);return lin(texture2D(tSoft,vec2(u.x,.504+u.y*.496)).rgb);}
+float lum(vec3 c){return dot(c,vec3(.25,.65,.1));}
+float paneMask(vec2 p){
+  if(wide>.5)return smoothstep(-1.,1.5,p.x-734.)*smoothstep(-1.,1.5,1096.-p.x)*smoothstep(-1.,1.5,383.-p.y);
+  float g=min(min(p.x-mix(141.,153.,p.y/390.),mix(449.,444.,p.y/460.)-p.x),480.-(p.x-262.)*.11-p.y);
+  float shade=min(p.y-388.-2.*abs(p.x-182.)/65.,248.+(p.y-395.)*.27-p.x);
+  return smoothstep(-.5,1.5,g)*(1.-smoothstep(-2.,.5,shade));}
+/* rain on the pane: drops that sit, drops that run and leave a clean track */
+float saw(float b,float x){return smoothstep(0.,b,x)*smoothstep(1.,b,x);}
+vec2 runners(vec2 u,float t){vec2 U=u;u.y+=-t*.75;vec2 a=vec2(6.,1.),g=a*2.;vec2 id=floor(u*g);float cs=hash(vec2(id.x,7.));u.y+=cs;id=floor(u*g);vec3 r=hash3(id.x*35.2+id.y*2376.1);vec2 s=fract(u*g)-vec2(.5,0.);
+  float x=r.x-.5;float y=U.y*20.;float w=sin(y+sin(y));x+=w*(.5-abs(x))*(r.z-.5);x*=.7;float ti=fract(t+r.z);y=(saw(.85,ti)-.5)*.9+.5;vec2 p=vec2(x,1.-y);s.y=1.-s.y;
+  float d=length((s-p)*a.yx);float m=smoothstep(.4,0.,d);float R=sqrt(smoothstep(1.,y,1.-s.y));float c=abs(s.x-x);float tr=smoothstep(.23*R,.15*R*R,c);float f=smoothstep(-.02,.02,(1.-s.y)-y);tr*=f*R*R;
+  y=U.y;float t2=smoothstep(.2*R,0.,c);float dr=max(0.,(sin(y*(1.-y)*120.)-s.y))*t2*f*r.z;y=fract(y*10.)+(s.y-.5);float dd=length(s-vec2(x,y));dr=smoothstep(.3,0.,dd);return vec2(m+dr*R*f,tr);}
+float sit(vec2 u,float t){u*=34.;vec2 id=floor(u);u=fract(u)-.5;vec3 r=hash3(id.x*107.45+id.y*3543.654);float d=length(u-(r.xy-.5)*.7);return smoothstep(.3,0.,d)*fract(r.z*10.)*saw(.025,fract(t+r.z));}
+vec2 wet(vec2 u,float t){float a=smoothstep(-.5,1.,rain)*2.,b=smoothstep(.2,.75,rain),c=smoothstep(0.,.5,rain);vec2 m1=runners(u,t)*b,m2=max(runners(u*1.85+3.1,t)*c,runners(u*1.4+7.7,t*1.25)*smoothstep(.6,1.,rain));float s=sit(u,t)*a;float k=smoothstep(.3,1.,s+m1.x+m2.x);return vec2(k,max(m1.y*b,m2.y*c));}
+void main(){
+  vec2 p=q;
+  /* the thing that was touched moves a little, and what lies around it gives way */
+  vec2 k=(p-box.xy)/box.zw;float inside=1.-smoothstep(.62,1.,length(k));
+  p-=push*inside;p+=vec2(-k.y,k.x)*box.zw*spin*inside;
+  vec2 u=p/pic;
+  vec3 on=lin(texture2D(tOn,u).rgb),off=lin(texture2D(tOff,u).rgb);
+  float g=paneMask(p);
+  /* the lamp: light that is added to the night, redder while the wire is cooling */
+  vec2 fromBulb=(p-bulb)/(wide>.5?vec2(420.,300.):vec2(300.,330.));float near1=exp(-dot(fromBulb,fromBulb)*1.3);
+  vec3 add=max(on-off,-off*.6)*mix(vec3(1.05,.42,.12),vec3(1.),heat);
+  float L=lamp*(1.+more.z*.34*(noise(vec2(t*5.,3.))-.5)*1.);
+  vec3 fire=mix(vec3(1.),vec3(1.12,.92,.7),more.z);
+  vec3 c=off*mix(1.,1.,L)+add*L*fire;
+  vec3 soft=mix(softOff(p),softOn(p),clamp(L,0.,1.));
+  /* leaves in front of the moon: their shadow on the wall and the cloth, when the lamp is out */
+  float leaf=noise(p*.011+vec2(t*.09,sin(t*.4)*.12))*.6+noise(p*.026-vec2(t*.07,t*.02))*.4;
+  c*=mix(1.,.72+.56*smoothstep(.32,.68,leaf),(1.-L)*(1.-g)*.8);
+  /* water: light from a moving surface on the wall */
+  if(water>.01){vec2 w=p*.012;float a=0.;for(int i=0;i<3;i++){w+=vec2(sin(w.y*1.7+t*.31),cos(w.x*1.9-t*.27))*.8;a+=1./(.5+abs(sin(w.x+w.y)*4.));}a=.7*pow(a/6.,1.6);c+=mix(vec3(.05,.12,.16),vec3(.2,.16,.09),L)*a*water*(1.-g)*(wide>.5?smoothstep(420.,200.,p.y)*smoothstep(700.,350.,p.x):smoothstep(700.,300.,p.y));}
+  /* a night train: its windows pass over the wall */
+  if(more.w>.01){float s=fract(t/17.);float x=mix(-.6,1.7,smoothstep(0.,.42,s));vec2 w=p/pic;float bar=smoothstep(.05,.0,abs(fract((w.x-w.y*.25-x)*4.5)-.5)-.2)*smoothstep(.36,.0,abs(w.x-w.y*.25-x));c+=vec3(.55,.44,.28)*bar*more.w*(1.-g)*(1.-smoothstep(.3,.62,w.y))*(.35+soft);}
+
+  /* ---- the pane ---- */
+  if(g>.001){
+    vec2 w=vec2(p.x,p.y)/(wide>.5?385.:330.);vec2 r=wet(w,t*.2);vec2 d=vec2(.0035,0.);vec2 nn=vec2(wet(w+d,t*.2).x-r.x,wet(w+d.yx,t*.2).x-r.x);
+    vec2 lo=wide>.5?vec2(746.,0.):vec2(156.,0.),hi=wide>.5?vec2(1084.,370.):vec2(436.,440.);
+    vec3 pict=mix(off*1.0,on,.55);
+    vec2 bent=clamp(p-nn*(wide>.5?150.:130.),lo,hi);vec3 out1=softOff(bent),clear=softOff(clamp(p,lo,hi));
+    vec3 v=mix(pict,clear*1.05,r.y*.6);
+    float edge=clamp(length(nn)*1.3,0.,1.);
+    vec3 drop=out1*(1.25-.75*edge)+vec3(.62,.78,.9)*pow(max(0.,-nn.y*.9-nn.x*.5),2.)*2.6;
+    v=mix(v,drop,r.x);
+    /* stars; fireflies between the trees */
+    float hill=wide>.5?250.:300.;
+    if(more.x>.01){v*=mix(1.,.50+.5*exp(-length(p-moonAt)*.018),more.x*(1.-g*0.));vec2 s=p*.16;vec2 id=floor(s);float z=hash(id);float tw=.55+.45*sin(t*(.6+z*2.)+z*40.);v+=vec3(.8,.9,1.)*step(.93,z)*smoothstep(.16+.22*fract(z*77.),.0,length(fract(s)-.5))*tw*more.x*smoothstep(hill*1.,hill*.62,p.y)*(.6+2.2*fract(z*31.));}
+    if(more.y>.01)for(int i=0;i<7;i++){float f=float(i);vec3 z=hash3(f*17.3+2.);vec2 a=vec2(mix(lo.x,hi.x,fract(z.x+.06*sin(t*.13+f))),mix(hill*.95,hi.y,z.y)+14.*sin(t*.21+f*2.));float bl=pow(max(0.,sin(t*(.35+.3*z.z)+f*2.3)),3.);float dd=length(p-a);v+=vec3(.75,.85,.28)*bl*more.y*(exp(-dd*dd*.07)*1.6+exp(-dd*.075)*.20);}
+    /* the moon breathes with the music and brightens with the voice */
+    float md=length(p-moonAt);v*=1.+.55*e*smoothstep(42.,31.,md);v+=vec3(.55,.72,.85)*exp(-md*.022)*(.05+.16*voice+.10*music)*(.6+.4*e);
+    /* mist, and what a finger wrote into it */
+    vec2 gu=(which>.5?n:h)/size;vec4 wr=texture2D(tGlass,gu);vec2 gp=vec2(1.6)/size;
+    float mist=clamp(max(wr.g,fog*(.84+.16*noise(p*.03+t*.02))*(1.-.82*exp(-pow(md/(wide>.5?88.:74.),2.)))),0.,1.);
+    float s=wr.r,sUp=texture2D(tGlass,gu-gp*vec2(0.,1.)).r;
+    vec3 mc=mix(clear,vec3(.10,.19,.27),.62)*mix(.50,.36,e)+vec3(.006,.010,.014);mc*=.93+.14*hash(floor(p*2.6));mc+=vec3(.30,.44,.56)*exp(-md*.013)*.22*(1.+voice)*mix(.5,1.,e);
+    v=mix(v,mc,mist*(1.-.35*r.x));
+    vec3 lit=vec3(.80,.90,.96)*(1.+.25*e+.3*voice)+vec3(.1)*exp(-md*.01);
+    v=mix(v,lit,s*mist*.96+s*(1.-mist)*.75);
+    v*=1.-.55*clamp(sUp-s,0.,1.)*mist;
+    v+=vec3(.05,.075,.09)*fog*e*0.;
+    c=mix(c,v,g);
+  }
+  /* ---- the radio's scale warms up ---- */
+  {vec4 z=wide>.5?vec4(871.,535.,44.,21.):vec4(471.,645.,51.,18.);vec2 a=p-z.xy;if(wide<.5)a.y-=a.x*.03;vec2 b=abs(a)-z.zw+5.;float d=length(max(b,0.))+min(max(b.x,b.y),0.)-5.;float m=smoothstep(1.,-1.,d);
+   float lett=1.-.62*(1.-e)*exp(-pow(a.y/(wide>.5?9.:10.),2.))*smoothstep(z.z,z.z*.7,abs(a.x));vec3 am=(vec3(.16,.055,.010)+vec3(.55,.22,.045)*exp(-dot(a/z.zw,a/z.zw)*1.1))*lett;float grid=.8+.2*sin(a.x*1.9)*sin(a.y*1.9);
+   c=mix(c,am*grid*(.55+.65*dial+.35*music),m*.88);c+=vec3(.5,.2,.04)*exp(-max(d,0.)*.09)*(1.-m)*(.05+.13*dial)*(1.-g);
+   float nx=z.x-z.z+8.+(z.z*2.-16.)*fract(more.x*.37+more.y*.21+more.z*.63+more.w*.8+water*.5+.18+.02*sin(t*.4));}
+
+  /* ---- the bed: thread in linen ---- */
+  vec2 st=vec2(wide>.5?15.:13.);
+  float l0=lum(softOn(p)),lx=lum(softOn(p+vec2(st.x,0.)))-lum(softOn(p-vec2(st.x,0.))),ly=lum(softOn(p+vec2(0.,st.y)))-lum(softOn(p-vec2(0.,st.y)));
+  vec2 fold=vec2(lx,ly)*(wide>.5?7.:16.);fold=(wide>.5?1.7:1.25)*fold/(1.+length(fold));
+  float bedMask=wide>.5?smoothstep(352.,300.,p.x)*smoothstep(488.,520.,p.y):smoothstep(1010.,1120.,p.y+.25*max(0.,200.-p.x));
+  /* linen under the writing: on the phone it lies in the dusk beside the lamp, so that pale thread shines on it */
+  if(wide<.5){float pool=smoothstep(1040.,1190.,p.y+.22*max(0.,150.-p.x));float hi=lum(c);c*=mix(1.,1.02/(1.+hi*4.6),pool*L);c*=mix(vec3(1.),vec3(1.0,.90,.74),pool*L);c*=mix(1.,.92,pool*(1.-L));}
+  else{float far1=smoothstep(330.,20.,p.x);float hi=lum(c);c*=mix(1.,(1.16+3.4*far1)/(1.+hi*(.35+3.*far1)),bedMask*L);c*=mix(1.,clamp(.21/(l0+.01),1.,1.55),bedMask*L);}
+  vec2 px=1./size;vec2 iu=h*px+fold*px*(1.-e);
+  /* the wall: words of light that the lamp throws there, softer the further they are from it */
+  if(wide>.5&&ink>.003&&p.y<398.){
+    vec3 m=texture2D(tInk,h/size).rgb;float plaster=clamp(lum(on)/(lum(softOn(p))+.004),.72,1.3);plaster=mix(1.,plaster,.8)*(.93+.14*noise(p*.9));
+    float sway1=1.+.05*sin(t*.7+p.x*.01)*L;
+    c*=1.-.50*ink*smoothstep(0.,.5,m.g)*(1.-m.r);
+    vec3 beam=mix(vec3(.36,.48,.58),mix(vec3(1.,.50,.13),vec3(1.10,.82,.42),m.r*m.r),L);
+    c+=beam*plaster*sway1*ink*(m.r*mix(.70,.90,L)+m.g*.075+m.b*.35);
+  }
+  if(ink>.003){
+    vec2 lp=iu*size-lab.xy-lab.zw*.5;vec2 hb=lab.zw*.5;
+    lp.y+=1.2*sin(lp.x*.03+1.);
+    vec2 a=abs(lp)-hb;float ld=max(a.x,a.y);
+    vec2 sh=abs(lp-vec2(2.5,4.))-hb;float sd=max(sh.x,sh.y);
+    c*=1.-.62*ink*smoothstep(9.,-3.,sd)*smoothstep(-.8,.8,ld);
+    float m=smoothstep(.7,-.7,ld);
+    if(m>0.){
+      float shade=clamp(l0/(wide>.5?.30:.13),.5,1.4);
+      vec2 wv=h*size;float rib=.93+.07*sin(wv.y*3.14)*sin(wv.x*3.14)+.10*(noise(wv*vec2(.09,1.6))-.5);
+      float sheen=exp(-pow((lp.x+hb.x*.35+lp.y*.5-14.*sin(t*.25))/(hb.x*.42),2.));
+      vec3 tag=vec3(.118,.0135,.0125)*rib*(.40+.72*shade)*(1.+.75*sheen+.5*press);
+      tag*=mix(vec3(.34,.42,.60),vec3(1.),L);
+      float fx=hb.x-abs(lp.x);tag*=1.-.35*smoothstep(2.,.0,abs(fx-8.))-.25*smoothstep(3.,0.,hb.y-abs(lp.y));
+      float dash=step(.42,fract(lp.y/7.5))*smoothstep(1.3,.5,abs(fx-13.));tag=mix(tag,vec3(.62,.50,.32)*mix(.45,1.,L),dash*.8);
+      c=mix(c,tag,m*ink);}
+    vec2 cu=iu;float own=wide>.5?step(400.,p.y):1.;vec3 i0=texture2D(tInk,cu).rgb*own;vec3 iu1=texture2D(tInk,cu-px*vec2(.9,1.3)).rgb*own;
+    float twist=.80+.20*sin((iu.x*size.x+iu.y*size.y*.7)*2.9);
+    float dk=i0.r,rd=i0.g;
+    c*=1.-.45*ink*clamp(max(iu1.r,iu1.g)-max(dk,rd),0.,1.);
+    vec3 thread=mix(vec3(.50,.60,.68),vec3(.014,.009,.007),smoothstep(.25,.6,L)*step(.5,wide));if(wide<.5)thread=mix(thread,vec3(.86,.76,.56),L);thread*=mix(1.,twist,.6);
+    vec3 red=mix(vec3(.42,.24,.20),wide>.5?vec3(.30,.028,.018):vec3(.66,.24,.12),L)*twist;
+    c=mix(c,thread,smoothstep(.12,.72,dk)*ink*(dk>.9?1.:.95));c=mix(c,red,rd*ink*.92);
+    c=mix(c,vec3(.93,.83,.62)*mix(vec3(.62,.72,.80),vec3(1.),L)*(.9+.1*twist),i0.b*ink);
+  }
+  /* dust in the light of the lamp */
+  float dust=0.;for(int i=0;i<2;i++){float f=float(i);vec2 a=p*(.022+.012*f)+vec2(t*.02*(f+1.),-t*.028+f*7.);a+=.4*vec2(sin(t*.2+a.y),cos(t*.17+a.x));vec2 id=floor(a);vec3 z=hash3(id.x*71.+id.y*331.+f*9.);dust+=smoothstep(.055+.03*z.z,.0,length(fract(a)-.2-.6*z.xy))*step(.62,z.z)*(.5+.5*sin(t*.7+z.x*30.));}
+  c+=vec3(1.,.72,.38)*dust*near1*.13*L*(1.-g)*(1.-bedMask);
+  c+=vec3(1.,.62,.25)*exp(-dot(fromBulb,fromBulb)*3.2)*.035*L*(1.-g*.6);
+  /* eyes and film */
+  c*=expo;c*=mix(vec3(.75,.93,1.12),vec3(1.),smoothstep(0.,.35,expo+L));
+  vec2 sc=mix(h,n,e)/size-.5;c*=1.-.78*e*smoothstep(wide>.5?.30:.26,.44,sc.y);c*=1.-dot(sc,sc)*mix(.45,.75,e);
+  c=c/(1.+c*.12);
+  c=pow(max(c,0.),vec3(1./2.12));
+  c+=(grain(gl_FragCoord.xy+floor(fract(t)*24.)*7.3)-.5)*.026;
+  gl_FragColor=vec4(c,1.);
+}`;
+
+/* a phone may take the graphics away while the page sleeps: the voice goes on, and the picture is built again */
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); GL = null; });
+canvas.addEventListener('webglcontextrestored', () => { light(); hung = last = slideKey = ''; measure(); clothNew = glassNew = true; sew(); write(true); still(); });
+let GL = null, prog, U = {}, tex = {}, buf, count = 0;
+const COLS = 56, ROWS = 88;
+function light() {
+  GL = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
+  if (!GL) return;
+  const g = GL, make = (type, src) => { const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(s)); return s; };
+  try {
+    prog = g.createProgram(); g.attachShader(prog, make(g.VERTEX_SHADER, VERT)); g.attachShader(prog, make(g.FRAGMENT_SHADER, FRAG)); g.linkProgram(prog);
+    if (!g.getProgramParameter(prog, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(prog));
+  } catch (e) { console.warn(e); GL = null; const c = canvas.cloneNode(); canvas.replaceWith(c); return; }
+  g.useProgram(prog);
+  for (let i = 0, n = g.getProgramParameter(prog, g.ACTIVE_UNIFORMS); i < n; i++) { const a = g.getActiveUniform(prog, i); U[a.name] = g.getUniformLocation(prog, a.name); }
+  ['tOn', 'tOff', 'tSoft', 'tInk', 'tGlass'].forEach((n, i) => { tex[n] = { t: g.createTexture(), i }; g.uniform1i(U[n], i); fill(n, null); });
+  buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf);
+  ['uv', 'home', 'near'].forEach((n, i) => { const l = g.getAttribLocation(prog, n); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, 2, g.FLOAT, false, 24, i * 8); });
+  const ix = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const a = y * (COLS + 1) + x, b = a + COLS + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
+  g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), g.STATIC_DRAW); count = ix.length;
+  root.classList.add('gl');
+  
+}
+function fill(name, src) {
+  const g = GL; g.activeTexture(g.TEXTURE0 + tex[name].i); g.bindTexture(g.TEXTURE_2D, tex[name].t);
+  if (src) g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, src); else g.texImage2D(g.TEXTURE_2D, 0, g.RGB, 1, 1, 0, g.RGB, g.UNSIGNED_BYTE, new Uint8Array([0, 0, 0]));
+  for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, k, v);
+}
+const shots = {}; // the four photographs, each loaded when its format is first needed
+const photo = name => shots[name] ||= new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = no; i.src = `/static/homes/room/${name}.webp`; });
+let hung = '', images = null;
+async function hang() { // puts the right pair on the wall
+  const f = wide ? 'l' : 'p'; if (hung === f) return;
+  const pair = await Promise.all([photo('on-' + f), photo('off-' + f)]);
+  if ((wide ? 'l' : 'p') !== f || hung === f) return;
+  hung = f; images = pair;
+  if (GL) {
+    fill('tOn', pair[0]); fill('tOff', pair[1]);
+    const w = wide ? 256 : 112, h = wide ? 160 : 242, soft = document.createElement('canvas'), s = soft.getContext('2d'); soft.width = w; soft.height = h * 2;
+    pair.forEach((img, i) => { let c = img, a = img.width, b = img.height; while (a > w * 2) { a = Math.round(a / 2); b = Math.round(b / 2); const n = document.createElement('canvas'); n.width = a; n.height = b; n.getContext('2d').drawImage(c, 0, 0, a, b); c = n; } s.drawImage(c, 0, i * h, w, h); });
+    fill('tSoft', soft);
+  }
+  root.dataset.ready = ''; still();
+}
+let last = '';
+function measure() {
+  const k = innerWidth + 'x' + innerHeight; if (k === last) return false; last = k;
+  survey(); scale = Math.min(devicePixelRatio || 1, wide && W > 1500 ? 1.25 : 1.75);
+  canvas.width = Math.round(W * Math.min(scale, 1.6)); canvas.height = Math.round(H * Math.min(scale, 1.6));
+  for (const c of [cloth, glass]) { c.width = Math.round(W * scale); c.height = Math.round(H * scale); }
+  if (GL) {
+    const g = GL, P = wide ? [1400, 875] : [646, 1400], d = new Float32Array((COLS + 1) * (ROWS + 1) * 6); let i = 0;
+    for (let y = 0; y <= ROWS; y++) for (let x = 0; x <= COLS; x++) { const u = x / COLS, v = y / ROWS, a = u * P[0], b = v * P[1]; const ex = x === 0 ? -14 : x === COLS ? 14 : 0, ey = y === 0 ? -14 : y === ROWS ? 14 : 0; d.set([u, v, X(a) + ex, Y(b) + ey, PX(a), PY(b) + ey * 2], i); i += 6; }
+    g.bindBuffer(g.ARRAY_BUFFER, buf); g.bufferData(g.ARRAY_BUFFER, d, g.STATIC_DRAW); g.viewport(0, 0, canvas.width, canvas.height);
+    g.uniform2f(U.pic, ...P); g.uniform2f(U.size, W, H); g.uniform1f(U.wide, wide ? 1 : 0); g.uniform2f(U.bulb, ...(wide ? [500, 300] : [187, 500])); g.uniform2f(U.moonAt, ...(wide ? [988, 57] : [328, 115]));
+  }
+  key = ''; written = []; drips = []; hang(); return true;
+}
+
+/* what is going on in the room now; everything walks slowly to where it should be */
+const now = { lamp: 0, heat: 0, expo: .55, e: 0, ink: 0, fog: 0, rain: .4, dial: .25, press: 0, stars: 0, flies: 0, fire: 0, train: 0, water: 0, tired: 0 };
+let lampOn = true, turned = -1e9, came = -1e9, clicked = -1e9, opened = 0, which = 0;
+const wants = () => { // the chosen sounds change the weather
+  const t = ui.view === 'player' && amo.now ? amo.now.track : amo.prefs, m = t.music, n = t.nature;
+  return { rain: n === 'rain' ? 1 : n === 'eaves' ? .85 : n === 'stream' || n === 'waves' ? .4 : n === 'night' || m === 'stars' ? .06 : n === 'hush' ? .3 : .38, stars: +(m === 'stars'), flies: +(n === 'night'), fire: +(n === 'fire'), train: +(n === 'train'), water: +(n === 'waves' || n === 'stream' || m === 'deepsea') };
+};
+/* things answer: which part of the photograph, and how it moves */
+const THINGS = () => wide ? { phone: [690, 512, 128, 46], radio: [890, 552, 96, 74], photos: [884, 636, 92, 26], book: [448, 626, 88, 42], pencil: [600, 622, 66, 34], drawer: [670, 760, 270, 70], head: [170, 430, 1, 1], lamp: [500, 300, 1, 1] }
+  : { phone: [312, 652, 112, 54], radio: [474, 652, 84, 68], photos: [560, 742, 74, 42], book: [285, 805, 110, 62], pencil: [402, 778, 92, 30], drawer: [510, 880, 170, 60], books: [450, 1050, 130, 74], lamp: [187, 500, 1, 1] };
+let touched = null, since = -1e9;
+const touch = thing => { if (!thing || calm) return; if (touched === thing && performance.now() - since < 900) return; touched = thing; since = performance.now(); };
+const answer = s => { // s seconds after the touch: [dx, dy, turn]
+  const out = Math.exp(-s * 2.2), slide = Math.sin(clamp(s / 2.2) * Math.PI);
+  switch (touched) {
+    case 'phone': return [Math.sin(s * 74) * 1.5 * out * (.5 + .5 * Math.sin(s * 9)), -2.2 * slide + Math.sin(s * 91) * out, .012 * Math.sin(s * 62) * out];
+    case 'photos': return [11 * slide, 3 * slide, .05 * slide];
+    case 'pencil': return [-6 * slide, 1.5 * slide, .10 * Math.sin(s * 5) * out];
+    case 'book': return [0, -3.5 * slide, -.014 * slide];
+    case 'drawer': return [0, 5 * slide, 0];
+    case 'books': return [7 * slide, 1 * slide, .012 * slide];
+    case 'radio': return [Math.sin(s * 40) * .35 * out, 0, 0];
+  } return [0, 0, 0];
+};
+let far = [0, 0], sway = [0, 0], loud = { voice: 0, music: 0 }, before = 0, dirty = true;
+const still = () => { dirty = true; };
+function draw(ms) {
+  const dt = Math.min(.1, (ms - before) / 1000); before = ms; const T = calm ? 21 : ms / 1000, player = ui.view === 'player';
+  const go = (k, to, rate) => { now[k] = calm ? to : now[k] + (to - now[k]) * (1 - Math.exp(-dt * rate)); };
+  const w = wants(); go('rain', w.rain, .8); go('stars', w.stars, .9); go('flies', w.flies, .9); go('fire', w.fire, .9); go('train', w.train, .9); go('water', w.water, .9);
+  if (player) { // the lamp clicks, it is really dark, the eyes get used to it, and the view rises to the window
+    const s = calm ? 99 : (ms - turned) / 1000;
+    now.lamp = s < .05 ? now.lamp : Math.max(0, now.lamp - dt * 9); now.heat = Math.max(0, now.heat - dt * 5); now.ink = Math.max(0, now.ink - dt * 7);
+    now.expo = s < .35 ? mix(1, .05, run(s, .05, .3)) : mix(.05, .74, Math.pow(clamp((s - .95) / 5.2), 1.7)); now.e = run(s, 1.3, 7.4); now.fog = .96 * run(s, 4.4, 8.5);
+  } else {
+    const s = calm ? 99 : (ms - Math.max(came, opened)) / 1000, back = came > opened, wait = back ? .9 : .55;
+    if (back) { now.e = 1 - run(s, 0, 2.3); now.fog = Math.max(0, now.fog - dt * 1.6); } else now.e = 0;
+    const flick = x => x < 0 ? 0 : x < .09 ? .75 : x < .17 ? .12 : x < .26 ? .9 : x < .33 ? .5 : 1; // an old switch, an old bulb
+    const c = calm ? 99 : (ms - clicked) / 1000, on1 = lampOn ? Math.min(flick(s - wait), flick(c - .04)) : 0;
+    go('lamp', on1, lampOn ? 26 : 13); go('heat', on1 > .6 ? 1 : 0, lampOn ? 3.4 : 5); go('expo', lampOn ? 1 : .95, lampOn ? 4 : 1.2);
+    go('ink', s > (back ? 1.5 : .8) ? 1 : 0, 3.5);
+  }
+  if (Number.isNaN(now.expo)) now.expo = .9;
+  go('press', pressing ? 1 : 0, 9); go('tired', ui.idle ? 1 : 0, ui.idle ? .5 : 3); const s = (ms - since) / 1000, hot = touched === 'radio' && s < 3 || ui.sheet === 'sounds';
+  go('dial', hot ? 1 : .45, hot ? 3 : .8);
+  if (!player && which && now.e < .5) { which = 0; glassNew = true; }
+  if (player && !which && now.lamp < .02) { which = 1; }
+  const drift = [Math.sin(T * .11) * .6, Math.cos(T * .083) * .4]; for (const i of [0, 1]) sway[i] += ((far[i] * .75 + drift[i] * (wide ? .4 : .8)) * 4.2 - sway[i]) * (1 - Math.exp(-dt * 1.6));
+  root.style.setProperty('--sx', sway[0].toFixed(2) + 'px'); root.style.setProperty('--sy', sway[1].toFixed(2) + 'px');
+  const g = GL; if (!g) { if (!root.classList.contains('gl')) flat(); return; }
+  if (written.length || trail.length || glassNew) breathe(ms);
+  if (clothNew) { fill('tInk', cloth); clothNew = false; } if (glassNew) { fill('tGlass', glass); glassNew = false; }
+  const f = (n, v) => g.uniform1f(U[n], v), b = THINGS()[touched] || [0, 0, 1, 1], a = s < 3 && touched ? answer(s) : [0, 0, 0];
+  f('t', T % 3600); f('lamp', now.lamp * (1 + .012 * Math.sin(T * .9) + .006 * Math.sin(T * 2.3))); f('heat', now.heat); f('expo', now.expo * (1 - .36 * now.tired)); f('e', now.e); f('ink', now.ink); f('fog', now.fog); f('rain', now.rain); f('which', which); f('press', now.press); f('dial', now.dial); f('voice', loud.voice); f('music', loud.music); f('water', now.water); f('spin', a[2]);
+  g.uniform4f(U.lab, ...label); g.uniform4f(U.box, ...b); g.uniform4f(U.more, now.stars, now.flies, now.fire, now.train); g.uniform2f(U.push, a[0], a[1]); g.uniform2f(U.sway, sway[0], sway[1]);
+  g.drawElements(g.TRIANGLES, count, g.UNSIGNED_SHORT, 0);
+}
+function flat() { // no WebGL: the plain photographs, on the same net, row by row
+  const c = scene.querySelector('canvas'), x = c.getContext('2d'); if (!x || !images) return;
+  c.width = W; c.height = H; const n = 120, P = wide ? [1400, 875] : [646, 1400], k = images[0].width / P[0], far1 = ui.view === 'player', fx = far1 ? PX : X, fy = far1 ? PY : Y;
+  const paint = (img, a) => { x.globalAlpha = a; for (let i = 0; i < n; i++) { const p = i / n, q = (i + 1) / n; if (wide) x.drawImage(img, p * img.width, 0, img.width / n, img.height, fx(p * P[0]), fy(0), fx(q * P[0]) - fx(p * P[0]) + 1, fy(P[1]) - fy(0)); else x.drawImage(img, 0, p * img.height, img.width, img.height / n, fx(0), fy(p * P[1]), fx(P[0]) - fx(0), fy(q * P[1]) - fy(p * P[1]) + 1); } };
+  paint(images[1], 1); if (now.lamp > .02) paint(images[0], clamp(now.lamp)); x.globalAlpha = 1;
+}
+let lastDraw = 0;
+const loop = ms => {
+  requestAnimationFrame(loop);
+  if (document.hidden || !images) return;
+  if (!opened) { opened = ms; before = ms; root.dataset.awake = ''; }
+  if (calm) { if (dirty || ms < paneUntil && ms - lastDraw > 200) { dirty = false; lastDraw = ms; draw(ms); } return; }
+  const quick = ms - turned < 9000 || ms - came < 3000 || ms - clicked < 1200 || ms - since < 2600 || ms - opened < 2500;
+  if (ms - lastDraw < (quick ? 15 : 31)) return; lastDraw = ms; draw(ms);
+};
+
+/* ==== 5. The page. ==== */
+let pressing = false;
+const bar = document.querySelector('meta[name=theme-color]'), edge = () => { bar.content = ui.view === 'player' ? '#050a0f' : lampOn ? '#15110b' : '#0a1016'; };
+light(); measure();
+app({ views, sheets,
+  actions: {
+    later: (name, b) => { touch(b && b.dataset.thing); tellUser(`${name}：等你选好首页，再做这一页`, 2200); },
+    lamp: () => { lampOn = !lampOn; clicked = performance.now(); root.dataset.lamp = lampOn ? 'on' : 'off'; edge(); still(); redraw(); },
+  },
+  typed: () => sew(),
+  after(fresh) {
+    if (fresh) { if (ui.view === 'player') { turned = performance.now(); root.removeAttribute('data-keys'); paneUntil = turned + 9000; } else { if (opened) came = performance.now(); lampOn = true; root.dataset.lamp = 'on'; } for (const w of written) w.gone = Math.min(w.gone, performance.now()); }
+    edge(); if (ui.view === 'home') sew();
+    write(); still();
+  },
+  frame(l) { loud = l; },
+});
+root.dataset.lamp = 'on';
+document.fonts && document.fonts.ready.then(() => { sew(); write(true); });
+requestAnimationFrame(loop);
+
+setInterval(() => { const d = document.getElementById('hello'); if (wide && d && !document.hidden && ui.view === 'home' && d.textContent !== today().time) redraw(); }, 5000); // the time on the pane is written anew each minute
+addEventListener('resize', () => { if (root.hasAttribute('data-keys')) return; if (measure()) redraw(); });
+document.addEventListener('visibilitychange', () => { before = performance.now(); });
+/* the keyboard: one looks further down at the pillow */
+const keys = () => { const v = visualViewport, f = document.activeElement; const up = v && f && f.id === 'field' ? Math.max(0, last.split('x')[1] - v.height) : 0; if (up > 90) { root.style.setProperty('--lift', Math.min(up, Y(1400) - 200) + 'px'); root.setAttribute('data-keys', ''); } else root.removeAttribute('data-keys'); };
+if (window.visualViewport) visualViewport.addEventListener('resize', keys);
+document.addEventListener('focusin', () => { keys(); sew(); }); document.addEventListener('focusout', () => { setTimeout(() => { keys(); if (measure()) redraw(); sew(); }, 60); });
+document.addEventListener('scroll', e => { if (e.target.id === 'field') sew(); }, true);
+/* fingers and pointer */
+const thingOf = e => { const b = e.target.closest && e.target.closest('[data-thing]'); return b && b.dataset.thing; };
+let hover = null, finger = null;
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') { far = [-(e.clientX / W - .5) * 2, -(e.clientY / H - .5) * 2]; const h = thingOf(e); if (h !== hover) { hover = h; touch(h); } const q = wide && e.target.closest && e.target.closest('#wall button') || null; if (q !== warm) { warm = q; sew(); } pressing = !!(e.target.closest && e.target.closest('#start')); }
+  if (finger && performance.now() - finger.t > 14) { const p = { x: e.clientX, y: e.clientY, t: performance.now(), from: finger }; trail.push(p); if (trail.length > 260) trail.shift(); finger = p; paneUntil = Math.max(paneUntil, p.t + 9200); }
+});
+addEventListener('pointerdown', e => {
+  touch(thingOf(e)); pressing = !!(e.target.closest && e.target.closest('#start'));
+  if (scene.contains(e.target)) { const g = pane(), fx = ui.view === 'player' ? PX : X, fy = ui.view === 'player' ? PY : Y; if (e.clientX > fx(g[0]) && e.clientX < fx(g[2]) && e.clientY < fy(g[3])) { finger = { x: e.clientX, y: e.clientY, t: performance.now() }; trail.push(finger); paneUntil = finger.t + 9200; } if (document.activeElement && document.activeElement.id === 'field') document.activeElement.blur(); }
+});
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { finger = null; pressing = false; });
+/* now and then a thing stirs by itself */
+if (!calm) setInterval(() => { if (!document.hidden && ui.view === 'home' && !ui.sheet && performance.now() - since > 14000) touch(['phone', 'photos', 'pencil', 'radio'][Math.floor(Math.random() * 4)]); }, 17000);
+</script>
+</body>
+</html>

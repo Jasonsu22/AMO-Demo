@@ -16,13 +16,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import struct
 import sys
 import threading
 from pathlib import Path
 
 import numpy as np
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -32,6 +33,7 @@ sys.path.insert(0, str(ROOT))
 from amo import live  # noqa: E402
 from amo.live_aliyun import AliyunLiveSession  # noqa: E402
 from amo.live_local import LocalLiveSession  # noqa: E402
+from amo import xiaozhi  # noqa: E402
 from amo import meditation as med  # noqa: E402
 from amo import store  # noqa: E402
 from amo.audio import to_pcm16  # noqa: E402
@@ -47,9 +49,10 @@ app = FastAPI(title="AMO pillow voice demo")
 app.include_router(router)
 if SETTINGS.is_online and not SETTINGS.is_open:
     app.add_middleware(Gate, password=SETTINGS.password)
-ENGINE_STACK = {"doubao": "volc", "aliyun": "aliyun"} | ({} if SETTINGS.is_online else {"local": "local"})
+ENGINE_STACK = {"doubao": "volc", "aliyun": "aliyun"} | ({} if SETTINGS.is_online else {"local": "local", "xiaozhi": "volc"})  # for writing and reading; XiaoZhi only talks
 ACTIVE_MED: set = set()  # running meditations; the last one out frees the meditation voice
-app.mount("/static", StaticFiles(directory=ROOT / "server" / "static"), name="static")
+STATIC = ROOT / "server" / "static"
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
 app.mount("/assets", StaticFiles(directory=ROOT / "assets"), name="assets")
 
 
@@ -81,14 +84,48 @@ async def healthz():
     return PlainTextResponse("ok")
 
 
+def page(path: Path) -> HTMLResponse:
+    """An HTML file. Its own scripts get their date in the address, so a browser never keeps an old copy."""
+    def dated(m: re.Match) -> str:
+        own = STATIC / m[1]
+        return f"/static/{m[1]}?v={int(own.stat().st_mtime)}" if own.exists() else m[0]
+    return HTMLResponse(re.sub(r"/static/([\w./-]+\.(?:js|css))(?=\")", dated, path.read_text(encoding="utf-8")), headers={"Cache-Control": "no-cache"})
+
+
+def style_file(name: str | None) -> Path | None:
+    """The page of a front-end style; "classic" is the designer's page with connect.js and look.js."""
+    if name == "classic":
+        return STATIC / "index.html"
+    if not name or not re.fullmatch(r"[a-z]+", name):
+        return None
+    return next((f for d in ("homes", "styles") if (f := STATIC / d / f"{name}.html").exists()), None)  # homes: home pages to choose from
+
+
 @app.get("/")
-async def index():
-    """The app. Its own files get their date in the address, so a browser never keeps an old copy."""
-    static = ROOT / "server" / "static"
-    page = (static / "index.html").read_text(encoding="utf-8")
-    for name in ("connect.js", "connect.css"):
-        page = page.replace(f"/static/{name}", f"/static/{name}?v={int((static / name).stat().st_mtime)}")
-    return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+async def index(request: Request):
+    """The app, with the front end chosen on /styles (kept in a cookie), or the one named by AMO_STYLE, or else the original one."""
+    return page(style_file(request.cookies.get("amo-front")) or style_file(SETTINGS.style) or style_file("classic"))
+
+
+@app.get("/s/{name}")
+async def one_style(name: str):
+    if not (file := style_file(name)):
+        return PlainTextResponse("no such style", status_code=404)
+    return page(file)
+
+
+@app.get("/styles")
+async def styles():
+    """The home pages next to each other, to try and to choose."""
+    return page(STATIC / "homes.html")
+
+
+@app.get("/xiaozhi")
+async def xiaozhi_page():
+    """Adds this Amo to a XiaoZhi account, once."""
+    if SETTINGS.is_online:
+        return PlainTextResponse("only on your own computer", status_code=404)
+    return page(STATIC / "xiaozhi.html")
 
 
 @app.get("/pillow")
@@ -150,7 +187,7 @@ def same_origin(sock: WebSocket) -> bool:
 
 @app.websocket("/ws/live")
 async def ws_live(sock: WebSocket, session: str = "", engine: str = "doubao", voice: str = "", role: str = ""):
-    """Live talk (engine: doubao | aliyun | local). client -> binary int16 16 kHz mic audio, {"type":"stop"};
+    """Live talk (engine: doubao | aliyun | local | xiaozhi). client -> binary int16 16 kHz mic audio, {"type":"stop"};
     server -> JSON events (see amo/live.py) and the same binary audio frames as /ws."""
     if not same_origin(sock):
         await sock.close(code=1008)
@@ -177,7 +214,7 @@ async def ws_live(sock: WebSocket, session: str = "", engine: str = "doubao", vo
     outlets = (lambda ev: send(sock.send_text, json.dumps(ev, ensure_ascii=False)),
                lambda pcm: send(sock.send_bytes, header + pcm))
     call = (LocalLiveSession(sid, *outlets, stack) if local
-            else (AliyunLiveSession if engine == "aliyun" else live.LiveSession)(sid, *outlets, voice))
+            else {"aliyun": AliyunLiveSession, "xiaozhi": xiaozhi.XiaozhiLiveSession}.get(engine, live.LiveSession)(sid, *outlets, voice))
     call.role_note = ROLES.get(role, "")
 
     async def read_browser():

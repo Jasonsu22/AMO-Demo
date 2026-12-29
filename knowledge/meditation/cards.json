@@ -1,0 +1,772 @@
+{
+ "about": "What the scriptwriter looks up. One technique card is chosen per session (amo/knowledge.py). Sources: ids in research/science_sources.json and research/craft_sources.json. The match between a listener's state and a technique is our own inference from those sources.",
+ "techniques": [
+  {
+   "id": "scene",
+   "zh": "一个具体的画面",
+   "en": "one vivid scene",
+   "strength": "single study, often cited",
+   "why": "A specific, absorbing scene leaves a busy mind no room for worries; general advice to distract oneself does not help.",
+   "moods": [
+    "心里乱糟糟"
+   ],
+   "goals": [],
+   "words": [
+    "明天",
+    "汇报",
+    "考试",
+    "面试",
+    "演讲",
+    "tomorrow",
+    "interview",
+    "exam",
+    "停不下来",
+    "睡不着",
+    "失眠",
+    "想太多",
+    "一直在想",
+    "胡思乱想",
+    "脑子",
+    "静不下来",
+    "racing",
+    "overthink",
+    "can't stop",
+    "can't switch off",
+    "can't sleep",
+    "busy mind"
+   ],
+   "do": [
+    "Build a bridge: from the real bed or chair into the scene in one sentence, and back again at the end.",
+    "The body in the scene is in the same position as the real one (lying or sitting), warm and comfortable. Nothing to reach for.",
+    "Stay in this ONE place for the whole main part. One small detail at a time: the light, the warmth, a quiet sound, a pleasant smell, something the hand rests on.",
+    "Nothing happens: no plot, no goal, nobody talking. It may be a little boring.",
+    "Early on, say in one line that thoughts may come and go while the place stays.",
+    "Each detail once. When you have about ten details, stop and leave the quiet to the sound."
+   ],
+   "dont": [
+    "a second scene or a chain of comparisons",
+    "standing, walking or touching many things",
+    "cold, hard, stale, glaring or bright details",
+    "clear your mind",
+    "stop thinking",
+    "saying that something unpleasant is absent (not stuffy, not glaring)",
+    "voices, whispering, being called",
+    "metal, hard edges, not being able to see",
+    "instructions to the body inside the scene"
+   ],
+   "zh_lines": [
+    "想象你躺在廊下的竹榻上。 | 雨在屋檐外面，淋不到你。",
+    "薄毯盖到胸口，是下午晒过的那条。"
+   ],
+   "en_lines": [
+    "Picture yourself lying on a porch. | The rain is out there, beyond the roof.",
+    "The blanket was in the sun this afternoon. It still smells of it."
+   ],
+   "sources": [
+    "harveypayne2002",
+    "calm-art",
+    "cnn-sleep"
+   ]
+  },
+  {
+   "id": "shuffle",
+   "zh": "随机小画面",
+   "en": "random little pictures",
+   "strength": "weak (conference abstract)",
+   "why": "Unrelated neutral pictures, one every eight seconds or so, resemble the loose thoughts before sleep and crowd out worry.",
+   "moods": [],
+   "goals": [],
+   "words": [
+    "数羊",
+    "随机",
+    "cognitive shuffle",
+    "shuffle"
+   ],
+   "do": [
+    "Explain in one sentence: a word comes, picture it, let it go when the next one comes.",
+    "Then only single, concrete, easily pictured, unrelated everyday things, one per paragraph, marked {word}. Give at least 14 of them.",
+    "No theme, no story, nothing emotional, nothing about work."
+   ],
+   "dont": [
+    "linking the words",
+    "explaining again"
+   ],
+   "zh_lines": [
+    "雨伞。",
+    "石桥。",
+    "一碗米饭。"
+   ],
+   "en_lines": [
+    "An umbrella.",
+    "A stone bridge.",
+    "A bowl of rice."
+   ],
+   "sources": [
+    "beaudoin2016"
+   ]
+  },
+  {
+   "id": "outside",
+   "zh": "从外面的声音和触感开始",
+   "en": "sounds and touch first",
+   "strength": "moderate for the risks, the order is our inference",
+   "why": "Watching the breath or being told to relax can make an anxious person tenser. Sounds and the weight of the blanket are easier to stay with.",
+   "moods": [
+    "焦虑"
+   ],
+   "goals": [
+    "平静下来"
+   ],
+   "words": [
+    "焦虑",
+    "紧张",
+    "担心",
+    "害怕",
+    "心慌",
+    "不安",
+    "压力",
+    "anxious",
+    "anxiety",
+    "nervous",
+    "worried",
+    "panic",
+    "stress"
+   ],
+   "do": [
+    "Begin with sounds, offered as a possibility (far away, then near), then what touches the skin and is certain: the seat or the mattress, the floor or the blanket.",
+    "Once say that it is fine to move, open the eyes or stop.",
+    "Mention the breath only later and only as it is: nothing to change.",
+    "If they are still a little on guard, that is allowed; say it in plain words.",
+    "Keep the quiet short enough that they never feel left alone, and say where they can come back to: the sounds."
+   ],
+   "dont": [
+    "deep breaths",
+    "let go completely",
+    "you are calm now",
+    "attention on chest, throat or heartbeat"
+   ],
+   "zh_lines": [
+    "先听一听。 | 远处也许有一点声音，也许没有。",
+    "感觉一下后背靠着的地方。"
+   ],
+   "en_lines": [
+    "Listen for a moment. | There may be something far away, or nothing at all.",
+    "Feel where your back is held."
+   ],
+   "sources": [
+    "kimnewman2019",
+    "you2021",
+    "moebus2026",
+    "andersonfarb2018"
+   ]
+  },
+  {
+   "id": "release",
+   "zh": "先轻轻收紧，再松开",
+   "en": "tense a little, then release",
+   "strength": "moderate for sleep quality, conflicting for chronic insomnia",
+   "why": "A wired body lets go more easily after a small effort than when it is told to be still.",
+   "moods": [
+    "紧绷"
+   ],
+   "goals": [
+    "放松解压"
+   ],
+   "words": [
+    "紧绷",
+    "僵",
+    "酸",
+    "肩膀",
+    "脖子",
+    "腰",
+    "绷着",
+    "tense",
+    "tight",
+    "stiff",
+    "sore",
+    "wired"
+   ],
+   "do": [
+    "One safety sentence at the start of the main part: half the strength is enough, and leave out whatever hurts or cramps. Never repeat it.",
+    "Four to six groups: hands, shoulders, forehead and eyes, belly, legs with soft knees, feet with the toes drawn gently up.",
+    "For each: the full instruction in one paragraph marked {hold}; then the release in the next, one short sentence, marked {body}; then sometimes one paragraph that asks them to feel whether anything is different.",
+    "A place they said is sore gets only a very small movement, or just the thought of it.",
+    "Afterwards no more effort at all."
+   ],
+   "dont": [
+    "straining",
+    "holding the breath",
+    "clenching the teeth",
+    "saying that the tension is gone",
+    "anything inside the mouth"
+   ],
+   "zh_lines": [
+    "两只手，轻轻握一下。",
+    "松开。 | 手指自己散开了。"
+   ],
+   "en_lines": [
+    "Close both hands, gently.",
+    "And let them open. | The fingers fall where they like."
+   ],
+   "sources": [
+    "donato2026",
+    "va_pmr",
+    "furukawa2024"
+   ]
+  },
+  {
+   "id": "heavy",
+   "zh": "变沉，变暖",
+   "en": "heavy and warm",
+   "strength": "moderate for the method",
+   "why": "Repeating short phrases of heaviness and warmth needs no effort, which suits someone who is already tired.",
+   "moods": [
+    "好累"
+   ],
+   "goals": [],
+   "words": [
+    "累",
+    "疲惫",
+    "没力气",
+    "tired",
+    "exhausted",
+    "worn out",
+    "long day"
+   ],
+   "do": [
+    "Arms first, then legs, then the whole body: first heavy, later warm.",
+    "Give them the phrase to say silently, in the first person, for example: my right arm is heavy. Then room to say it twice. Mark it {say}.",
+    "Repeat the same very short phrase on purpose, a little shorter each time, but vary the sentence between one limb and the next.",
+    "Every detail is heavy or warm, never light, cool or cold.",
+    "Warmth and heaviness are offered: maybe a little, maybe not yet."
+   ],
+   "dont": [
+    "heartbeat",
+    "anything that sounds like an exercise"
+   ],
+   "zh_lines": [
+    "在心里说：右边的胳膊，沉沉的。",
+    "床接着这份重量。"
+   ],
+   "en_lines": [
+    "Say to yourself: my right arm is heavy.",
+    "The bed takes the weight."
+   ],
+   "sources": [
+    "stetter2002",
+    "va_autogenic"
+   ]
+  },
+  {
+   "id": "bodyscan",
+   "zh": "慢慢走过身体",
+   "en": "slowly through the body",
+   "strength": "single study, subgroup result",
+   "why": "A recorded body scan shortened the time to fall asleep in slow sleepers who used it several nights a week.",
+   "moods": [
+    "说不清",
+    "还不错"
+   ],
+   "goals": [
+    "睡个好觉"
+   ],
+   "words": [
+    "身体扫描",
+    "body scan"
+   ],
+   "do": [
+    "Once through the body, in order, six to nine areas chosen from: feet, calves, knees, thighs, hips, back, belly, hands, arms, shoulders, neck, face as a whole. Never again and never faster.",
+    "For each area name one thing that is there: weight, contact, the cloth. Vary the sentence; never one formula with the part swapped.",
+    "At most two 'A or B' choices in the whole text. Once: feeling nothing is fine too."
+   ],
+   "dont": [
+    "scan your body as a command",
+    "claims that a part is now relaxed",
+    "asking them to look",
+    "stating how a limb is bent",
+    "mouth, tongue, throat, eyeballs, heartbeat"
+   ],
+   "zh_lines": [
+    "脚后跟碰着床单的地方。 | 感觉得到就感觉一下。",
+    "小腿，就让它放着。"
+   ],
+   "en_lines": [
+    "The place where your heels touch the sheet. | Cool or warm, either is fine.",
+    "The calves can just lie there."
+   ],
+   "sources": [
+    "bartel2018",
+    "mbitac-zh",
+    "fargo"
+   ]
+  },
+  {
+   "id": "kind",
+   "zh": "对自己好一点",
+   "en": "a little kindness",
+   "strength": "weak to moderate",
+   "why": "Kind wishes, first for someone easy to love and then for oneself, lift low mood more than analysing it.",
+   "moods": [
+    "有点低落"
+   ],
+   "goals": [
+    "抱抱自己"
+   ],
+   "words": [
+    "难过",
+    "伤心",
+    "低落",
+    "委屈",
+    "失恋",
+    "分手",
+    "孤单",
+    "孤独",
+    "想哭",
+    "sad",
+    "lonely",
+    "heartbroken",
+    "抱抱",
+    "吵架",
+    "吵了",
+    "feeling down",
+    "feel down"
+   ],
+   "do": [
+    "Name what happened once, in one plain sentence. Do not play it down, do not guess at anger or predict that it will be fine. For a quarrel: no hurry to forgive or to understand.",
+    "If they want a hug, begin with a real one: arms round the shoulders or a hand on the chest, feel the warmth, and after a while let the arms rest again.",
+    "Then someone or an animal that they feel warm about, and one or two wishes for them in words people really say at this hour.",
+    "Then the same words for oneself, with I (我), said silently. Repeat them, shorter each time, with room to say them.",
+    "Wishes, not claims.",
+    "Each wish is a paragraph of its own, marked {say}, so that there is time to say it.",
+    "If someone has died: missing them is allowed to stay. No wishes for their tomorrow, no letting go. Remember one small ordinary thing about them (their hands, a dish, how they called you), then the wish for oneself."
+   ],
+   "dont": [
+    "cheering up",
+    "looking for causes",
+    "dwelling on the pain",
+    "you deserve to be loved",
+    "calling the person a thought",
+    "letting the memory pass"
+   ],
+   "zh_lines": [
+    "今天和朋友吵了架，心里不好受。 | 不用急着想明白。",
+    "两只手抱住自己的肩膀。 | 就这样待一会儿。",
+    "在心里说：愿我今晚睡个好觉。"
+   ],
+   "en_lines": [
+    "You and your friend had a fight today, and it hurts. | It needn't make sense tonight.",
+    "Put your arms round your own shoulders. | Stay like that for a while.",
+    "Say to yourself: may I sleep well tonight."
+   ],
+   "sources": [
+    "butz2020",
+    "zeng2015",
+    "tang2024"
+   ]
+  },
+  {
+   "id": "allow",
+   "zh": "让情绪待一会儿",
+   "en": "let the feeling be",
+   "strength": "moderate for allowing instead of pushing away",
+   "why": "Pushing a feeling away keeps it busy. Giving it a place, a size and a temperature takes the fight out.",
+   "moods": [
+    "烦躁"
+   ],
+   "goals": [
+    "把情绪放一放"
+   ],
+   "words": [
+    "烦",
+    "生气",
+    "火大",
+    "憋屈",
+    "angry",
+    "annoyed",
+    "irritated",
+    "frustrated",
+    "argument"
+   ],
+   "do": [
+    "Two or three slow sighs to begin with, no counting.",
+    "Then: where in the body is it, how big, warm or cool. No story about who did what.",
+    "Give it a place to sit, like a chair by the door, and turn to the bed and the room."
+   ],
+   "dont": [
+    "calm down",
+    "forgive",
+    "analysing the quarrel"
+   ],
+   "zh_lines": [
+    "叹一口气，出声也可以。",
+    "那股烦，放在门边的椅子上。 | 不赶它。"
+   ],
+   "en_lines": [
+    "Let out a sigh. Out loud is fine.",
+    "Put the annoyance on the chair by the door. | No need to chase it out."
+   ],
+   "sources": [
+    "lemyre2020",
+    "balban2023",
+    "rusch2019"
+   ]
+  },
+  {
+   "id": "steady",
+   "zh": "想起自己做到过的事",
+   "en": "a time you managed",
+   "strength": "our inference, little direct evidence",
+   "why": "One remembered moment in detail is more believable than praise.",
+   "moods": [],
+   "goals": [
+    "找回自信"
+   ],
+   "words": [
+    "自信",
+    "没信心",
+    "confidence",
+    "confident"
+   ],
+   "do": [
+    "Ask for ONE small thing they once managed, and then for its details: where, the light, what their hands did.",
+    "Leave room for it: they fill in the picture, you do not invent it.",
+    "One plain sentence for tomorrow: they can take it one step at a time. Then back to the body and the room."
+   ],
+   "dont": [
+    "praise",
+    "promises of success",
+    "rehearsing tomorrow"
+   ],
+   "zh_lines": [
+    "想起一件小事，你当时做成了。 | 不用多大。",
+    "那天的光，是什么样的？"
+   ],
+   "en_lines": [
+    "Remember one small thing you managed. | It need not be big.",
+    "What was the light like that day?"
+   ],
+   "sources": [
+    "harveypayne2002",
+    "scullin2018"
+   ]
+  },
+  {
+   "id": "count",
+   "zh": "数息",
+   "en": "counting breaths",
+   "strength": "moderate for attention",
+   "why": "Counting out-breaths from one to ten goes with less mind wandering and suits daytime focus.",
+   "moods": [],
+   "goals": [
+    "集中注意力"
+   ],
+   "words": [
+    "专注",
+    "集中",
+    "学习",
+    "写作业",
+    "focus",
+    "concentrate",
+    "study"
+   ],
+   "awake": true,
+   "do": [
+    "The counting itself is added separately. In the opening: sit upright, eyes soft or closed as they like; when the breath goes out, count; lost count, start again at one, no score. Three sentences for that, no more."
+   ],
+   "dont": [
+    "sleep words",
+    "heavy, drifting, sinking",
+    "good night"
+   ],
+   "zh_lines": [
+    "呼气的时候，心里数一。",
+    "数丢了也没事，从一开始。"
+   ],
+   "en_lines": [
+    "On the out-breath, count one.",
+    "Lost count? Start again at one."
+   ],
+   "sources": [
+    "levinson2014",
+    "norris2018"
+   ]
+  },
+  {
+   "id": "eyesopen",
+   "zh": "睁着眼睛的练习",
+   "en": "eyes open",
+   "strength": "official safety guidance, weak for benefit",
+   "why": "On the way somewhere a person must stay alert; eyes-open practice still helps.",
+   "moods": [],
+   "goals": [],
+   "words": [
+    "地铁",
+    "公交",
+    "路上",
+    "通勤",
+    "高铁",
+    "飞机",
+    "commute",
+    "train",
+    "bus",
+    "subway"
+   ],
+   "awake": true,
+   "do": [
+    "You do not know whether they sit, stand or walk: use only what is true in every case. Eyes open, sounds around, hands, shoulders, feet on the ground.",
+    "Say once that they can keep half an ear on the way and stop whenever they need to.",
+    "Never tell them when to get off or stand up.",
+    "End alert, with one clear closing sentence."
+   ],
+   "dont": [
+    "closing the eyes",
+    "heaviness",
+    "sleep",
+    "drifting",
+    "good night",
+    "promising that they will notice their stop",
+    "telling them to walk, go on or get off"
+   ],
+   "zh_lines": [
+    "眼睛睁着，看哪儿都行。",
+    "留意一下脚踩着地的感觉。"
+   ],
+   "en_lines": [
+    "Keep your eyes open and let them rest anywhere.",
+    "Notice your feet on the ground."
+   ],
+   "sources": [
+    "torbay_relax",
+    "white2026",
+    "tan2023"
+   ]
+  }
+ ],
+ "scenes": [
+  {
+   "zh": "雨夜，躺在廊下的软榻上，盖着薄毯，雨在屋檐外面",
+   "en": "a rainy night, lying on a daybed on a covered porch under a thin blanket, the rain beyond the roof",
+   "bg": "rain",
+   "tags": []
+  },
+  {
+   "zh": "阁楼下的小床，雨落在瓦上，屋里一盏小灯",
+   "en": "a small bed in a quiet house, rain on the roof tiles, one low lamp in the room",
+   "bg": "rain",
+   "tags": []
+  },
+  {
+   "zh": "林子边的吊床，傍晚，身上搭着一条毯子",
+   "en": "a hammock at the edge of a wood in the evening, a blanket over you",
+   "bg": "forest",
+   "tags": [
+    "怕高"
+   ]
+  },
+  {
+   "zh": "林中小屋的木床，窗开着一条缝，有一点松木的味道",
+   "en": "a wooden bed in a cabin among the trees, the window open a crack, a little smell of pine",
+   "bg": "forest",
+   "tags": []
+  },
+  {
+   "zh": "海边小屋的床上，天快黑了，被子有太阳的味道，海在远处",
+   "en": "the bed of a seaside cottage at dusk, the quilt smelling of sun, the sea far off",
+   "bg": "sea",
+   "tags": [
+    "怕水"
+   ]
+  },
+  {
+   "zh": "冬天的炉子边，躺在厚垫子上，水壶温着，橘子皮放在炉沿上",
+   "en": "beside a stove in winter, lying on a thick mat, the kettle warm, orange peel on the edge of the stove",
+   "bg": "fire",
+   "tags": []
+  },
+  {
+   "zh": "山里木屋的床上，柴火快烧完了，屋里还很暖",
+   "en": "the bed of a hut in the hills, the fire nearly out, the room still warm",
+   "bg": "fire",
+   "tags": []
+  },
+  {
+   "zh": "傍晚的老房子，躺在旧沙发上，隔壁有人在慢慢弹琴",
+   "en": "an old house in the evening, lying on a worn sofa, someone playing the piano slowly next door",
+   "bg": "piano",
+   "tags": []
+  },
+  {
+   "zh": "外婆家的小床，厨房里温着汤，门缝里有一点灯光",
+   "en": "the small bed at your grandmother's, soup keeping warm in the kitchen, a little light under the door",
+   "bg": "",
+   "tags": []
+  },
+  {
+   "zh": "夜车的下铺，被子很厚，车轮声很匀，窗外偶尔有一点灯光过去",
+   "en": "the lower berth of a night train under a thick quilt, the wheels steady, now and then a light going past",
+   "bg": "",
+   "tags": [
+    "怕黑"
+   ]
+  },
+  {
+   "zh": "傍晚的院子，躺在藤椅里，晒了一天的被子刚收进来，盖在身上",
+   "en": "a yard at dusk, lying in a wicker chair, under a quilt that has been in the sun all day",
+   "bg": "",
+   "tags": []
+  },
+  {
+   "zh": "夏天的晚上，躺在院子的竹床上，搭着一条薄毯，远处有虫鸣",
+   "en": "a summer night, lying on a bamboo bed in the yard under a thin blanket, insects somewhere far off",
+   "bg": "night",
+   "tags": [
+    "怕黑"
+   ]
+  },
+  {
+   "zh": "夜车的下铺，被子很厚，车轮声很匀，窗外偶尔有一点灯光过去",
+   "en": "the lower berth of a night train under a thick quilt, the wheels steady, now and then a light going past",
+   "bg": "train",
+   "tags": [
+    "怕黑"
+   ]
+  },
+  {
+   "zh": "溪边的木屋，躺在靠窗的床上，窗开着一条缝，水声从外面过去",
+   "en": "a wooden house beside a stream, lying in the bed by the window, open a crack, the water going past outside",
+   "bg": "stream",
+   "tags": [
+    "怕水"
+   ]
+  },
+  {
+   "zh": "山里的老屋，躺在木榻上，盖着薄被，隔着院子有人在弹古琴",
+   "en": "an old house in the hills, lying on a wooden daybed under a light quilt, someone playing the guqin across the yard",
+   "bg": "guqin",
+   "tags": []
+  },
+  {
+   "zh": "竹林边的小屋，傍晚，躺在竹榻上，盖着薄毯，远处有人吹箫",
+   "en": "a small house beside a bamboo grove at dusk, lying on a bamboo couch under a thin blanket, someone playing a flute far off",
+   "bg": "xiao",
+   "tags": []
+  },
+  {
+   "zh": "安静巷子里的二楼小房间，躺在床上，楼下有人慢慢弹着吉他",
+   "en": "a small upstairs room on a quiet lane, lying in bed, someone playing the guitar slowly downstairs",
+   "bg": "guitar",
+   "tags": []
+  }
+ ],
+ "banned": {
+  "zh": [
+   "金色的光",
+   "温暖的光",
+   "暖光",
+   "束光",
+   "云朵",
+   "羽毛",
+   "港湾",
+   "此时此刻",
+   "喧嚣",
+   "快节奏",
+   "和解",
+   "宇宙",
+   "能量",
+   "最好的安排",
+   "值得被爱",
+   "感恩",
+   "全然",
+   "深深地祝福",
+   "甜美的梦",
+   "释放所有",
+   "清空",
+   "什么都不要想",
+   "什么都不用想",
+   "停止思考",
+   "必须",
+   "一定要",
+   "快点睡",
+   "赶紧睡",
+   "你已经睡着",
+   "身体已经睡着",
+   "睡着了吗",
+   "屏住呼吸",
+   "深呼吸",
+   "深吸",
+   "扫描",
+   "让我们一起",
+   "感谢你的聆听",
+   "睁开眼睛吧",
+   "带着觉知",
+   "黑甜",
+   "很安全",
+   "你很平静",
+   "内脏",
+   "瞬间",
+   "突然",
+   "坚持",
+   "冰箱",
+   "吃得香",
+   "朵云",
+   "变成",
+   "还醒着",
+   "夜还长",
+   "这么晚了",
+   "眼球",
+   "舌头",
+   "舌尖",
+   "上颚",
+   "喉咙",
+   "心跳",
+   "指头缝",
+   "进行",
+   "实感",
+   "完了",
+   "不难闻",
+   "不刺眼",
+   "不闷",
+   "看一眼"
+  ],
+  "en": [
+   "golden light",
+   "warm light",
+   "cloud",
+   "feather",
+   "safe space",
+   "sacred",
+   "universe",
+   "energy",
+   "embrace",
+   "melt away",
+   "exactly where you need to be",
+   "peaceful slumber",
+   "clear your mind",
+   "empty your mind",
+   "stop thinking",
+   "you must",
+   "fall asleep now",
+   "you are asleep",
+   "hold your breath",
+   "deep breath",
+   "breathe deeply",
+   "wiggle your fingers",
+   "thank you for",
+   "let go of all",
+   "surrender",
+   "journey",
+   "you are safe",
+   "you are calm",
+   "suddenly",
+   "fridge",
+   "refrigerator",
+   "like a cloud",
+   "eyeball",
+   "tongue",
+   "throat",
+   "heartbeat",
+   "still awake",
+   "still in your clothes"
+  ]
+ }
+}

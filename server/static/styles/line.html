@@ -1,0 +1,975 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Amo</title>
+<script>(t=>{const h=new Date().getHours(),q=new URLSearchParams(location.search).get('theme');try{t=q||JSON.parse(localStorage.getItem('amo-prefs')).theme||t}catch{}document.documentElement.dataset.theme=t==='dark'||t!=='light'&&(h>=20||h<6||matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'})(new URLSearchParams(location.search).get('theme')||'auto')</script>
+<script type="importmap">{"imports":{"amo":"/static/core.js","kit":"/static/kit.js"}}</script>
+<meta name="theme-color" content="#F1F2F1">
+<script>if(document.documentElement.dataset.theme==='dark')document.querySelector('meta[name=theme-color]').content='#191B1C'</script>
+<style>
+/* 一条线 / One line.
+   One line runs through every page: words stand on it, controls hang from it. It is drawn on one canvas (#line)
+   that outlives all pages; a page only says where the line lies, with <i data-line>. A solid line is chosen or
+   already heard, a light one is not. Red means "now" and nothing else. */
+
+/* Figures and Latin letters in Avenir Next where the system has it; only these characters, so that Chinese punctuation stays Chinese. */
+@font-face{font-family:Figures;src:local("AvenirNext-Medium"),local("Avenir Next Medium");font-weight:400;unicode-range:U+20-7E,U+D7,U+2212}
+@font-face{font-family:Figures;src:local("AvenirNext-DemiBold"),local("Avenir Next Demi Bold");font-weight:500 700;unicode-range:U+20-7E,U+D7,U+2212}
+
+/* The kit writes how loud things are on <html> in every frame. Here only the canvas needs that: not inherited, it costs the page nothing.
+   No rule for ::selection in this file: with one, Chrome styles every element of the page anew in each of these frames. */
+@property --voice{syntax:"<number>";inherits:false;initial-value:0}
+@property --music{syntax:"<number>";inherits:false;initial-value:0}
+@property --me{syntax:"<number>";inherits:false;initial-value:0}
+@property --amo{syntax:"<number>";inherits:false;initial-value:0}
+
+:root{
+  --ground:#F1F2F1; --ink:#131515; --dim:#5A6062; --faint:#ABB1B1; --now:#E0301A;
+  --solid:#131515; --on-solid:#F4F5F4; --press:#E2E4E3; --veil:rgba(241,242,241,.84);
+  --m:24px; --bar:60px; --pt:env(safe-area-inset-top,0px); --pb:env(safe-area-inset-bottom,0px);
+  --air:clamp(0px,calc((100dvh - 795px)/7.5),18px); --below:calc(318px + 3*var(--air)); /* what hangs from the line gets a share of the height of a tall phone */
+  --ease:cubic-bezier(.25,.7,.25,1);
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --ground:#191B1C; --ink:#CDD0CE; --dim:#8F9593; --faint:#4A4F51; --now:#F0684C;
+  --solid:#383E40; --on-solid:#DFE1DF; --press:#25282A; --veil:rgba(12,13,14,.76);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{height:100%;background:var(--ground);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-height:100%;background:var(--ground);color:var(--ink);font:400 17px/1.6 Figures,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums lining-nums;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;line-break:strict;overflow-wrap:break-word;transition:background-color .6s,color .6s}
+button,input,textarea,a{font:inherit;color:inherit;background:none;border:0;border-radius:0;text-align:left;text-decoration:none;letter-spacing:inherit}
+button,a{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button:disabled{cursor:default}
+ul{list-style:none}b{font-weight:inherit}h1,h2,h3{font-weight:600;line-height:1.35;text-wrap:balance}small{font-size:14px;line-height:1.5;color:var(--dim)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#view:focus,textarea:focus-visible{outline:none}
+svg.i{width:24px;height:24px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- the line ---- */
+#line{position:absolute;inset:0 auto auto 0;margin:0;padding:0;border:0;background:none;overflow:hidden;display:block;height:300px;max-width:none;max-height:none;pointer-events:none;z-index:9;
+  color:var(--ink);outline:0 solid var(--faint);caret-color:var(--now);transition:color .6s,outline-color .6s,caret-color .6s,opacity .5s}
+i[data-line]{display:block;height:0;flex:none}
+
+/* ---- pages: what stands on the line comes up out of it, what hangs from it comes down ---- */
+#view{display:flex;flex-direction:column;min-height:100dvh;padding:var(--pt) var(--m) var(--pb)}
+.up{animation:up .36s var(--ease) both}.down{animation:down .36s var(--ease) both}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+@keyframes down{from{opacity:0;transform:translateY(-8px)}}
+@keyframes come{from{opacity:0}}
+
+/* ---- parts ---- */
+.main{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;padding:0 20px;background:var(--solid);color:var(--on-solid);font-size:18px;font-weight:600;letter-spacing:.02em;border-radius:3px;white-space:nowrap;transition:opacity .15s,background-color .6s}
+.main small{min-width:0;margin-left:12px;color:inherit;font-size:15px;font-weight:400;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;transform:translateY(1px)}
+.main:active{opacity:.7}
+.main:disabled{background:var(--press);color:var(--dim)}
+.frame{display:flex;align-items:center;justify-content:center;min-height:58px;padding:0 20px;border:2px solid var(--ink);border-radius:3px;font-size:18px;font-weight:600}
+.frame:active{background:var(--press)}
+.text{min-height:48px;display:inline-flex;align-items:center;gap:8px;font-size:16px;white-space:nowrap}
+.text:active,.nav button:active,.ideas button:active,.with button:active,.foot button:active{opacity:.45}
+
+/* stations: labels under the line; the canvas draws their marks on it, solid up to the chosen one */
+.stops{display:grid;grid-template-columns:repeat(var(--n),1fr);margin-right:calc(-1*var(--m))}
+.stops button{position:relative;min-height:62px;margin:-10px 0 0 -18px;padding:24px 0 10px 18px;white-space:nowrap;color:var(--dim);line-height:26px;transition:color .3s}
+.stops [data-on]{color:var(--ink);font-weight:600}
+.stops button:active{color:var(--ink)}
+.stops button:focus-visible{outline:none;color:var(--ink)}.stops button:focus-visible b{outline:2px solid var(--ink);outline-offset:5px}
+.stops i{font-style:normal;font-weight:400;color:var(--dim)}
+:root{--u:calc((100vw - 2*var(--m) - 60px)/5)} /* from one station to the next; the last one has room for its unit */
+.six{grid-template-columns:repeat(5,var(--u)) 1fr}
+
+/* a choice in one row: every option has its own piece of line, the chosen one is solid */
+.pieces{display:grid;grid-template-columns:2fr 1fr 1fr}
+.pieces.even{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+.pieces button{min-height:52px;padding:0 8px 0 0;color:var(--dim);white-space:nowrap;border-top:2px solid var(--faint);transition:color .3s,border-color .3s}
+.pieces [data-on]{color:var(--ink);font-weight:600;border-color:var(--ink)}
+.pieces button:active{color:var(--ink)}
+
+/* ---- home ---- */
+.home{flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-end}
+.top{display:flex;justify-content:space-between;align-items:baseline;padding-top:18px;margin-bottom:auto;font-size:16px;color:var(--dim)}
+.top b{color:var(--ink);font-size:18px;font-weight:600;letter-spacing:.01em}
+.home h1{font-size:clamp(30px,4.3dvh,37px);letter-spacing:.01em;margin-top:16px}
+.ideas{display:flex;flex-wrap:wrap;gap:0 22px;margin:8px 0 12px}
+.ideas button{min-height:44px;min-width:44px;font-size:16px;white-space:nowrap}
+.ideas [data-on]{font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.42em} /* a short piece of the solid line */
+.hint{min-height:88px;margin:8px 0 12px;padding-top:9px;font-size:16px;color:var(--dim)}
+.field{display:flex;align-items:flex-end;gap:8px}
+.field textarea{flex:1;min-width:0;display:block;resize:none;font-size:20px;line-height:30px;padding:9px 0 13px;min-height:52px;max-height:172px;overflow-y:auto;caret-color:var(--now);scrollbar-width:none;transition:transform .4s var(--ease)}
+textarea::-webkit-scrollbar{display:none}
+textarea::placeholder{color:var(--dim);opacity:1}
+:root[data-mic] .field textarea{transform:translateY(-38px)}
+.mic{flex:none;width:48px;height:52px;margin-right:-12px;display:grid;place-items:center}
+.mic:active{opacity:.45}
+.mic[data-on]{color:var(--now)}.mic[data-on] svg{fill:currentColor}
+.do{min-height:var(--below)}
+.with{display:grid;grid-template-columns:calc(4*var(--u)) 1fr;margin:calc(8px + var(--air)) 0 calc(18px + var(--air))}
+.with button{min-height:56px;padding:4px 8px 4px 0;line-height:1.45;overflow:hidden}
+.with small{display:block}.with span{display:flex;align-items:center;gap:2px;min-height:1.45em}
+.with b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.with .i,.row .i{width:18px;height:18px;color:var(--dim)}
+.with.away{display:flex;align-items:center;min-height:56px;font-size:16px;color:var(--dim)}
+.nav{display:grid;grid-template-columns:repeat(2,calc(2*var(--u))) 1fr;margin-top:calc(14px + var(--air))}
+.nav button{min-height:50px;font-size:16px;white-space:nowrap;color:var(--dim)}
+@media (max-width:699px) and (min-height:760px){ /* a tall phone: the thoughts stand below the question like answers to it, and above the line there is room for a second line of words */
+  :root{--answer:calc(44px + var(--air)/3)}
+  .ideas{flex-direction:column;align-items:flex-start;margin:10px 0 0}
+  .ideas button{font-size:17px;min-height:var(--answer)}
+  .hint{min-height:calc(5*var(--answer));margin:10px 0 0;font-size:17px}
+  .home .field{min-height:86px}.home .field textarea{padding-bottom:17px}
+}
+
+/* ---- pages with a list ---- */
+:root:is([data-view=sounds],[data-view=chat],[data-view=mine],[data-view=diary],[data-view=settings]) #view{height:var(--vh,100dvh);min-height:0;padding-bottom:calc(var(--bar) + var(--pb))}
+:root[data-keys] #bar{display:none}
+:root[data-keys][data-view=chat] #view{padding-bottom:0;transform:translateY(var(--vt,0px))}
+.head{flex:none;display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:18px 0 16px}
+.head h1{flex:none;font-size:24px}
+.scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 calc(-1*var(--m));padding:0 var(--m) 28px}
+.fade{padding-top:14px;-webkit-mask-image:linear-gradient(#0000,#000 14px,#000 calc(100% - 14px),#0000);mask-image:linear-gradient(#0000,#000 14px,#000 calc(100% - 14px),#0000)}
+.scroll.down{-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),#0000);mask-image:linear-gradient(#000 calc(100% - 14px),#0000)}
+.none{padding:26px 0 20px;color:var(--dim);max-width:21em}
+/* Chinese breaks where the voice breathes; a clause that is longer than the line is cut in the middle, and running text keeps its last words together */
+:is(.words,.amo,.you,.talk,.none,.hint,.privacy,dialog>p) span:not(.keep){display:inline-block;text-wrap:balance}
+.keep{white-space:nowrap}
+
+/* the list of sounds is a list of lines: every name stands on its own handwriting. It is low and light; only what is chosen, or heard, rises to its full height */
+:root[data-view=sounds] .head{padding-bottom:6px}
+:root[data-view=sounds] .scroll{padding-top:0;-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),#0000);mask-image:linear-gradient(#000 calc(100% - 14px),#0000)}
+.kind{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;min-height:44px;margin:0 calc(-1*var(--m));padding:0 var(--m);background:linear-gradient(var(--ground) 80%,transparent)}
+.group+.group{padding-top:20px;scroll-margin-top:-20px}
+.kind h2{font-size:15px;font-weight:600}
+.kind .text{margin-left:auto;font-size:15px;color:var(--dim);min-height:44px}
+.lines{--row:62px;--under:8px;--over:16px} /* the height of a row, what lies under its line, and the air between its words and the line */
+.lines li{position:relative;display:flex;height:var(--row);margin:0 calc(-1*var(--m));padding:0 calc(var(--m) - 14px) 0 var(--m)}
+.lines li>button:first-child{flex:1;min-width:0;padding-top:calc(var(--row) - var(--under) - var(--over) - 26px);line-height:26px;display:flex;align-items:flex-start;gap:12px;white-space:nowrap}
+.lines small{overflow:hidden;text-overflow:ellipsis;line-height:26px;padding-top:1px}
+.lines [data-on]{font-weight:600}.lines [data-on] small{font-weight:400}
+.lines li>button:first-child:active span{opacity:.5}
+.try{flex:none;width:48px;height:48px;display:grid;place-items:center;color:var(--dim);margin-top:calc(var(--row) - var(--under) - var(--over) - 37px)}
+.try svg{width:20px;height:20px}
+.try:active{color:var(--ink)}
+.try[data-on]{color:var(--now)}.try[data-on] svg{fill:currentColor}
+.hand{position:absolute;left:0;bottom:-6px;width:100%;height:46px;overflow:hidden;pointer-events:none} /* the line lies 20 px above its lower edge */
+.lines .hand{bottom:calc(var(--under) - 20px)}
+.hand path{fill:none;stroke:var(--faint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:stroke .35s}
+.hand g{transform:scaleY(.5);transform-origin:0 26px;transition:transform .5s var(--ease)}
+.lines li>[data-on]:first-child~.hand g,.lines .try[data-on]~.hand g{transform:none}
+.lines li>[data-on]:first-child~.hand path,.lines .try[data-on]~[data-hand] path,.heard path{stroke:var(--ink)}
+.try[data-on]~[data-hand] path{animation:flow 80s linear infinite}
+.heard{animation:hear calc(var(--sec,5)*1s) linear both}
+.lines li:has(.heard)>.hand:not(.heard) path{stroke:var(--faint)}.lines li:has(.heard)>.heard path{stroke:var(--ink)} /* also the chosen voice fills up while it is heard */
+@keyframes flow{to{transform:translateX(-960px)}}
+@keyframes hear{from{clip-path:inset(0 calc(100% - var(--m)) 0 0)}to{clip-path:inset(0 calc(100% - var(--m) - var(--sec,5)*50px) 0 0)}}
+
+.dock{flex:none}.dock::before{content:"";display:block;height:34px}.dock>:is(.stops,.main){animation:down .36s var(--ease) both}
+
+/* ---- the foot: the way back, and what is playing ---- */
+#bar{position:fixed;inset:auto 0 0;z-index:3;padding:0 var(--m) var(--pb);background:var(--ground);transition:background-color .6s}
+:root:is([data-view=player],[data-view=call]) #bar,:root[data-view=home][data-state=none] #bar{display:none}
+.foot{display:flex;align-items:center;height:var(--bar);gap:20px}
+.back{flex:none;min-width:64px;min-height:48px;display:flex;align-items:center;gap:8px;font-size:16px}
+.back svg{margin-left:-3px}
+.brand,.menu,:root[data-view=home] .back{display:none}
+.playing{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:4px;animation:come .4s both}
+.playing [data-go]{min-width:0;min-height:48px;display:flex;align-items:center;gap:10px;font-size:15px}
+.playing [data-go]::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--now)}
+.playing[data-still] [data-go]::before{background:var(--dim)}
+.playing span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.playing small{flex:none}
+.playing [data-do]{flex:none;width:48px;height:48px;display:grid;place-items:center;margin-right:-12px}
+:root[data-view=home] .playing{justify-content:space-between}
+:root[data-view=home]:not([data-state=none]) #view{padding-bottom:calc(var(--bar) + var(--pb))}
+
+/* ---- player ---- */
+:root:is([data-view=player],[data-view=call]) #view{height:100dvh;min-height:300px}
+.stage{flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-end;min-height:0}
+.what{padding-top:18px;margin-bottom:auto;font-size:16px;line-height:26px;transition:opacity .5s}
+.what b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.what small{display:block}
+.words{font-size:var(--fs,28px);line-height:1.5;letter-spacing:.01em;margin:20px 0 64px;max-width:24em;transition:color 1.4s}
+.words p{animation:word .9s var(--ease) both}
+.words p+p{margin-top:.18em;animation-delay:.12s}
+.words[data-still]{color:var(--dim)}
+.words small{display:block;font-size:16px;line-height:1.7;margin-top:10px}
+@keyframes word{from{opacity:0;transform:translateY(8px)}}
+.play{flex:none;height:var(--below);display:flex;flex-direction:column;transition:opacity .4s}
+.seek{position:relative;height:0;touch-action:pan-y;cursor:pointer;z-index:2}
+.seek::before{content:"";position:absolute;inset:-38px -16px -22px}
+.seek:focus-visible{outline:none}.seek:focus-visible::before{outline:2px solid var(--ink)}
+.times{position:relative;height:26px;margin-top:14px;font-size:15px;line-height:26px;color:var(--dim)}
+.times .at{position:absolute;left:clamp(16px,calc(var(--at,0)*100%),calc(100% - 16px));transform:translateX(-50%);color:var(--ink)}
+.times .end{position:absolute;right:0;opacity:calc((.86 - var(--at,0))*30)}
+.go{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:auto 0;gap:12px}
+.go>button{min-height:64px;font-size:17px;color:var(--dim);white-space:nowrap}
+.go>button:active{color:var(--ink)}
+.go>:last-child{text-align:right}
+.go>.ring{grid-column:2;width:92px;height:92px;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center;color:var(--ink);transition:background-color .2s,border-color .6s}
+.ring:active{background:var(--press)}
+.ring svg{width:34px;height:34px}
+.ring .p{transform:translateX(1.5px)}
+.foot.wide{justify-content:space-between;gap:0;margin:0 -10px}
+.foot.wide button{min-height:48px;padding:0 10px;font-size:16px;white-space:nowrap}
+.foot.wide div{display:contents}
+
+/* 12 s without a touch: only the words are left, in the dark */
+:root[data-idle]{--ground:#0D0E0F;--ink:#8C918F;--dim:#747A78}
+:root[data-idle] body{transition:background-color 3s,color 3s}
+:root[data-idle] :is(.what,.play,#line){opacity:0;transition:opacity 2s}
+:root[data-idle] .play{pointer-events:none}
+
+/* ---- call: Amo above the line, you below it ---- */
+.hears{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.state{flex:none;display:flex;justify-content:space-between;padding-top:18px;font-size:17px}
+.state span:last-child{color:var(--dim)}
+.amo,.you{display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;transition:color .6s} /* the newest words stay next to the line */
+.amo{flex:1;min-height:0;font-size:24px;line-height:1.5;margin:4px 0 78px;-webkit-mask-image:linear-gradient(#0000,#000 40px);mask-image:linear-gradient(#0000,#000 40px)}
+.said{flex:none;display:flex;flex-direction:column;height:var(--below)}
+.you{font-size:19px;line-height:1.6;margin-top:60px;max-height:4.8em}
+.amo[data-still],.you[data-still]{color:var(--dim)}
+.two{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px}
+.said .two{margin-top:auto;padding-bottom:22px}.play .two,.play>.main{margin:auto 0}
+
+/* ---- chat ---- */
+.talk{display:flex;flex-direction:column;gap:18px;padding-bottom:18px}
+:root[data-mic] .talk{padding-bottom:52px}
+.talk li{max-width:calc(100% - 48px);line-height:1.65;overflow-wrap:anywhere;text-wrap:pretty}
+.talk li:first-child{margin-top:auto}
+.talk .me{align-self:flex-end;color:var(--dim)}
+.talk .me+.me,.talk .her+.her{margin-top:-8px}
+.tools{display:flex;justify-content:space-between;align-items:center;height:60px}
+.tools .send{font-weight:600;min-width:52px;margin-left:auto;justify-content:flex-end;transition:color .3s}
+.field:has(textarea:placeholder-shown)~.tools .send{color:var(--dim)} /* nothing to send yet */
+
+/* ---- listened to: every line is as long as its meditation, with a hill wherever the voice speaks ---- */
+.tracks{--l:var(--m)}
+.tracks li{position:relative;display:grid;grid-template-columns:1fr auto;align-content:start;margin:0 calc(-1*var(--m));padding:16px var(--m) 44px}
+.tracks .open{grid-area:1/1/2/3}
+.tracks .open:active b{opacity:.5}
+.tracks b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.5}
+.tracks small{display:block}
+.tracks .more{grid-area:1/2;align-self:end;margin-bottom:-11.5px;display:flex;gap:12px}
+.tracks .more button{min-width:44px;min-height:44px;font-size:14px;color:var(--dim);text-align:right}
+.tracks .more [data-on]{color:var(--ink)}
+.tracks+.privacy{padding-top:0}
+.part{clip-path:inset(0 calc(100% - var(--l) - (100% - 2*var(--l))*var(--part)) 0 0)}.part path{stroke:var(--ink)} /* of the one that plays now, what has been heard */
+
+/* ---- diary: the line is how the nights felt ---- */
+.room{height:52px;flex:none;font-size:14px;line-height:22px;color:var(--dim)}
+.nights{display:flex;justify-content:flex-end;margin-right:-6px}
+.nights button{width:calc(100%/7);min-width:44px;min-height:54px;padding-top:12px;text-align:center;font-size:15px;color:var(--dim);white-space:nowrap}
+.nights button:active{color:var(--ink)}
+.scroll>.main{margin-top:14px}.scroll>.main:first-child{margin-top:20px}.nights+.main{margin-top:8px}.none+.main{margin-top:0}
+.day{padding:28px 0 6px;scroll-margin-top:0}
+.day h2{font-size:21px;margin:2px 0 8px}
+.day p{line-height:1.75;text-wrap:pretty}
+.day h3{font-size:15px;font-weight:400;color:var(--dim);margin-top:14px}
+.day .mood{display:flex;justify-content:space-between;gap:16px;font-size:15px;color:var(--dim)}
+
+/* ---- settings ---- */
+.set{padding-top:26px}
+.set h2{font-size:15px;font-weight:400;color:var(--dim);margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:54px;gap:16px}
+.row:active{opacity:.45}.row:disabled{color:var(--dim)}
+.row>span:last-child:not(:first-child){display:flex;align-items:center;gap:4px;color:var(--dim)}.row .i{margin-right:-6px}
+.sets>.rows{padding-top:18px}
+.privacy{font-size:15px;line-height:1.75;color:var(--dim);padding-top:18px;max-width:36em;text-wrap:pretty}
+
+/* ---- sheets: the line rises and becomes their upper edge ---- */
+dialog{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:86dvh;margin:0;border:0;background:var(--ground);color:var(--ink);padding:0 var(--m) calc(16px + var(--pb));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+dialog::-webkit-scrollbar{display:none}
+dialog::backdrop{background:var(--veil)}
+dialog[open]{animation:down .32s var(--ease) both}
+dialog[open]::backdrop{animation:come .3s both}
+:root:not([data-over]) dialog{border-top:2px solid var(--ink)}
+dialog::before{content:"";display:block;position:sticky;top:0;z-index:2;height:28px;margin:0 calc(-1*var(--m));background:linear-gradient(var(--ground) 50%,transparent);pointer-events:none}
+dialog h2{font-size:21px;padding:2px 0 8px}dialog .kind h2{font-size:15px;padding:0}dialog .kind{top:14px}dialog .group{scroll-margin-top:14px}dialog .group+.group{scroll-margin-top:-6px}
+dialog>h2+.pieces{margin-top:4px}
+dialog>p{color:var(--dim);font-size:16px;line-height:1.7;margin-bottom:8px;max-width:34em;word-break:keep-all;text-wrap:balance}
+dialog>button{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;font-size:17px;font-weight:600;margin-top:12px;border-radius:3px;border:2px solid var(--ink)}
+dialog>button:active{background:var(--press)}
+dialog>button.danger+button{background:var(--solid);border-color:var(--solid);color:var(--on-solid)}
+.end{position:sticky;bottom:calc(-16px - var(--pb));z-index:2;margin:0 calc(-1*var(--m));padding:4px var(--m) calc(16px + var(--pb));background:var(--ground)}
+.end::before{content:"";position:absolute;inset:-14px 0 100%;background:linear-gradient(transparent,var(--ground));pointer-events:none}
+dialog :is(.groups,.lines:not(.group *)){padding-bottom:12px} /* the last row stays clear of the fade above the foot */
+.pair{display:grid;grid-template-columns:auto 1fr;gap:20px}.pair .text{min-height:58px;font-size:17px;color:var(--dim)}
+.phones a{display:flex;align-items:baseline;gap:16px;min-height:60px;padding:12px 0}
+.phones b{font-size:30px;line-height:36px;font-weight:600;min-width:112px}
+.phones span{color:var(--dim)}
+dialog>.stops{position:relative;z-index:3;margin-top:-28px}
+.level{display:flex;align-items:center;gap:20px;min-height:56px;margin-top:-4px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:44px;background:linear-gradient(var(--ink),var(--ink)) 0 50%/var(--v,50%) 2px no-repeat,linear-gradient(var(--faint),var(--faint)) 0 50%/100% 2px no-repeat;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--ground);border:2.5px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:19px;height:19px;border-radius:50%;background:var(--ground);border:2.5px solid var(--ink)}
+
+#note{position:fixed;inset:calc(var(--pt) + 12px) auto auto 50%;margin:0;border:0;z-index:20;display:block;transform:translate(-50%,-8px);width:max-content;max-width:calc(100vw - 32px);background:var(--solid);color:var(--on-solid);padding:11px 16px;border-radius:3px;font-size:15px;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#note[data-on]{opacity:1;transform:translate(-50%,0)}
+#note button{pointer-events:auto;min-height:44px;margin:-11px -12px -11px 8px;padding:0 12px;font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.42em}
+@media (max-width:699px){.end>:first-child:not(.level){margin-top:8px}}
+@media (max-width:699px){ /* what was deleted comes back under the thumb, above the foot, where nothing else lies */
+  :root[data-view=mine] #note{inset:auto auto calc(var(--bar) + var(--pb) + 12px) 50%}
+}
+
+/* ================= wide: a laptop, a tablet. The same line, much longer; what a phone stacks lies side by side ================= */
+@media (min-width:700px){
+  :root{--m:max(48px,calc((100vw - clamp(1120px,72vw,1320px))/2));--below:clamp(264px,33dvh,360px);--bar:0px;--sky:84px}
+  #view{padding-top:calc(var(--pt) + var(--sky))}
+  :root:is([data-view=player],[data-view=call]) #view{padding-top:calc(var(--pt) + 20px)}
+  :root[data-view=home]:not([data-state=none]) #view{padding-bottom:var(--pb)}
+  #bar,:root[data-view=home][data-state=none] #bar{display:block;inset:0 0 auto;padding:calc(var(--pt) + 18px) var(--m) 0;background:none}
+  .foot{height:48px}
+  .foot .back{display:none}
+  .brand{display:flex;align-items:center;min-height:48px;min-width:48px;font-size:19px;font-weight:600}
+  .menu{display:flex;margin:0 -6px 0 auto;gap:clamp(8px,2.2vw,30px)}
+  .menu button{min-width:44px;min-height:48px;font-size:16px;color:var(--dim);white-space:nowrap;text-align:center}
+  .menu [data-on]{color:var(--ink);font-weight:600}
+  .playing,:root[data-view=home] .playing{flex:0 1 auto;justify-content:flex-start;margin-left:20px}
+  .playing [data-do]{margin:0}
+  @media (max-width:999px){.playing small{display:none}.foot:has(.playing) .brand{display:none}:root .foot:has(.playing) .playing{margin-left:0;min-width:130px}.foot:has(.playing) .menu{gap:6px}} /* a tablet: what plays takes the place of the name, 冥想 leads home as well */
+
+  .top{display:block;margin:0;padding:0}.top b{display:none}
+  .home h1{font-size:clamp(40px,6.4dvh,56px);margin-top:2px}
+  .ideas{gap:0 34px;margin:12px 0 20px}.ideas button{font-size:18px}
+  .hint{min-height:44px;margin:12px 0 20px;font-size:18px}
+  .field{gap:16px}
+  .field textarea{font-size:27px;line-height:40px;padding:10px 0 18px;min-height:68px;max-height:228px}
+  .mic{width:56px;height:68px;margin-right:-16px}.mic svg{width:28px;height:28px}
+  .nav{display:none}
+  .stops{font-size:19px;margin-right:0}
+  .stops button{min-height:68px;padding-top:28px}
+  .six{grid-template-columns:repeat(6,1fr)}
+  .do{display:grid;grid-template-columns:repeat(3,1fr);align-content:start;column-gap:0}
+  .do .stops{grid-column:1/-1}
+  .with{grid-column:1/3;grid-template-columns:1fr 1fr;margin:26px 0 0}.with button{min-height:62px;font-size:18px}
+  .do .main{margin-top:26px;min-height:64px;font-size:19px}
+
+  .head{justify-content:flex-start;gap:24px;padding:4px 0 14px}
+  .head h1{font-size:30px}
+  :root[data-view=sounds] .head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* the menu says it already */
+  .fade{padding:8px var(--m);-webkit-mask-image:linear-gradient(#0000,#000 8px,#000 calc(100% - 8px),#0000);mask-image:linear-gradient(#0000,#000 8px,#000 calc(100% - 8px),#0000)}
+  :root[data-view=sounds] .scroll{margin-top:-6px;padding-bottom:8px}
+  .groups{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:48px}
+  .group+.group{padding-top:0}
+  .kind{margin:0;padding:0}.kind .text{display:none}
+  .lines{--under:5px;--over:12px;--row:clamp(52px,calc((100dvh - 284px)/10),64px)} /* nothing, and nine sounds of nature, fit without scrolling from 804 px on */
+  .lines li{margin:0;padding:0}
+  .group .lines,dialog>.lines{--m:0px}
+  .try{margin-right:-14px}
+  .dock{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:48px;padding-bottom:22px}
+  .dock::before,.dock i{grid-column:1/-1}.dock::before{height:36px}
+  .dock .main{margin-top:16px}
+  @media (max-width:999px){.dock .stops{font-size:17px}}
+
+  .words{margin-bottom:76px;max-width:22em}
+  .words small{font-size:18px}
+  .what{font-size:17px}
+  .play{display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto 1fr;column-gap:32px;align-items:center}
+  .play .seek,.play .times{grid-area:1/1/2/-1;align-self:start}
+  .times{font-size:16px}
+  .play>.go{grid-area:2/2;margin:0;gap:34px}
+  .go>button{min-width:64px}
+  .go>.ring{width:100px;height:100px}
+  .foot.wide{display:contents}
+  .foot.wide>button{grid-area:2/1;justify-self:start;margin-left:-10px}
+  .foot.wide div{grid-area:2/3;justify-self:end;display:flex;gap:clamp(0px,calc(2.4vw - 18px),14px);margin-right:-10px}
+  .play>.main,.play>.two{grid-area:2/2;margin:0;min-width:340px}
+
+  .amo{font-size:40px;max-width:24em;margin-bottom:96px}
+  .said{display:grid;grid-template-columns:1fr 380px;column-gap:48px}
+  .you{font-size:24px;margin-top:72px;align-self:start}
+  .said .two{align-self:end;padding-bottom:44px}
+
+  .talk{padding-bottom:20px}
+  .talk li{max-width:min(calc(50% - 24px),34em);font-size:18px}
+  .talk .me{align-self:flex-start;margin-left:50%}
+  .tools{height:76px}.tools .text{font-size:17px}
+
+  .tracks{--l:0px;display:grid;grid-template-columns:1fr 1fr;column-gap:48px}
+  .tracks li{margin:0;padding:20px 0 46px}
+
+  .nights button{width:80px}.nights{margin-right:-22px}
+  .scroll>.main{width:400px}.scroll>.two{width:400px}
+  .days{display:grid;grid-template-columns:1fr 1fr;column-gap:48px}
+  .sets{display:grid;grid-template-columns:1fr 1fr;column-gap:48px}
+  .privacy{padding-top:36px}
+
+  dialog{padding-bottom:28px;max-height:92dvh}
+  dialog h2{padding-top:6px;font-size:26px}dialog .kind h2{padding:0}
+  dialog>.pieces{max-width:420px}
+  dialog>.lines{--row:64px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px}
+  dialog>button{width:auto;min-width:220px;display:inline-flex;margin-right:14px}
+  .end{bottom:-28px;padding-bottom:28px;display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:48px}.end .main{width:240px}.level{width:360px;margin:0}
+  .pair{grid-template-columns:300px auto;gap:28px}.pair .main{width:auto;grid-area:1/1}
+  #note{top:calc(var(--pt) + 76px)}
+  .rows{display:grid;grid-template-columns:1fr 1fr;column-gap:48px}.sets>.rows{grid-column:1/-1}
+  .phones{display:grid;grid-template-columns:1fr 1fr;column-gap:48px}
+}
+@media (min-width:1000px){dialog>.lines{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1200px){
+  .groups,.dock{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  .group:first-child .lines{display:grid;grid-template-rows:repeat(var(--rows,7),auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);column-gap:48px}
+}
+@media (max-width:374px),(min-width:700px) and (max-width:797px){.lines small{font-size:13px}.lines li>button:first-child{gap:10px}} /* five characters and a description of fourteen in one row */
+@media (max-width:374px){.nav button{font-size:15px}.with button{font-size:16px;padding-right:2px}}
+/* a phone on its side */
+@media (max-height:480px){
+  :root{--below:150px}
+  .with,.do .main{margin-top:14px}
+  .top,.what small{display:none}
+  .home h1{font-size:26px}.ideas{margin:0}
+  .go>.ring{width:64px;height:64px}
+  .words{margin-bottom:44px}.amo{font-size:22px;margin-bottom:56px}.you{font-size:17px;margin-top:40px}.two{padding-bottom:16px}
+}
+@media (hover:hover){
+  .ideas button:hover:not([data-on]),.with button:hover span,.lines li>button:first-child:hover span,.tracks .open:hover b,.row:hover>span:first-child,.foot.wide button:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.35em;text-decoration-color:var(--faint)}
+  .nav button:hover,.menu button:hover,.stops button:hover,.pieces button:hover,.go>button:hover,.try:hover,.tracks .more button:hover,.nights button:hover,.kind .text:hover{color:var(--ink)}
+  .try[data-on]:hover{color:var(--now)}
+  .main:hover:not(:disabled){opacity:.86}
+}
+@media (prefers-reduced-motion:reduce){*,::before,::after,::backdrop{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<footer id="bar"></footer><main id="view"></main><dialog id="sheet"></dialog>
+<canvas id="line" popover="manual" aria-hidden="true"></canvas><p id="note" popover="manual"></p>
+<script type="module">
+import amo from 'amo';
+import { app, html, raw, on, ui, go, clock, today, when, nightOf, redraw, otherVoice } from 'kit';
+const root = document.documentElement, $ = id => document.getElementById(id), view = $('view'), sheet = $('sheet'), note = $('note');
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), wide = matchMedia('(min-width:700px)');
+
+/* ================= the handwriting of every sound =================
+   y(u) is the height of the line at u px, -1..1; ink are the drawn stretches where the line is broken. It repeats every P px. */
+const P = 960, TAU = Math.PI * 2;
+const dice = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const seedOf = s => [...String(s)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261);
+const hill = (d, w) => d > -w && d < w ? .5 + .5 * Math.cos(Math.PI * d / w) : 0; // a round one, 2 w wide
+const step = (d, w) => d <= 0 ? 0 : d >= w ? 1 : .5 - .5 * Math.cos(Math.PI * d / w); // from 0 up to 1
+const pluck = (d, a, r) => d <= 0 ? 0 : d < a ? Math.sin(Math.PI / 2 * d / a) : Math.exp((a - d) / r); // quickly up, slowly down
+const wave = (u, rounds, shift = 0) => Math.sin(TAU * (u * rounds / P + shift));
+const lay = (r, from, to, make) => { const l = []; for (let x = r() * from; x < P - from * .6;) { l.push({ x, ...make() }); x += from + r() * (to - from); } return l; };
+const groups = (n, make) => Array.from({ length: n }, (_, g) => make(g).map(([x, h]) => ({ x: (g * P / n + x) % P, h }))).flat();
+const sum = (list, reach, f) => u => { let y = 0; for (const e of list) { let d = u - e.x; if (d > P / 2) d -= P; if (d < -P / 2) d += P; if (d > -reach && d < reach) y += f(d, e); } return y; };
+const arcs = (r, n, low, more) => { const h = Array.from({ length: n }, () => low + r() * more); return u => { const k = u / P * n; return h[Math.floor(k) % n] * Math.sin(Math.PI * (k % 1)) ** .85; }; };
+const dashes = (r, a, b, long, gap) => { const l = []; for (let x = a; x < b;) { const n = Math.min(b - x, long[0] + r() * (long[1] - long[0])); l.push([x, x + n]); x += n + gap[0] + r() * (gap[1] - gap[0]); } return l; };
+const HANDS = {
+  moonlight: r => ({ y: sum(lay(r, 46, 104, () => { const h = .38 + r() * .62; return { h, w: 15 + 17 * h }; }), 40, (d, e) => e.h * hill(d, e.w)) }), // a few round hills
+  rhodes: r => ({ y: sum(lay(r, 92, 140, () => ({ h: .62 + r() * .38 })), 150, (d, e) => e.h * step(d + 20, 20) * (d < 0 ? 1 : Math.exp(-d / 34)) * (1 + .13 * Math.sin(TAU * d / 13) * step(d, 16))) }), // a chord that trembles as it fades
+  strings: r => ({ y: arcs(r, 6, .55, .4) }), // bow after bow
+  stars: r => { const f = sum(lay(r, 58, 150, () => ({ h: .45 + r() * .55 })), 24, (d, e) => e.h * (hill(d, 3.6) + .34 * hill(d - 10, 3))); return { y: u => .09 + .09 * wave(u, 2, .2) + f(u) }; }, // now and then a glint
+  choir: r => { const s = r(); return { y: u => wave(u, 24) * (.32 + .28 * wave(u, 5, s)) + .12 * wave(u, 2) }; },
+  deepsea: r => { const s = r(); return { y: u => -.3 + .24 * wave(u, 3, s) + .09 * wave(u, 7, s * 2) }; }, // low, hardly moving
+  guqin: r => ({ y: sum(lay(r, 158, 206, () => ({ h: .78 + r() * .22 })), 200, (d, e) => e.h * step(d + 10, 10) * (1 - 1.42 * step(d - 8, 70) + .42 * step(d - 84, 46))) }), // one tone that slides down
+  xiao: r => { const l = []; [[.42, .74, .56], [.6, .36], [.3, .52, .84], [.68, .46, .28]].forEach((g, k) => { let x = k * P / 4 + 16; for (const h of g) { const w = 42 + r() * 24; l.push([x, x + w, h]); x += w; } }); return { y: u => l.reduce((y, [a, b, h]) => y + h * (step(u - a + 11, 22) - step(u - b + 11, 22)), 0) }; }, // one breath, one phrase
+  guitar: r => ({ y: sum(groups(8, () => [.42, .56, .74, 1, .66].map((h, i) => [8 + i * 13, h * (.8 + r() * .2)])), 60, (d, e) => e.h * pluck(d + 2, 5, 7.5)) }),
+  harp: () => ({ y: sum(groups(5, g => { const n = g % 2 ? 9 : 13; return Array.from({ length: n }, (_, i) => [10 + i * 8, Math.sin(Math.PI * (i + 1) / (n + 1)) * (g % 2 ? .7 : 1)]); }), 8, (d, e) => e.h * hill(d, 4.6)) }), // up the strings and down again
+  handpan: () => ({ y: sum(groups(6, () => [.85, -.4, .5, 0, -.5, 1, 0, 0].map((h, i) => [12 + i * 20, h])), 10, (d, e) => e.h * hill(d, 9.5)) }),
+  bowls: r => ({ y: sum(lay(r, 176, 214, () => ({ h: .75 + r() * .25 })), 200, (d, e) => d < 0 ? 0 : e.h * Math.exp(-d / 44) * Math.sin(TAU * d / 11.5) * Math.min(1, d / 4)) }), // rings that die away
+  kalimba: () => ({ y: sum(groups(8, g => [1, .74, .52, .34].slice(0, 3 + g % 2).map((h, i) => [10 + i * 17, h])), 9, (d, e) => e.h * hill(d, 7.5)) }),
+  cello: r => { const f = arcs(r, 5, .4, .25); return { y: u => -f(u) }; },
+  zither: r => ({ y: sum(groups(6, g => [1, .84, .7, .58, .48, .4, .33].slice(0, 5 + g % 3).map((h, i) => [10 + i * 9, h])), 70, (d, e) => e.h * pluck(d + 1, 4, 5)) }),
+  musicbox: r => { const l = []; for (let x = 6; x < P; x += 12) if (r() < .62) l.push({ x, h: r() < .3 ? .72 : .4 }); return { y: sum(l, 6, (d, e) => e.h * Math.sqrt(Math.max(0, 1 - (d / 4.6) ** 2))) }; },
+  vibes: r => ({ y: sum(lay(r, 92, 130, () => ({ h: .6 + r() * .4 })), 46, (d, e) => e.h * hill(d, 44) * (.72 + .28 * Math.cos(TAU * d / 9.5))) }),
+  organ: r => { const h = Array.from({ length: 9 }, () => .25 + r() * .7); return { y: u => { const k = u / P * 9, i = Math.floor(k) % 9; return h[i] + (h[(i + 1) % 9] - h[i]) * step((k % 1) - .82, .18); } }; },
+  chimes: r => ({ y: sum(groups(5, () => Array.from({ length: 10 }, (_, i) => [8 + i * 7.5 + i * i * .7, (1 - i / 11) * (.45 + r() * .55)])), 5, (d, e) => e.h * hill(d, 3.4)) }),
+  pad: r => { const s = r(); return { y: u => .5 * wave(u, 3, s) + .3 * wave(u, 5, s * 2) }; },
+  tune: r => { const w = 10 + r() * 16, gap = 34 + r() * 46; return { y: sum(lay(r, gap, gap * 2, () => ({ h: .4 + r() * .6 })), 60, (d, e) => e.h * hill(d, w)) }; },
+  // nature
+  rain: r => ({ y: () => 0, ink: dashes(r, 0, P, [3, 8], [5, 9]) }), // fine dashes
+  eaves: r => { const n = 14, l = Array.from({ length: n }, (_, i) => ({ x: i * P / n + 22 + r() * 10, h: .6 + r() * .35 })), ink = dashes(r, 0, l[0].x - 14, [3, 7], [5, 8]); l.forEach((e, i) => ink.push([e.x - 9, e.x + 9], ...dashes(r, e.x + 15, i + 1 < n ? l[i + 1].x - 14 : P, [3, 7], [5, 8]))); return { y: sum(l, 8, (d, e) => -e.h * hill(d, 5)), ink }; }, // rain, and drops from the roof
+  waves: () => { const h = [.8, 1, .72, .94, .84, .66]; return { y: u => { const k = u / P * 6, p = k % 1, a = p < .66 ? p / .66 * .5 : .5 + (p - .66) / .34 * .5; return h[Math.floor(k) % 6] * (.5 - .5 * Math.cos(TAU * a)); } }; }, // slowly up, sooner back
+  stream: () => ({ y: u => (.2 * wave(u, 41) + .15 * wave(u, 67, .3) + .1 * wave(u, 97, .7)) * (1 + .45 * wave(u, 7, .2)) }),
+  night: () => ({ y: sum(groups(8, g => [[14, .8], [38, 1], [62, .7]].slice(0, g % 3 === 1 ? 2 : 3)), 12, (d, e) => .5 * e.h * hill(d, 11) * Math.sin(TAU * d / 4.8)) }), // chirp, chirp
+  wind: () => ({ y: sum([{ x: 150, h: .8, w: 130 }, { x: 420, h: 1, w: 150 }, { x: 700, h: .6, w: 110 }, { x: 880, h: .4, w: 70 }], 160, (d, e) => { const g = hill(d, e.w); return e.h * g * (.34 * Math.sin(TAU * d / 9 + 2 * Math.sin(d / 23)) + .22 * g); }) }), // gusts
+  fire: r => { const l = []; for (let x = 8; x < P;) { l.push({ x, h: r() < .22 ? .6 + r() * .3 : .16 + r() * .26, w: 2.8 + r() * 1.6 }); x += r() < .45 ? 7 + r() * 8 : 22 + r() * 50; } const f = sum(l, 5, (d, e) => e.h * hill(d, e.w)); return { y: u => .06 * wave(u, 23) + .04 * wave(u, 41, .4) + f(u) }; },
+  train: () => ({ y: sum(groups(12, () => [[20, 1], [31, .8]]), 6, (d, e) => .46 * e.h * hill(d, 4.6)) }), // over the rail joints
+  hush: () => ({ y: u => .1 + .1 * wave(u, 120) }), // level, and it only just hums
+};
+const ALIKE = [ // a sound that is new here gets the hand that fits its name
+  ['rhodes', /rhodes|electric|电钢/], ['musicbox', /music.?box|celesta|glock|八音盒|钟琴/], ['vibes', /vibra|颤音/], ['handpan', /hand.?pan|手碟|空灵鼓/], ['kalimba', /marimba|拇指琴|木琴|马林巴/], ['moonlight', /piano|钢琴/], ['zither', /zheng|pipa|古筝|琵琶|扬琴/], ['guqin', /qin\b|koto|古琴/], ['guitar', /lute|ukulele|guitar|吉他/], ['harp', /harp|竖琴/],
+  ['cello', /cello|大提琴/], ['strings', /string|弦/], ['xiao', /flute|pipe|笛|箫|尺八|埙/], ['bowls', /bowl|gong|钵|锣/], ['choir', /voice|hum\b|lullaby|人声|哼|吟|合唱/], ['organ', /organ|harmonium|风琴/], ['chimes', /chime|bell|铃|钟/], ['deepsea', /deep|深/], ['stars', /star|星/], ['pad', /pad|drone|ambient|space|cloud|aurora|云|雾|极光|空/],
+  ['eaves', /roof|屋檐|瓦/], ['rain', /rain|雨/], ['waves', /wave|ocean|sea\b|lake|海|浪|湖/], ['stream', /brook|river|溪|河|泉/], ['night', /cricket|insect|frog|虫|蛙/], ['wind', /breeze|leaves|风|叶/], ['fire', /fire|炉|火/], ['train', /train|车/], ['hush', /noise|噪|静/]];
+const NATURE = ['rain', 'eaves', 'waves', 'stream', 'night', 'wind', 'fire', 'train', 'hush'], written = new Map();
+function handOf(id) { // {y: heights every half px, ink}
+  const s = amo.soundOf(id);
+  if (!s) return null;
+  if (!written.has(id)) {
+    const words = `${s.id} ${s.en || ''} ${s.name}`.toLowerCase(), nature = s.kind === 'nature', like = ALIKE.find(([k, r]) => NATURE.includes(k) === nature && r.test(words));
+    const h = HANDS[s.id in HANDS ? s.id : like ? like[0] : nature ? 'stream' : 'tune'](dice(seedOf(s.id)));
+    written.set(id, { y: Float32Array.from({ length: 2 * P + 1 }, (_, k) => h.y(k / 2 % P)), ink: h.ink || null });
+  }
+  return written.get(id);
+}
+const read = (h, u) => { u = (u % P + P) % P * 2; const k = u | 0, y = h.y[k] + (h.y[k + 1] - h.y[k]) * (u - k); return y < 0 ? .7 * y : y; }; // downwards it goes less far: there stand other words
+function both(music, nature) { // two sounds in one stroke
+  const a = music && handOf(music), b = nature && handOf(nature);
+  return { at: a && b ? u => .86 * read(a, u) + .55 * read(b, u) : a || b ? u => read(a || b, u) : FLAT, ink: b && b.ink || a && a.ink || null };
+}
+function FLAT() { return 0; }
+const bell = (x, s) => { // a list of values, softened
+  const n = Math.ceil(s * 2.6), k = Array.from({ length: 2 * n + 1 }, (_, i) => Math.exp(-(((i - n) / s) ** 2) / 2)), all = k.reduce((a, b) => a + b);
+  return Float32Array.from(x, (_, i) => { let y = 0; for (let j = -n; j <= n; j++) y += (x[i + j] || 0) * k[j + n]; return y / all; });
+};
+const level = x => { const top = Math.max(...x); return top > 0 ? x.map(v => v / top) : x; };
+const SPILL = 48; // px on both sides, so that a range can begin and end softly
+function range(values, every, w) { // loudness becomes a mountain range: the hill of every paragraph on the slower rise and fall of the whole
+  const n = Math.ceil(SPILL / every), x = new Float32Array(values.length + 2 * n); x.set(values, n);
+  const near = level(bell(x, (2 + w / 280) / every)), far = level(bell(x, (2 + w / 70) / every));
+  return level(near.map((y, i) => .38 * y + .62 * far[i]));
+}
+const along = (y, k) => { const i = Math.floor(k); return i < 0 || i >= y.length - 1 ? 0 : y[i] + (y[i + 1] - y[i]) * (k - i); };
+function path(at, ink, from, to, high, every = 2) { // a stroke for a row in a list; its line lies 26 px below the upper edge
+  let d = '';
+  const put = (a, b) => { for (let u = a, first = true; ; u += every, first = false) { const x = Math.min(u, b); d += (first ? 'M' : 'L') + +x.toFixed(1) + ' ' + +(26 - high * at(x)).toFixed(1); if (x >= b) break; } };
+  if (!ink) put(from, to); else for (let k = 0; k * P < to; k++) for (const [a, b] of ink) if (a + k * P < to) put(a + k * P, Math.min(to, b + k * P));
+  return `<path d="${d}"/>`;
+}
+
+/* ================= the line: one canvas for all pages ================= */
+const canvas = $('line'), pen = canvas.getContext('2d'), HALF = 150;
+let W = 0, ratio = 1, every = 1.5, shown = new Float32Array(0), old = shown; // heights in px, one for every `every` px: now, and at the last change of shape
+let plan = null, changed = 0, raf = 0, last = 0, recolour = 0, colours = {}, drawnIn = 0, levels = { voice: 0, music: 0 };
+const at = { y: null, solid: 0, dot: 0, dotR: 0, ring: 0, ringR: 0, broken: 0, ink: null, marks: [] }; // where everything is at this moment
+const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : 1 - (1 - u) ** 3;
+
+function size() {
+  const w = root.clientWidth, r = Math.min(3, devicePixelRatio || 1);
+  if (w === W && r === ratio) return false;
+  W = w; ratio = r; every = W > 900 ? 2 : 1.5;
+  canvas.width = Math.round(W * ratio); canvas.height = 2 * HALF * ratio; canvas.style.width = W + 'px';
+  shown = new Float32Array(Math.ceil(W / every) + 2); old = shown.slice();
+  return true;
+}
+const height = x => { const k = Math.min(shown.length - 2, Math.max(0, x / every)), i = k | 0; return shown[i] + (shown[i + 1] - shown[i]) * (k - i); };
+function stroke(a, b, colour) { // a piece of the line, broken where the sound breaks it
+  if (b - a < .5) return;
+  const put = (x1, x2) => { pen.moveTo(x1, -height(x1)); for (let i = Math.ceil((x1 + .01) / every); i * every < x2; i++) pen.lineTo(i * every, -shown[i]); pen.lineTo(x2, -height(x2)); };
+  pen.strokeStyle = colour;
+  if (at.broken < .98) { pen.globalAlpha = 1 - at.broken; pen.beginPath(); put(a, b); pen.stroke(); pen.globalAlpha = 1; }
+  if (at.broken > .02 && at.ink) {
+    const u = plan.shift; pen.beginPath();
+    for (let k = Math.floor((a + u) / P); k * P < b + u; k++) for (const [p, q] of at.ink) { const x1 = Math.max(a, p + k * P - u), x2 = Math.min(b, q + k * P - u); if (x2 > x1) put(x1, x2); }
+    pen.stroke();
+  }
+}
+function draw(t) {
+  if (t < recolour || !colours.ink) { const s = getComputedStyle(canvas); colours = { ink: s.color, faint: s.outlineColor, now: s.caretColor }; }
+  const end = drawnIn ? W * ease((t - drawnIn) / 900) : W, solid = Math.min(at.solid, end);
+  pen.setTransform(ratio, 0, 0, ratio, 0, HALF * ratio); pen.clearRect(0, -HALF, W, 2 * HALF);
+  pen.lineWidth = 2; pen.lineCap = pen.lineJoin = 'round';
+  stroke(solid, end, colours.faint); stroke(0, solid, colours.ink);
+  for (const m of at.marks) if (m.x < end) {
+    const y = -height(m.x); pen.globalAlpha = m.a; pen.beginPath();
+    if (m.night) { pen.fillStyle = colours.ink; pen.arc(m.x, y, 4, 0, TAU); pen.fill(); } // a night in the diary
+    else { pen.strokeStyle = m.x <= at.solid ? colours.ink : colours.faint; pen.moveTo(m.x, y); pen.lineTo(m.x, y + 8); pen.stroke(); } // a station: a short mark towards its label
+    pen.globalAlpha = 1;
+  }
+  const disc = (x, r) => { pen.beginPath(); pen.arc(x, -height(x), r, 0, TAU); }, hole = (x, r) => { pen.globalCompositeOperation = 'destination-out'; disc(x, r); pen.fill(); pen.globalCompositeOperation = 'source-over'; };
+  if (at.ringR > .4 && at.ring < end) { hole(at.ring, at.ringR); pen.strokeStyle = colours.ink; pen.lineWidth = 2.5; disc(at.ring, at.ringR); pen.stroke(); } // the chosen station
+  if (at.dotR > .4) { hole(at.dot, at.dotR + 3); pen.fillStyle = colours.now; disc(at.dot, at.dotR); pen.fill(); } // now
+}
+function tick(t) {
+  raf = 0;
+  if (!plan) return;
+  if (plan.slow && t - last < 30 && t > changed + 1200 && t > recolour) { kick(); return; } // 30 pictures a second are enough for slow things
+  const dt = Math.min(80, t - last || 16), near = ms => calm.matches ? 1 : 1 - Math.exp(-dt / ms); last = t;
+  if (plan.move) plan.move(t, dt);
+  let busy = t < changed + 1100 || t < recolour || drawnIn > 0;
+  if (drawnIn && t > drawnIn + 950) drawnIn = 0;
+  for (let i = 0; i < shown.length; i++) { const x = i * every, y = plan.shape(x, t), u = calm.matches ? 1 : ease((t - changed - 260 * x / W) / 700); shown[i] = u === 1 ? y : old[i] + (y - old[i]) * u; } // a new shape comes in from the left
+  const go = (k, to, ms, enough) => { const d = to - at[k]; if (Math.abs(d) <= enough) at[k] = to; else { at[k] += d * near(ms); busy = true; } };
+  go('y', plan.y, 105, .2); go('solid', plan.solid, 90, .2);
+  go('ring', plan.ring || at.ring, 90, .2); go('ringR', plan.ring ? 7 : 0, 90, .1);
+  if (plan.follow) { at.dot = plan.dot || at.dot; at.solid = plan.solid; } else go('dot', plan.dot || at.dot, 90, .2);
+  go('dotR', plan.dot ? plan.dotR || 6 : 0, 90, .1);
+  if (plan.ink && plan.ink !== at.ink && at.broken > .02) go('broken', 0, 60, .02); else { at.ink = plan.ink || at.ink; go('broken', plan.ink ? 1 : 0, 150, .01); }
+  for (const m of at.marks) { const to = plan.marks.some(x => x.x === m.x && x.night === m.night) ? 1 : 0; if (m.a !== to) { m.a += (to - m.a) * near(110); if (Math.abs(m.a - to) < .03) m.a = to; busy = true; } }
+  at.marks = at.marks.filter(m => m.a > 0);
+  draw(t);
+  canvas.style.transform = `translate3d(0,${Math.round((at.y - HALF) * ratio) / ratio}px,0)`;
+  if ((busy || plan.live) && !(ui.idle && t > recolour)) kick();
+}
+const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+
+/* A live voice (dictation, a call): the last seconds of loudness, running to the left, softened into hills. */
+const tape = { raw: new Float32Array(1024), y: new Float32Array(1024), n: 0, t: 0 }, SOFT = Array.from({ length: 21 }, (_, i) => Math.exp(-(((i - 10) / 5) ** 2) / 2) / 12.05);
+function record(value, t) { // 60 values a second
+  if (t - tape.t > 500) { tape.raw.fill(0); tape.y.fill(0); tape.t = t; }
+  for (; tape.t < t; tape.t += 1000 / 60) { tape.raw[++tape.n & 1023] = Math.sign(value) * Math.abs(value) ** .75; let y = 0; for (let j = 0; j < 21; j++) y += tape.raw[tape.n - j & 1023] * SOFT[j]; tape.y[tape.n - 10 & 1023] = y; }
+}
+function posed(t) { // the same for a call that only poses for a picture: a few sentences, yours downwards, Amo's upwards
+  if (tape.n < 1000) {
+    const r = dice(5);
+    for (const [from, to, h] of [[60, 220, -.5], [270, 560, .7], [610, 770, -.55], [815, 985, .75]]) for (let at = from; at < to; at += 21 + r() * 12 | 0) { const w = 17 + r() * 9 | 0, y = h * (.5 + r() * .5); for (let i = -w; i < w; i++) tape.y[at + i] += y * hill(i, w); }
+    tape.n = 1000;
+  }
+  tape.t = t;
+}
+const played = (px, t) => { const k = tape.n - 10 - px / 42 * 60 + (t - tape.t) * .06, i = Math.floor(k); return px < 0 || k < 1 || tape.n - k > 1000 ? 0 : tape.y[i & 1023] + (tape.y[i + 1 & 1023] - tape.y[i & 1023]) * (k - i); };
+
+/* Where the voice speaks in a track: [from, seconds] of every paragraph. A track that only poses for a picture (amo.pose, on /styles)
+   has no sound; it gets the usual course: close together at first, a breathing part, a silence, then further and further apart. */
+function course(t) {
+  const start = (t.segs[0] || {}).at || 0, r = dice(seedOf(t.id)), T = t.total || t.length * 60, l = [];
+  if (t.segs.some(s => s.n || s.pcm)) return t.segs.filter(s => s.d).map(s => [s.at - start, s.d]);
+  const say = (at, d, gap) => { l.push([at, d * (.7 + r() * .6)]); return at + d + gap * (.75 + r() * .6); };
+  let at = 0;
+  for (let i = 0; i < 3 + T / 200; i++) at = say(at, 7, 5);
+  for (let i = 0; i < 4 + T / 150; i++) at = say(at, 1.4, 3.4);
+  for (at += T * .06; at < T * .89;) at = say(at, 5.5, 7 + 9 * at / T);
+  return l;
+}
+const share = (list, n, k) => { const y = new Float32Array(n); for (const [from, d] of list) for (let i = Math.max(0, Math.floor(from * k)); i < (from + d) * k && i < n; i++) y[i] += Math.max(0, Math.min(i + 1, (from + d) * k) - Math.max(i, from * k)); return y; }; // how much of each of n steps is spoken, k steps a second
+
+/* The outline of the whole meditation. It grows from left to right while the paragraphs are being voiced. */
+const voice = { id: '', key: '', goal: [], y: [] }, heard = { time: 0, at: 0 };
+function outline(w) {
+  const n = amo.now, parts = n.track.segs.filter(s => s.pcm && s.at !== undefined).length, N = Math.round(w / every) + 1, key = [n.track.id, parts, Math.round(n.total), N].join();
+  if (key === voice.key) return;
+  voice.key = key; voice.goal = range(parts ? amo.outline(N) : share(course(n.track), N, N / n.total), every, w);
+  if (voice.id !== n.track.id || voice.y.length !== voice.goal.length) { voice.id = n.track.id; voice.y = new Float32Array(voice.goal.length); }
+}
+function seconds(n) { // where it is, also between two reports of the player
+  const t = performance.now();
+  if (n.time !== heard.time) { heard.time = n.time; heard.at = t; }
+  return drag ?? (n.state === 'playing' ? n.time + Math.min(.4, (t - heard.at) / 1000) : n.time);
+}
+
+/* ---- what the line is on the present page ---- */
+function scene() {
+  const lie = view.querySelector('[data-line]'), box = lie ? lie.getBoundingClientRect() : { left: 24, right: W - 24, top: 0 }, n = amo.now, c = amo.call, name = ui.view;
+  const s = { key: name, y: box.top + scrollY, shape: FLAT, solid: W, marks: [], ring: 0, dot: 0, ink: null, live: false, slow: false, follow: false, shift: 0, move: null };
+  const penAt = Math.round(box.left + (box.right - box.left) * .72); // a live voice is written here and runs off to the left
+  const middle = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+  const pinned = (f, points) => points.length ? x => { let y = f(x); for (const p of points) y *= 1 - Math.exp(-(((x - p) / 15) ** 2)); return y; } : f; // like a string under a finger
+  const stations = where => where.querySelectorAll('.stops button').forEach(b => { const r = b.firstElementChild.getBoundingClientRect(), x = Math.round(r.left + Math.min(r.width / 2, 10)); if ('on' in b.dataset) { s.ring = x; s.solid = b.dataset.arg === '0' ? W : x; } else s.marks.push({ x }); });
+  const hand = (music, nature, high, speed) => { // the sounds in their own handwriting; while they are heard it flows
+    const h = both(music, nature), f = typeof high === 'function' ? high : () => high;
+    s.key += ` ${music} ${nature}`; s.ink = h.ink; s.shape = pinned(x => h.at(x + s.shift) * f(), [...s.marks.map(m => m.x), s.ring, s.dot].filter(Boolean));
+    if (speed && !calm.matches) { s.live = s.slow = true; s.move = (t, dt) => { s.shift += dt * speed / 1000; }; }
+  };
+  const taste = high => { const one = amo.trying && amo.soundOf(amo.trying), p = target(); if (one) { s.key += ' try'; if (!s.ring) s.dot = box.left; } one ? hand(one.kind === 'music' ? one.id : null, one.kind === 'nature' ? one.id : null, high, 16) : hand(p.music, p.nature, high, 0); };
+  const spoken = (x, head, t) => calm.matches ? played(0, t) * Math.exp(-(((x - head) / 34) ** 2)) : played(Math.max(0, head - x), t) * (x > head ? Math.exp((head - x) / 16) : 1); // the past to the left, a soft end to the right
+  const wander = () => { if (calm.matches) return; const f = s.shape; s.key += ' busy'; s.live = true; s.shape = (x, t) => { const d = (x - ((t - changed) / 2600 % 1 * (W + 160) - 60)) / 20; return f(x) + (d > -3 && d < 3 ? 11 * Math.exp(-d * d) : 0); }; }; // something is being done: one hill runs along
+  const hear = () => { // dictation: your voice, then the hill until it is written down
+    s.ring = 0; s.marks = []; s.solid = W;
+    if (amo.mic.state === 'thinking') wander(); else { s.key += ' mic'; s.live = s.follow = true; s.dot = s.solid = penAt; s.shape = (x, t) => 40 * spoken(x, penAt, t); }
+  };
+  if (ui.sheet && sheet.open) {
+    s.key = 'sheet ' + ui.sheet; s.y = sheet.offsetTop + scrollY;
+    if (ui.sheet === 'sounds') taste(22); else if (ui.sheet === 'timer') stations(sheet);
+  } else if (name === 'home') { stations(view); if (amo.mic) hear(); else hand(amo.prefs.music, amo.prefs.nature, 9, 0); } // low and still
+  else if (name === 'sounds') { stations(view); taste(22); }
+  else if (name === 'chat') { if (amo.mic) hear(); else if (amo.thinking) wander(); }
+  else if (name === 'player' && n) {
+    const w = box.right - box.left, sounding = n.state === 'playing' || n.state === 'writing', t = n.track, x = () => box.left + w * (n.total ? Math.min(1, seconds(n) / n.total) : .5);
+    if (n.kind === 'sound') {
+      if (n.state !== 'ended') s.dot = s.solid = x();
+      hand(t.music, t.nature, () => 28 * (.7 + .3 * levels.music), sounding ? 14 : 0);
+    } else if (n.state === 'failed') s.solid = 0;
+    else if (waiting(n) || !n.still && !t.segs.some(g => g.pcm && g.at !== undefined)) { s.dot = box.left; hand(t.music, t.nature, () => 26 * (.6 + .4 * levels.music), sounding ? 14 : 0); }
+    else {
+      outline(w); s.key += ' voice ' + t.id; s.live = s.slow = sounding || held; s.follow = held; if (n.state !== 'ended') s.dot = s.solid = x();
+      s.move = (_, dt) => { const k = calm.matches ? 1 : 1 - Math.exp(-dt / 260), y = voice.y, g = voice.goal; for (let i = 0; i < y.length; i++) y[i] += (g[i] - y[i]) * k; if (s.dot) s.dot = s.solid = x(); };
+      const high = innerHeight < 480 ? 22 : wide.matches ? 46 : 32, first = Math.ceil(SPILL / every);
+      s.shape = u => { const d = (u - s.dot) / 13; return high * along(voice.y, (u - box.left) / every + first) + (s.dot && d > -3 && d < 3 ? (13 * levels.voice + 1.5 * levels.music) * Math.exp(-d * d) : 0); };
+    }
+    if (held) s.dotR = 9;
+  } else if (name === 'call' && c) {
+    if (c.state === 'connecting') wander();
+    else { const head = penAt; s.live = s.follow = true; s.solid = head; if (c.muted) s.ring = head; else s.dot = head; s.shape = (x, t) => { const y = spoken(x, head, t); return y * (y > 0 ? 62 : 48); }; } // Amo's voice goes up to Amo's words, yours down to yours
+  } else if (name === 'diary') {
+    const nights = [...view.querySelectorAll('.nights button')].map(b => ({ x: Math.round(middle(b)), h: (b.dataset.score - 3) * 8, night: true }));
+    if (nights.length) { s.marks = nights; s.key += nights.map(d => d.x + ':' + d.h); const all = [{ x: nights[0].x - 70, h: 0 }, ...nights, { x: nights.at(-1).x + 70, h: nights.at(-1).h }]; s.shape = x => { let i = 1; while (i < all.length - 1 && all[i].x < x) i++; const a = all[i - 1], b = all[i]; return a.h + (b.h - a.h) * step(x - a.x, b.x - a.x); }; }
+    if (amo.diary.busy || !amo.diary.list) wander();
+  }
+  return s;
+}
+function arrange() {
+  const s = scene(), t = performance.now();
+  if (!plan || plan.key !== s.key) { // a new shape: from what is seen now to the new one
+    old = shown.slice(); changed = t;
+    if (at.dotR < .5) at.dot = at.ringR > .5 ? at.ring : s.dot; // the station becomes "now", and back
+    if (at.ringR < .5) at.ring = at.dotR > .5 ? at.dot : s.ring;
+  } else s.shift = plan.shift;
+  for (const m of s.marks) if (!at.marks.some(o => o.x === m.x && o.night === m.night)) at.marks.push({ ...m, a: 0 });
+  plan = s;
+  if (at.y === null) { at.y = s.y; at.solid = s.solid; at.ring = s.ring; changed = t - 2000; drawnIn = calm.matches ? 0 : t; }
+  kick();
+}
+
+/* ================= small parts ================= */
+const I = {
+  mic: 'M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11.5a6 6 0 0 0 12 0M12 17.5v3', stop: 'M7.5 7.5h9v9h-9z', play: 'M8.5 5.6v12.8L18.6 12z', pause: 'M8.8 6v12M15.2 6v12',
+  back: 'M20 12H5M10.5 6.5 5 12l5.5 5.5', more: 'M9.5 7l5 5-5 5' };
+const icon = (name, more = '') => raw(`<svg class="i ${more}" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[name]}"/></svg>`);
+const nameOf = id => (amo.soundOf(id) || {}).name || '', chosen = p => [nameOf(p.music), nameOf(p.nature)].filter(Boolean);
+const names = p => chosen(p).join('和') || (amo.sounds.length ? '没有背景声' : '');
+const beside = (a, name, b = '') => a + (/^[!-~]/.test(name) ? ' ' : '') + name + (/[!-~]$/.test(name) && b ? ' ' : '') + b; // a space between Chinese and Latin letters, none between Chinese and Chinese
+const away = () => amo.offline ? '连不上 Amo 的服务，正在重试' : '';
+const target = () => ui.view === 'player' && amo.now ? { ...amo.now.track, level: amo.now.track.level ?? amo.prefs.level } : amo.prefs; // whose background is being chosen
+const going = () => amo.now && ['playing', 'writing'].includes(amo.now.state);
+let begun = '', met = '', known = false; // the track whose voice is there; the one on the page, and whether its words were known from the start (only the voice is new)
+const waiting = n => { // it is still being written, also while the music is paused
+  if (n.track.id !== met) { met = n.track.id; known = !!(n.track.segs || []).length; }
+  if (n.time > 0 || n.line >= 0) begun = n.track.id;
+  return n.kind !== 'sound' && (n.state === 'writing' || n.state === 'paused') && begun !== n.track.id && !amo.library.includes(n.track);
+};
+const LONG = 35e3, long = n => Date.now() - n.since > LONG;
+const mic = arg => html`<button class="mic" data-do="dictate" data-arg="${arg}" ${on(amo.mic)} aria-label="${amo.mic ? '说完了' : '用说的'}">${icon(amo.mic ? 'stop' : 'mic')}</button>`;
+const taste = (act, key, name) => html`<button class="try" data-do="${act}" data-arg="${key}" ${on(amo.trying === key)} aria-label="${amo.trying === key ? '停' : '试听'}${name}">${icon(amo.trying === key ? 'stop' : 'play')}</button>`;
+const minutes = () => amo.timers.map(n => html`<button data-do="minutes" data-arg="${n}" ${on(amo.prefs.minutes === n)}><b>${n || '一直放'}</b>${n ? ' 分钟' : ''}</button>`);
+const chinese = s => /[\u4e00-\u9fa5]/.test(s);
+const clauses = s => { // Chinese breaks where the voice breathes: no line begins with a mark, and nothing stands alone
+  if (!chinese(s)) return s;
+  const out = [];
+  for (const x of s.split(/(?<=[，。；：？！、…])(?![，。；：？！、…—”’」』）》])/)) out.length && (x.length < 3 || out.at(-1).length < 3) ? out.push(out.pop() + x) : out.push(x);
+  return out.map(x => html`<span>${x}</span>`);
+};
+const flow = s => { const l = [...String(s)]; return chinese(s) && l.length > 9 ? html`${l.slice(0, -4).join('')}<span class="keep">${l.slice(-4).join('')}</span>` : s; }; // running text: its last line never holds a single character
+const lists = p => amo.sounds.length ? html`<div class="groups">${['music', 'nature'].map((kind, i) => { const all = amo.sounds.filter(s => s.kind === kind), sign = id => html`<svg class="hand" data-own data-hand="${id}" aria-hidden="true"></svg>`; return html`<section class="group" id="k-${kind}" data-key="${kind}" aria-label="${i ? '自然声' : '音乐'}"><header class="kind"><h2>${i ? '自然声' : '音乐'}</h2>${i ? html`<small>可以和音乐一起放</small>` : ''}<button class="text" data-do="jump" data-arg="${i ? 'music' : 'nature'}">${i ? '音乐 ↑' : '自然声 ↓'}</button></header>
+  <ul class="lines" style="--rows:${Math.ceil((all.length + 1) / 2)}"><li data-key="none"><button data-do="${kind}" data-arg="" ${on(!p[kind])}><span>${i ? '不要自然声' : '不要音乐'}</span></button>${sign('')}</li>${all.map(s => html`<li data-key="${s.id}"><button data-do="${kind}" data-arg="${s.id}" ${on(p[kind] === s.id)}><span>${s.name}</span><small>${s.about}</small></button>${taste('try-sound', s.id, s.name)}${sign(s.id)}</li>`)}</ul></section>`; })}</div>` : html`<p class="none">${clauses(away())}</p>`;
+const why = s => chinese(s) ? s.replace(/^\w*(Error|Exception): ?/, '') : '可能是网络断了一下。';
+
+function patience(n) { // before the voice begins: what to say, large and small
+  const t = n.track, hears = t.music ? '音乐' : nameOf(t.nature), does = known ? beside('正在换', t.voiceName, '来念。') : '正在为你写。';
+  if (n.state === 'paused') return [does, long(n) ? '这次要久一点，写好了点播放就开始' : '半分钟以内写好，点播放就开始'];
+  if (long(n)) return [hears ? `这次要久一点，先听${hears}。` : '这次要久一点。', '写好就开始说话'];
+  return [(hears ? `先听一会儿${hears}，` : '稍等一会儿，') + does, '半分钟以内就会开始说话'];
+}
+
+let drag = null, held = false; // seconds, while a finger is on the seek line (held) and until the player is there
+
+/* ================= pages ================= */
+const views = {
+  home() {
+    const p = amo.prefs, t = today(), m = amo.mic, said = ui.text.trim();
+    return html`<section class="up home"><p class="top"><b>Amo</b><span>${t.date} ${t.day}　${t.time}</span></p>
+        <h1>${m ? { opening: '正在打开麦克风…', listening: '听着呢，说吧', thinking: '正在写下来…' }[m.state] : amo.late ? '今晚怎么样？' : '现在怎么样？'}</h1>
+        ${m ? html`<p class="hint">${m.state === 'thinking' ? '' : clauses('说完停一会儿就好，也可以点红色方块。')}</p>` : html`<div class="ideas">${amo.ideas.map((x, i) => html`<button data-do="idea" data-arg="${i}" ${on(said === x.text)}>${x.name}</button>`)}</div>`}
+        <div class="field"><textarea data-bind="text" data-enter="start" rows="1" maxlength="500" enterkeyhint="go" aria-label="想说的话" placeholder="${m ? '' : '写一句就好，不写也可以'}"></textarea>${mic('text')}</div></section>
+      <i data-line></i>
+      <section class="down do">
+        <div class="stops six" style="--n:${amo.lengths.length}" role="group" aria-label="时长">${amo.lengths.map((n, i) => html`<button data-do="length" data-arg="${n}" aria-label="${n} 分钟" ${on(p.length === n)}><b>${n}</b>${i === amo.lengths.length - 1 ? html` <i>分钟</i>` : ''}</button>`)}</div>
+        ${amo.offline ? html`<p class="with away">${away()}</p>` : html`<div class="with"><button data-sheet="sounds"><small>背景声</small><span><b>${names(p)}</b>${icon('more')}</span></button><button data-sheet="voices"><small>用谁的声音</small><span><b>${amo.voice ? amo.voice.name : ''}</b>${icon('more')}</span></button></div>`}
+        <button class="main" data-do="start">做一段冥想</button>
+        <nav class="nav"><button data-do="call">和 Amo 通话</button><button data-go="chat">打字聊聊</button><button data-go="sounds">只听声音</button><button data-go="mine">听过的</button><button data-go="diary">日记</button><button data-go="settings">设置</button></nav></section>`;
+  },
+  sounds() {
+    const p = amo.prefs, what = chosen(p);
+    return html`<header class="up head"><h1>只听声音</h1></header>
+      <div class="scroll fade up">${lists(p)}</div>
+      <section class="dock"><i data-line></i><div class="stops" style="--n:4" role="group" aria-label="放多久">${minutes()}</div>
+        <button class="main" data-do="listen" ${what.length ? '' : 'disabled'}>${what.length || !amo.sounds.length ? '开始播放' : '先选一种声音'}${what.length ? html`<small>${what[1] ? what.join('和') : '只有' + what[0]}</small>` : ''}</button></section>`;
+  },
+  player() {
+    const n = amo.now;
+    if (!n) return html`<section class="up stage"><div class="words"><p>现在没有在放什么。</p></div></section><i data-line></i><section class="down play"><button class="main" data-go="home">返回</button></section>`;
+    const t = n.track, sound = n.kind === 'sound', s = drag ?? n.time, wait = waiting(n), failed = n.state === 'failed', whole = !sound && !wait && !failed, ready = whole && n.state !== 'writing', what = chosen(t);
+    const say = (key, words, more, still) => html`<div class="words" data-key="${key}" ${still ? 'data-still' : ''}>${words.map(w => html`<p>${typeof w === 'string' ? clauses(w) : w}</p>`)}${more ? html`<small>${more}</small>` : ''}</div>`;
+    const [large, small] = wait ? patience(n) : [];
+    const words = failed ? say('failed', ['这次没写出来。'], why(n.why))
+      : sound ? say('sound', [what.map((x, i) => html`<span>${i ? '和' : ''}${x}</span>`)], n.state === 'ended' ? '放完了。' : n.total ? `还有 ${clock(n.total - s)}` : '一直放，直到你按结束')
+      : n.state === 'ended' ? say('ended', ['这一段听完了。'])
+      : wait ? say(large + small, [large], small)
+      : n.line < 0 ? say('soon', n.state === 'paused' ? [n.since - t.created < 1000 ? '写好了，点播放就开始。' : '点播放就开始。'] : []) // just made, or an old one
+      : say('w' + n.line, t.segs[n.line].t.split('\n'), '', n.state === 'playing' && !n.speaking);
+    return html`<section class="up stage"><p class="what"><b>${sound ? '只听声音' : t.title}</b><small>${sound ? '' : [names(t), t.voiceName].filter(Boolean).join('　')}</small></p>${words}</section>
+      <i data-line></i>
+      <section class="down play">${ready ? html`<div class="seek" role="slider" tabindex="0" aria-label="进度" aria-valuemin="0" aria-valuemax="${Math.round(n.total)}" aria-valuenow="${Math.round(s)}" aria-valuetext="${clock(s)}"></div>` : html`<div class="seek" hidden></div>`}
+        <p class="times">${ready && n.state !== 'ended' ? html`<span class="at">${clock(s)}</span>` : ''}${sound || failed ? '' : html`<span class="end">${clock(n.total)}</span>`}</p>
+        ${failed ? html`<button class="main" data-do="again" data-arg="same">再试一次</button>`
+        : n.state === 'ended' ? html`<div class="two">${sound || !what.length ? '' : html`<button class="frame" data-do="listen">接着放${t.music ? '音乐' : what[0]}</button>`}<button class="main" data-do="toggle">再听一遍</button></div>`
+        : html`<div class="go">${ready ? html`<button data-do="back" aria-label="后退 15 秒">−15 秒</button>` : html`<span></span>`}<button class="ring" data-do="toggle" aria-label="${going() ? '暂停' : '播放'}">${icon(going() ? 'pause' : 'play', going() ? '' : 'p')}</button>${ready ? html`<button data-do="forward" aria-label="前进 15 秒">+15 秒</button>` : html`<span></span>`}</div>`}
+        <div class="foot wide"><button data-go="home">收起</button><div><button data-sheet="sounds">背景声</button>${sound ? html`<button data-sheet="timer">定时</button>` : whole ? html`<button data-sheet="more">改一改</button><button data-do="save" ${on(t.saved)}>${t.saved ? '已收藏' : '收藏'}</button>` : ''}<button data-do="stop">结束</button></div></div></section>`;
+  },
+  call() {
+    const c = amo.call;
+    if (!c) return html`<section class="up hears"></section><i data-line></i><section class="down said"><button class="main" data-go="home">返回</button></section>`;
+    return html`<section class="up hears"><p class="state"><span role="status">${c.muted ? (c.state === 'connecting' ? '正在接通，' : '') + '已静音，Amo 听不到你' : { connecting: '正在接通…', listening: '在听，直接说', speaking: 'Amo 在说，随时可以打断' }[c.state]}</span><span>${clock(c.seconds)}</span></p><div class="amo" ${c.state === 'speaking' ? '' : 'data-still'}><p>${clauses(c.amo)}</p></div></section>
+      <i data-line></i>
+      <section class="down said"><div class="you" ${c.state === 'speaking' ? 'data-still' : ''}><p>${clauses(c.you)}</p></div>
+        <div class="two"><button class="frame" data-do="mute" ${on(c.muted)}>${c.muted ? '取消静音' : '静音'}</button><button class="main" data-do="hangup">挂断</button></div></section>`;
+  },
+  chat() {
+    const m = amo.mic;
+    return html`<header class="up head"><h1>聊聊</h1><small>${away()}</small></header>
+      <ul class="scroll fade talk up" aria-live="polite">${amo.chat.length ? amo.chat.map((x, i) => html`<li class="${x.me ? 'me' : 'her'}" data-key="${i}">${clauses(x.t)}</li>`) : html`<li class="her" style="color:var(--dim)">${clauses('想到什么就说什么，Amo 会回你。')}</li>`}</ul>
+      <div class="field"><textarea data-bind="say" data-enter="send" rows="1" maxlength="500" enterkeyhint="send" aria-label="想说的话" placeholder="${m ? m.state === 'thinking' ? '正在写下来…' : '听着呢，说吧' : amo.thinking ? 'Amo 在想…' : '想说什么都行'}"></textarea>${mic('say')}</div>
+      <i data-line></i>
+      <div class="tools down">${amo.chat.length ? html`<button class="text" data-key="make" data-do="talk-to-meditation">把刚才聊的做成冥想</button>` : ''}<button class="text send" data-key="send" data-do="send">发送</button></div>`;
+  },
+  mine() {
+    return html`<header class="up head"><h1>听过的</h1><small>${away()}</small></header><i data-line></i>
+      <div class="scroll down">${amo.library.length ? html`<ul class="tracks">${amo.library.map(t => html`<li data-key="${t.id}"><button class="open" data-do="open" data-arg="${t.id}"><b>${flow(t.title)}</b><small>${when(t.created)}　${t.length} 分钟</small></button>
+        <div class="more"><button data-do="save" data-arg="${t.id}" ${on(t.saved)}>${t.saved ? '已收藏' : '收藏'}</button><button data-do="remove" data-arg="${t.id}">删除</button></div><svg class="hand" data-own data-track="${t.id}" aria-hidden="true"></svg>${amo.now && amo.now.track === t ? html`<svg class="hand part" data-own data-track="${t.id}" style="--part:${Math.min(1, amo.now.time / longest()).toFixed(4)}" aria-hidden="true"></svg>` : ''}</li>`)}</ul><p class="privacy">${clauses('收藏的一直留着，其余只留最近 12 段。')}</p>` : html`<p class="none">${clauses('还没有。做一段冥想，就会留在这里。')}</p><button class="main" data-go="home">去做一段冥想</button>`}</div>`;
+  },
+  diary() {
+    const d = amo.diary, list = d.list || [], few = list.slice(0, wide.matches ? 12 : 7).reverse();
+    return html`<header class="up head"><h1>日记</h1><small>${away()}</small></header>${list.length ? html`<p class="up room">这几晚的心情</p>` : ''}<i data-line></i>
+      <div class="scroll down">${list.length ? html`<div class="nights">${few.map(e => html`<button data-key="${e.night}" data-do="night" data-arg="${e.night}" data-score="${e.score || 3}" aria-label="看 ${nightOf(e.night)} 的日记">${+e.night.split('-')[2]} 日</button>`)}</div>` : ''}
+        ${d.list && !list.length ? html`<p class="none">${clauses('还没有日记。先和 Amo 聊几句，再把今晚写下来。')}</p><div class="two"><button class="frame" data-do="call">和 Amo 通话</button><button class="frame" data-go="chat">打字聊聊</button></div>` : ''}
+        <button class="main" data-do="diary" ${d.busy ? 'disabled' : ''}>${d.busy ? '正在写…' : '把今晚聊的写成日记'}</button>
+        <div class="days">${list.map(e => html`<article class="day" id="n-${e.night}" data-key="${e.night}"><p class="mood"><span>${nightOf(e.night)}</span><span>${e.mood}</span></p><h2>${e.title}</h2><p>${flow(e.summary)}</p>${e.highlights.length ? html`<h3>好的事</h3><ul>${e.highlights.map(x => html`<li>${flow(x)}</li>`)}</ul>` : ''}${e.worries.length ? html`<h3>还惦记的</h3><ul>${e.worries.map(x => html`<li>${flow(x)}</li>`)}</ul>` : ''}${e.note ? html`<h3>Amo 想说</h3><p>${flow(e.note)}</p>` : ''}</article>`)}</div></div>`;
+  },
+  settings() {
+    const p = amo.prefs, pick = (title, list, now, act) => html`<section class="set"><h2>${title}</h2><div class="pieces" role="group" aria-label="${title}">${list.map(([v, label]) => html`<button data-do="${act}" data-arg="${v}" ${on(now === v)}>${label}</button>`)}</div></section>`;
+    return html`<header class="up head"><h1>设置</h1><small>${away()}</small></header><i data-line></i>
+      <div class="scroll down"><div class="sets">
+        ${pick('冥想的语言', [['auto', '跟着我说的语言'], ['zh', '中文'], ['en', 'English']], p.lang, 'lang')}
+        ${pick('白天和晚上', [['auto', '晚上自动变暗'], ['light', '亮'], ['dark', '暗']], p.theme, 'theme')}
+        <div class="rows"><button class="row" data-sheet="voices"><span>用谁的声音</span><span>${amo.voice ? amo.voice.name : ''}${icon('more')}</span></button><button class="row" data-do="styles"><span>换一种界面</span><span>${icon('more')}</span></button><button class="row" data-sheet="clear"><span>清除全部数据</span><span>${icon('more')}</span></button></div></div>
+        <p class="privacy">${flow('通话文字和日记保存在运行 Amo 的电脑上，冥想的声音保存在这个浏览器里。用豆包或阿里云时，说的话会发给它们处理。')}</p></div>`;
+  },
+};
+const sheets = {
+  sounds() {
+    const p = target();
+    return html`<h2>背景声</h2>${lists(p)}<div class="end"><label class="level">音量<input type="range" min="0" max="100" data-slide="level" value="${p.level}" style="--v:${p.level}%"></label><button class="main" data-do="close">好了</button></div>`;
+  },
+  voices() {
+    const p = amo.prefs, e = amo.engineOf(p.engine), other = otherVoice();
+    return html`<h2>用谁的声音</h2>${e ? html`<div class="pieces even" role="group" aria-label="来源">${amo.engines.map(x => html`<button data-do="engine" data-arg="${x.id}" ${on(x.id === p.engine)}>${x.name}</button>`)}</div><p>${clauses(e.about)}</p>
+      <ul class="lines">${e.voices.map(v => { const key = v.engine + '/' + v.id; return html`<li data-key="${key}"><button data-do="voice" data-arg="${key}" ${on(v === amo.voice)}><span>${v.name}</span><small>${v.about}</small></button>${taste('try-voice', key, v.name)}<svg class="hand" data-own data-sign="${v.preview}" aria-hidden="true"></svg>${amo.trying === key ? html`<svg class="hand heard" data-own data-sign="${v.preview}" style="--sec:${signs.get(v.preview) ? (signs.get(v.preview).length - 12) / 30 : 5}" aria-hidden="true"></svg>` : ''}</li>`; })}</ul>` : html`<p>${clauses(away())}</p>`}
+      <div class="end">${other ? html`<div class="pair"><button class="text" data-do="voice-back">不用了</button><button class="main" data-do="again" data-arg="voice">${beside('让', other.name, '从头念一遍')}</button></div>` : html`<button class="main" data-do="close">好了</button>`}</div>`;
+  },
+  more() {
+    const t = amo.now ? amo.now.track : {}, L = amo.lengths, i = L.indexOf(t.length), other = otherVoice(), row = (arg, words, more, no) => html`<button class="row" data-do="again" data-arg="${arg}" ${no ? 'disabled' : ''}><span>${words}</span>${more ? html`<span>${more}</span>` : ''}</button>`;
+    return html`<h2>改一改</h2><p>${clauses('会重新写一段，大约半分钟。')}</p><div class="rows">${row('shorter', '短一点', i > 0 ? L[i - 1] + ' 分钟' : '已经最短', i <= 0)}${row('longer', '长一点', i < L.length - 1 ? L[i + 1] + ' 分钟' : '已经最长', i >= L.length - 1)}${row('slower', '停顿再久一点')}${other ? row('voice', beside('换成', other.name, '的声音')) : html`<button class="row" data-sheet="voices"><span>换一个声音</span><span>${amo.voice ? beside('现在是', amo.voice.name) : ''}${icon('more')}</span></button>`}</div><button data-do="close">不改了</button>`;
+  },
+  timer: () => html`<div class="stops" style="--n:4" role="group" aria-label="再放多久">${minutes()}</div><p>从现在算起，到时间会慢慢变轻。</p><button data-do="close">好了</button>`,
+};
+function bar() {
+  const n = amo.now, still = !going(), v = ui.view;
+  if (v === 'player' || v === 'call') return '';
+  const what = n && (n.kind === 'sound' ? names(n.track) : n.track.title), item = (page, words) => html`<button data-go="${page}" ${on(v === page)}>${words}</button>`;
+  return html`<div class="foot"><button class="back" data-go="home">${icon('back')}返回</button><button class="brand" data-go="home">Amo</button>
+    ${n ? html`<div class="playing" data-key="playing" ${still ? 'data-still' : ''}><button data-go="player" aria-label="回到正在放的：${what}"><span>${what}</span><small>${n.state === 'failed' ? '没写出来' : waiting(n) ? '正在写' : n.total ? clock(n.time) : ''}</small></button><button data-do="toggle" aria-label="${still ? '播放' : '暂停'}">${icon(still ? 'play' : 'pause')}</button></div>` : ''}
+    <nav class="menu" data-key="menu">${item('home', '冥想')}<button data-do="call">和 Amo 通话</button>${item('chat', '打字聊聊')}${item('sounds', '只听声音')}${item('mine', '听过的')}${item('diary', '日记')}${item('settings', '设置')}</nav></div>`;
+}
+
+/* ================= after every drawing ================= */
+const seen = { messages: -1, sheet: false, fitted: '', since: 0, end: true };
+function after(fresh) {
+  if (size()) recolour = performance.now() + 60;
+  if (drag !== null && !held) jump();
+  root.toggleAttribute('data-mic', !!amo.mic);
+  document.querySelectorAll('svg.hand').forEach(write);
+  if (ui.view === 'player') fit();
+  const n = amo.now, m = ui.view === 'chat' ? amo.chat.length + (amo.thinking ? .5 : 0) + (amo.mic ? .25 : 0) : -1;
+  grow(fresh || m !== seen.messages); seen.messages = m;
+  if (n && n.since && n.since !== seen.since && waiting(n)) { seen.since = n.since; setTimeout(redraw, Math.max(0, n.since + LONG + 200 - Date.now())); } // it takes long: then the page says so
+  if (sheet.open !== seen.sheet) { seen.sheet = sheet.open; if (raise(canvas)) root.dataset.over = ''; if (ui.notice) raise(note); }
+  arrange();
+}
+const raise = el => { if (!el.showPopover) return false; if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); return true; }; // above an open sheet
+function grow(last) { // a field is as high as its words. Whatever becomes higher or lower meanwhile, the newest message stays in sight, unless one has scrolled up to read
+  const box = view.querySelector('.talk'), was = box ? box.scrollTop : 0;
+  view.querySelectorAll('textarea').forEach(f => { f.style.height = '0'; f.style.height = f.scrollHeight + 'px'; });
+  if (box) box.scrollTop = last || seen.end ? box.scrollHeight : was;
+}
+document.addEventListener('scroll', e => { const b = e.target; if (b.classList && b.classList.contains('talk')) seen.end = b.scrollHeight - b.scrollTop - b.clientHeight < 12; }, true);
+
+const longest = () => Math.max(600, ...amo.library.map(t => t.total || t.length * 60)); // seconds: that long is the longest line in the library
+
+/* The strokes in the lists. They are drawn once and again only when something about them changes. */
+function write(s) {
+  const { hand, track, sign } = s.dataset, runs = hand && amo.trying === hand, w = track ? s.clientWidth : 0, key = [hand, track, sign, runs, amo.sounds.length, w, signs.has(sign), wide.matches].join();
+  if (s.dataset.myDone === key) return;
+  s.dataset.myDone = key;
+  const left = wide.matches ? 0 : 24, high = wide.matches ? 11 : 15, h = hand && handOf(hand);
+  if (hand !== undefined) s.innerHTML = `<g>${path(h ? u => read(h, u) : FLAT, h && h.ink, 0, runs ? P + 560 : 560, high)}</g>`;
+  else if (track) {
+    const t = amo.library.find(x => x.id === track);
+    if (!t || !w || !t.segs.length) return;
+    const total = t.total || t.length * 60, k = (w - 2 * left) / longest() / 1.5, soft = range(share(course(t), Math.ceil(total * k) + 1, k), 1.5, w);
+    s.innerHTML = path(x => along(soft, (x - left + SPILL) / 1.5), null, 0, Math.min(w, left + total * k * 1.5 + 16), 17, 1.5);
+  } else if (sign) {
+    const y = signs.get(sign);
+    s.innerHTML = `<g>${y ? path(x => along(y, (x - left) * .6 + 6), null, 0, 560, high) : path(FLAT, null, 0, 560, 0, 560)}</g>`;
+    if (!y) ask(sign);
+  }
+}
+/* Every voice signs with the outline of its own sample: 50 px for a second. The samples are small, are fetched once, and are then there at once when one wants to hear them. */
+const signs = new Map();
+let asked = Promise.resolve();
+const ask = url => { asked = asked.then(async () => {
+  if (signs.has(url)) return;
+  try {
+    const b = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(await (await fetch(url)).arrayBuffer()), x = b.getChannelData(0), n = Math.ceil(b.duration * 30), y = new Float32Array(n + 12); // 6 empty values on both sides
+    for (let i = 0; i < n; i++) { let e = 0; for (let j = i * 800; j < Math.min(x.length, (i + 1) * 800); j += 4) e += x[j] ** 2; y[i + 6] = Math.sqrt(e / 200); }
+    signs.set(url, level(bell(y, 1.5)));
+  } catch { signs.set(url, null); }
+  document.querySelectorAll('svg[data-sign]').forEach(write);
+}); };
+
+function fit() { // the words as large as they can be, without touching the title
+  const w = view.querySelector('.words'), box = view.querySelector('.stage'), what = view.querySelector('.what');
+  if (!w || !what) return;
+  const key = [w.dataset.key, w.textContent.length, W, innerHeight].join();
+  if (key === seen.fitted) return;
+  seen.fitted = key;
+  const room = box.clientHeight - what.offsetHeight - 24 - parseFloat(getComputedStyle(w).marginBottom);
+  for (let s = W > 1000 ? 44 : W >= 700 ? 36 : 28; s >= 18; s -= 2) { view.style.setProperty('--fs', s + 'px'); if (w.offsetHeight <= room) break; }
+}
+
+/* ================= a finger on the seek line ================= */
+/* While paragraphs are still being voiced the player holds a shorter file than amo.now.total says. A jump past its end would
+   finish the meditation at once, so a far one waits until the whole of it is there (then it is in the library). */
+function jump() {
+  const n = amo.now, s = drag;
+  if (!n) { drag = null; return; }
+  const whole = n.kind === 'sound' || amo.library.includes(n.track);
+  if (!whole && s > n.time + 60 && n.state === 'playing') return; // after() tries again
+  drag = null; view.style.removeProperty('--at'); amo.seek(s);
+}
+function hold(el, x) { const r = el.getBoundingClientRect(); held = true; drag = Math.max(0, Math.min(1, (x - r.left) / r.width)) * amo.now.total; view.style.setProperty('--at', drag / amo.now.total); redraw(); }
+const letGo = go => () => { if (!held) return; held = false; if (go) jump(); else { drag = null; view.style.removeProperty('--at'); } redraw(); };
+document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('.seek'); if (el && amo.now && !ui.idle) { el.setPointerCapture(e.pointerId); hold(el, e.clientX); } });
+document.addEventListener('pointermove', e => { const el = held && amo.now && view.querySelector('.seek'); if (el) hold(el, e.clientX); });
+document.addEventListener('pointerup', letGo(true)); document.addEventListener('pointercancel', letGo(false));
+document.addEventListener('keydown', e => { const by = e.target.classList && e.target.classList.contains('seek') && { ArrowLeft: -15, ArrowRight: 15, ArrowDown: -60, ArrowUp: 60 }[e.key]; if (by) { e.preventDefault(); amo.skip(by); } });
+document.addEventListener('input', e => { if (e.target.type === 'range') e.target.style.setProperty('--v', e.target.value + '%'); });
+
+/* ================= other sizes, the keyboard, day and night ================= */
+const again = () => { if (!view.firstChild) return; seen.fitted = ''; redraw(); };
+addEventListener('resize', again);
+if (window.visualViewport) for (const what of ['resize', 'scroll']) visualViewport.addEventListener(what, () => { // the keyboard lies over the lower half of the page: the chat then ends above it
+  const v = visualViewport, open = !wide.matches && root.clientHeight - v.height > 120;
+  if (!open && !('keys' in root.dataset)) return;
+  root.toggleAttribute('data-keys', open);
+  root.style.setProperty('--vh', open ? v.height + 'px' : '100dvh'); root.style.setProperty('--vt', open ? v.offsetTop + 'px' : '0px');
+  const box = view.querySelector('.talk'); if (box) box.scrollTop = box.scrollHeight;
+  if (plan) arrange();
+});
+const painted = () => {
+  if (ui.idle && amo.now && amo.now.still) { ui.idle = false; delete root.dataset.idle; return; } // a picture does not go to sleep
+  const dark = root.dataset.theme === 'dark', idle = 'idle' in root.dataset;
+  recolour = performance.now() + (idle ? 3200 : 900); kick();
+  document.querySelector('meta[name=theme-color]').content = idle ? '#0D0E0F' : dark ? '#191B1C' : '#F1F2F1';
+};
+new MutationObserver(painted).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-idle'] });
+
+const into = id => { const el = $(id); if (el) el.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); };
+app({
+  views, sheets, bar, after,
+  typed: () => { grow(true); arrange(); },
+  frame(l) {
+    levels = l;
+    if (amo.call && amo.call.still) posed(performance.now()); else if (amo.call) { const c = amo.callLevel(); record(c.amo > .03 ? c.amo : -c.me, performance.now()); } else if (amo.mic) record(amo.mic.level, performance.now());
+    if (plan && plan.live) kick();
+  },
+  actions: {
+    jump: kind => into('k-' + kind), night: night => into('n-' + night),
+    open: async id => { const n = amo.now; if (n && n.track.id === id && n.state !== 'ended' || await amo.open(id)) go('player'); }, // the one that plays goes on
+  },
+});
+painted();
+new ResizeObserver(() => { if (plan) arrange(); }).observe(view);
+</script>
+</body>
+</html>

@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import re
 import time
 import uuid
 from typing import Awaitable, Callable
@@ -33,6 +34,13 @@ FRAME_S = 0.02
 MAX_BACKLOG = FRAME * 15  # 300 ms: after a hiccup drop old audio instead of lagging behind
 OUT_RATE = 24000
 LABEL = "live:doubao"
+
+
+def in_plain_words(error: str) -> str:
+    """What a listener can do something about; everything else stays as the service said it."""
+    if re.search(r"arrearage|overdue|insufficient.{0,12}balance|欠费", error, re.I):
+        return "这家服务的账户欠费了，充值以后才能用。可以先换另一家的声音。"
+    return error
 
 
 def problem() -> str:
@@ -115,7 +123,7 @@ class LiveSession:
                         j.cancel()
                     if not receiver.done():  # polite close: wait for session.closed
                         self.stop.set()
-                        await self._send(ws, "session.close")
+                        await self._bye(ws)
                         await asyncio.wait({receiver}, timeout=3)
                     for j in done:
                         if j.exception():
@@ -152,6 +160,9 @@ class LiveSession:
         await self.send_event({"type": "ready", "greeting": LIVE_GREETING, "voice": self.speaker})
         store.add_turn(self.session_id, "assistant", LIVE_GREETING, detect_lang(LIVE_GREETING), self.LABEL)
         await self._send(ws, "speech_text_buffer.commit", text=LIVE_GREETING)
+
+    async def _bye(self, ws) -> None:
+        await self._send(ws, "session.close")
 
     async def _expect(self, ws, kind: str) -> None:
         while True:
@@ -249,4 +260,4 @@ class LiveSession:
     @staticmethod
     def _error_text(ev: dict) -> str:
         err = ev.get("error") if isinstance(ev.get("error"), dict) else ev
-        return f"{err.get('message') or json.dumps(ev, ensure_ascii=False)[:200]} ({err.get('code') or err.get('status_code') or '?'})"
+        return in_plain_words(f"{err.get('message') or json.dumps(ev, ensure_ascii=False)[:200]} ({err.get('code') or err.get('status_code') or '?'})")

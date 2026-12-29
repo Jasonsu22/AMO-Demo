@@ -90,16 +90,6 @@ ROLES = {
 MEMORY_NOTE = ("Earlier nights the user told you: {said}\nThey asked you to remember. Bring it up only when it "
                "fits naturally.")
 
-# The app: one script from the answers to its questions
-SCRIPT_SYSTEM = MEDITATION_SYSTEM + """
-Structure: greet the listener by name, settle and breathe, the main part for what they want, a soft ending.
-One or two short sentences per line, warm, concrete, with gentle images. Respond to their worry lightly; never \
-repeat private details. No medical claims, no diagnosis. Never mention anything they want to avoid.
-If they want to sleep, the second half gets shorter and quieter and ends with good night.
-If they are on the way somewhere (在路上), they must stay alert: never ask them to close their eyes or relax deeply."""
-SCRIPT_REQUEST = """Write about {n} lines for this listener. Their answers: {answers}
-What they talked about before (background only): {recap}"""
-
 DIARY_SYSTEM = """You turn last night's bedtime conversation into a short private diary entry \
 for the user, written in {language}, in the second person, warm and non-judgmental. \
 Return ONLY a JSON object with keys:

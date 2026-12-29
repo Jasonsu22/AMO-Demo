@@ -21,8 +21,8 @@ from typing import Iterator
 
 import numpy as np
 
-from .audio import clean_for_tts, compress_silence, silence
-from .config import ROOT, SETTINGS
+from .audio import clean_for_tts, silence
+from .config import ROOT
 from .prompts import BREATH_CUES, MEDITATION_PHASES, MEDITATION_SYSTEM
 from .providers.base import complete
 
@@ -132,7 +132,7 @@ class RenderedSegment:
 
 
 def render(tts, segments: Iterator[Segment], lang: str) -> Iterator[RenderedSegment]:
-    from .providers.base import synth
+    from .reading import read
 
     cache: dict[str, np.ndarray] = {}
     for seg in segments:
@@ -142,8 +142,8 @@ def render(tts, segments: Iterator[Segment], lang: str) -> Iterator[RenderedSegm
             if seg.breath and seg.text in cache:
                 audio = cache[seg.text]
             else:
-                audio = compress_silence(synth(tts, seg.text, style=SETTINGS.meditation_style, lang=lang),
-                                         tts.sample_rate)
+                part = {"settle": "open", "breath": "breath", "drift": "drift"}.get(seg.phase, "main")
+                audio = read(tts, [seg.text], part, lang)
                 if seg.breath:
                     cache[seg.text] = audio
         dur = len(audio) / tts.sample_rate

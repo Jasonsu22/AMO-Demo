@@ -85,6 +85,8 @@ def build_voice(engine: str, voice: str | None, reading: bool = False) -> Stack:
     `reading` prepares the meditation voice, which for local is a separate 3 GB model."""
     from .voices import pick
 
+    if engine == "xiaozhi":  # it can only talk
+        engine, voice = "doubao", None
     v = pick(engine, voice)
     s = build("volc" if engine == "doubao" else engine)
     if engine == "local":

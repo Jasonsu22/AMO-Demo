@@ -1,0 +1,233 @@
+[
+ {
+  "id": "moonlight",
+  "kind": "music",
+  "zh": "月光钢琴",
+  "en": "Moonlit piano",
+  "note": "很慢的琴声，毡子裹着的琴槌",
+  "scene": "piano",
+  "loop": 180,
+  "pad": 1,
+  "v": "00179b34"
+ },
+ {
+  "id": "rhodes",
+  "kind": "music",
+  "zh": "深夜电钢",
+  "en": "Late-night keys",
+  "note": "打烊前的小酒馆，和弦很慢",
+  "scene": "",
+  "loop": 180,
+  "pad": 1,
+  "v": "9db6198c"
+ },
+ {
+  "id": "strings",
+  "kind": "music",
+  "zh": "暖弦",
+  "en": "Warm strings",
+  "note": "几把琴，长长的弓，慢慢换气",
+  "scene": "",
+  "loop": 180,
+  "pad": 1,
+  "v": "fbcab696"
+ },
+ {
+  "id": "stars",
+  "kind": "music",
+  "zh": "星河",
+  "en": "Starfield",
+  "note": "很空很轻，偶尔有一点玻璃声",
+  "scene": "",
+  "loop": 180,
+  "pad": 1,
+  "v": "57e56c23"
+ },
+ {
+  "id": "choir",
+  "kind": "music",
+  "zh": "远处的合唱",
+  "en": "Distant choir",
+  "note": "很远的人声，没有歌词",
+  "scene": "",
+  "loop": 180,
+  "pad": 1,
+  "v": "730e4f43"
+ },
+ {
+  "id": "deepsea",
+  "kind": "music",
+  "zh": "深海",
+  "en": "Deep sea",
+  "note": "很低很暗，慢慢变化",
+  "scene": "sea",
+  "loop": 184,
+  "pad": 1,
+  "v": "2b2ea68e"
+ },
+ {
+  "id": "guqin",
+  "kind": "music",
+  "zh": "古琴",
+  "en": "Guqin",
+  "note": "一句一句，中间留着安静",
+  "scene": "guqin",
+  "loop": 180,
+  "pad": 1,
+  "v": "8300462a"
+ },
+ {
+  "id": "xiao",
+  "kind": "music",
+  "zh": "竹箫",
+  "en": "Bamboo flute",
+  "note": "一口气吹一句，底下几声古琴",
+  "scene": "xiao",
+  "loop": 176,
+  "pad": 1,
+  "v": "9c80f6bb"
+ },
+ {
+  "id": "guitar",
+  "kind": "music",
+  "zh": "木吉他",
+  "en": "Nylon guitar",
+  "note": "手指慢慢拨着尼龙弦",
+  "scene": "guitar",
+  "loop": 176,
+  "pad": 1,
+  "v": "e65770ff"
+ },
+ {
+  "id": "harp",
+  "kind": "music",
+  "zh": "竖琴",
+  "en": "Harp",
+  "note": "慢慢升起，又慢慢落下",
+  "scene": "",
+  "loop": 176,
+  "pad": 1,
+  "v": "b99f656b"
+ },
+ {
+  "id": "handpan",
+  "kind": "music",
+  "zh": "手碟",
+  "en": "Handpan",
+  "note": "手指落在钢面上，圆圆的一声",
+  "scene": "",
+  "loop": 172,
+  "pad": 1,
+  "v": "cf0aa7af"
+ },
+ {
+  "id": "bowls",
+  "kind": "music",
+  "zh": "颂钵",
+  "en": "Singing bowls",
+  "note": "轻轻敲一下，听它慢慢散开",
+  "scene": "",
+  "loop": 186,
+  "pad": 1,
+  "v": "99a8ab40"
+ },
+ {
+  "id": "kalimba",
+  "kind": "music",
+  "zh": "拇指琴",
+  "en": "Kalimba",
+  "note": "小小的木头琴，像一支摇篮曲",
+  "scene": "",
+  "loop": 174,
+  "pad": 1,
+  "v": "ecaad3ab"
+ },
+ {
+  "id": "rain",
+  "kind": "nature",
+  "zh": "夜雨",
+  "en": "Night rain",
+  "note": "平稳的雨，一直下着",
+  "scene": "rain",
+  "loop": 116,
+  "pad": 1,
+  "v": "f932afd1"
+ },
+ {
+  "id": "eaves",
+  "kind": "nature",
+  "zh": "屋檐雨",
+  "en": "Rain on the eaves",
+  "note": "雨打瓦片，檐下水滴一声一声",
+  "scene": "rain",
+  "loop": 118,
+  "pad": 1,
+  "v": "fd89d903"
+ },
+ {
+  "id": "waves",
+  "kind": "nature",
+  "zh": "海浪",
+  "en": "Slow waves",
+  "note": "慢慢上来，又慢慢退回去",
+  "scene": "sea",
+  "loop": 118,
+  "pad": 1,
+  "v": "df719c7a"
+ },
+ {
+  "id": "stream",
+  "kind": "nature",
+  "zh": "溪水",
+  "en": "Stream",
+  "note": "浅浅的，绕过石头",
+  "scene": "stream",
+  "loop": 114,
+  "pad": 1,
+  "v": "27b9c824"
+ },
+ {
+  "id": "night",
+  "kind": "nature",
+  "zh": "夏夜虫鸣",
+  "en": "Summer night",
+  "note": "远远近近的虫声，一整夜",
+  "scene": "night",
+  "loop": 120,
+  "pad": 1,
+  "v": "ae986c67"
+ },
+ {
+  "id": "fire",
+  "kind": "nature",
+  "zh": "炉火",
+  "en": "Fireplace",
+  "note": "木柴慢慢烧着，偶尔噼啪一声",
+  "scene": "fire",
+  "loop": 116,
+  "pad": 1,
+  "v": "8e286c98"
+ },
+ {
+  "id": "train",
+  "kind": "nature",
+  "zh": "夜车",
+  "en": "Night train",
+  "note": "躺在卧铺上，车轮轻轻碾过铁轨",
+  "scene": "train",
+  "loop": 120,
+  "pad": 1,
+  "v": "c283c5f0"
+ },
+ {
+  "id": "hush",
+  "kind": "nature",
+  "zh": "低沉白噪",
+  "en": "Low hush",
+  "note": "平平的一片，什么都不发生",
+  "scene": "",
+  "loop": 100,
+  "pad": 1,
+  "v": "28e1291f"
+ }
+]

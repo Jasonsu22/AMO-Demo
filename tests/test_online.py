@@ -24,7 +24,10 @@ def refused(client, headers=None):
 
 web = TestClient(app, base_url="https://amo.example")
 assert web.get("/healthz").text == "ok"
-assert "password" in web.get("/").text and "connect.js" not in web.get("/").text
+for road in ("/", "/styles", "/s/classic", "/static/core.js", "/assets/bgm/catalog.json"):
+    r = web.get(road)
+    assert "从哪里开始" not in r.text and "connect.js" not in r.text and "WORKLET" not in r.text and "moonlight" not in r.text, road
+assert "password" in web.get("/").text
 for path in ("/api/engines", "/api/diaries", "/api/night", "/static/connect.js", "/assets/music/ambient.wav", "/docs", "/openapi.json", "/pillow", "/login/../api/diaries"):
     assert web.get(path).status_code == 401, path
 assert web.delete("/api/data").status_code == 401 and web.post("/api/tts", json={}).status_code == 401
@@ -39,7 +42,7 @@ r = web.post("/login", data={"password": PW}, follow_redirects=False)
 cookie = r.headers["set-cookie"].lower()
 assert r.status_code == 303 and "httponly" in cookie and "secure" in cookie and "samesite=lax" in cookie and PW not in cookie
 
-assert "connect.js?v=" in web.get("/").text
+assert "从哪里开始" in web.get("/styles").text and "connect.js?v=" in web.get("/").text
 e = web.get("/api/engines").json()
 assert list(e) == ["doubao", "aliyun"], e
 assert web.post("/api/tts", json={"engine": "local", "text": "x"}).status_code == 400

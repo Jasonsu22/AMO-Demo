@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>激活小智 · Amo</title>
+<style>*{box-sizing:border-box;margin:0}body{min-height:100vh;display:grid;place-items:center;background:#0c0e13;color:#efe8db;font:17px/1.75 "PingFang SC",system-ui,sans-serif;padding:28px}main{max-width:34em}h1{font:300 40px/1.3 "Songti SC","PingFang SC",serif;margin-bottom:18px}
+ol{padding-left:1.3em}li{margin:12px 0}a{color:#ffce8a}#code{font:400 60px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#ffdca4;min-height:78px}.dim{color:#a39d91;font-size:15px}textarea{width:100%;height:150px;margin-top:8px;padding:12px;background:#171a21;color:inherit;border:1px solid #333845;border-radius:4px;font:15px/1.65 inherit}</style></head><body>
+<main><h1>激活小智</h1><p id="state">正在问小智要激活码…</p><p id="code" aria-live="polite"></p>
+<ol><li>打开 <a href="https://xiaozhi.me/" target="_blank" rel="noopener">xiaozhi.me</a>，登录，进控制台。</li><li>点“添加设备”，输入上面的六位数字。这一页会自己发现，不用刷新。</li><li>给这个新智能体起名 Amo，选一个温柔的声音，把下面这段贴进“角色介绍”。</li></ol>
+<textarea readonly aria-label="角色介绍">你是 Amo，住在柔软抱枕里的睡前陪伴者，正在用语音陪用户入睡。声音温柔、轻声、缓慢。每次只说一到两句短句，先倾听和安慰，最多轻轻问一个问题，不说教，不给医疗建议。用户说中文就用中文回答，说英文就只用英文回答。用户想做冥想、听声音、写日记或道晚安时，调用 amo 开头的工具来完成，不要只是口头答应。</textarea>
+<p class="dim">Amo 是你账号里的一个新设备，和游戏里的小智各用各的。它的身份只保存在这台电脑上。</p></main>
+<script type="module">
+const $=s=>document.querySelector(s),ask=async confirm=>{const r=await fetch('/api/xiaozhi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm})});const j=await r.json();if(!r.ok)throw new Error(j.detail);return j};
+const done=()=>{$('#state').innerHTML='激活好了。回到 <a href="/">Amo</a>，在“谁的声音”里选小智，再点“和 Amo 通话”。';$('#code').textContent='✓'};
+const show=a=>{$('#state').textContent='激活码：';$('#code').textContent=a.code};
+for(let first=true;;first=false){try{const a=await ask(!first);if(a.active){done();break}show(a)}catch(e){$('#state').textContent=e.message+'，正在重试…'}await new Promise(r=>setTimeout(r,3000))}
+</script></body></html>

@@ -1,31 +1,22 @@
 """The app's side of the engines: a meditation script from the user's answers, and typed chat.
 
 The web app sends the answers its questions collected (mood, goal, reason, length...); the script
-comes back as short spoken lines, which the app voices, spaces out and mixes."""
+comes back as short spoken paragraphs, which the app voices, spaces out and mixes."""
 from __future__ import annotations
 
 import json
 import re
 
-from . import store
+from . import safety, session, store
 from .audio import clean_for_tts, detect_lang
-from .meditation import parse_lines
-from .prompts import CHAT_SYSTEM, MEMORY_NOTE, REPLY_HINT, ROLES, SCRIPT_REQUEST, SCRIPT_SYSTEM
+from .prompts import CHAT_SYSTEM, MEMORY_NOTE, REPLY_HINT, ROLES
 from .providers.base import complete
 
-# No medical promises: such a line is dropped even if the model writes it.
-CLAIMS = re.compile(r"治好|治愈|治疗|药物|诊断|\b(cure[sd]?|diagnos\w*|medication)\b", re.I)
-MIN_LINES = 6
 ANSWERS = {  # answer in the app -> how the model sees it
-    "name": "name", "moods": "mood", "goals": "wants", "why": "reason", "note": "also said", "where": "listening from",
+    "name": "name", "when": "time of day", "moods": "mood", "goals": "wants", "why": "reason", "note": "also said", "where": "listening from",
     "avoid": "must not mention", "fade": "will fall asleep while listening", "slow": "wants it slower",
     "newbie": "new to meditation", "travel": "wants an imaginary journey", "enc": "wants encouragement",
     "comf": "wants comfort"}
-
-
-def line_count(minutes: float) -> int:
-    """Enough lines to fill about half of the time; pauses fill the rest."""
-    return round(min(60, max(10, minutes * 5)))
 
 
 def brief(answers: dict) -> str:
@@ -33,6 +24,8 @@ def brief(answers: dict) -> str:
     out = {}
     for key, label in ANSWERS.items():
         v = answers.get(key)
+        if key == "where":  # the plan says where they are; the app's default would be read out as a fact
+            continue
         if isinstance(v, list):
             v = [str(x)[:40] for x in v[:8]]
         elif isinstance(v, str):
@@ -42,20 +35,14 @@ def brief(answers: dict) -> str:
     return json.dumps(out, ensure_ascii=False)
 
 
-def write_script(llm, answers: dict, lang: str, recap: str = "") -> list[str]:
-    n = line_count(float(answers.get("len") or 5))
-    msgs = [{"role": "system", "content": SCRIPT_SYSTEM.format(language="Simplified Chinese" if lang == "zh" else "English")},
-            {"role": "user", "content": SCRIPT_REQUEST.format(n=n, answers=brief(answers), recap=recap or "-")}]
-    text = complete(llm, msgs, max_tokens=60 * n + 200, temperature=0.7, long=True)
-    lines: list[str] = []
-    for seg in parse_lines(text, "script", 4):
-        line = re.sub(r"\s+(?=[.,!?])", "", seg.text)
-        if not CLAIMS.search(line) and line not in lines[-6:]:  # small models can get stuck on a line
-            lines.append(line)
-    lines = lines[: n + 10]
-    if len(lines) < MIN_LINES:
-        raise RuntimeError(f"script too short: {len(lines)} lines")
-    return lines
+def write_script(llm, answers: dict, lang: str, recap: str = "") -> tuple[session.Plan, list[dict]]:
+    """A session for these answers: the plan, and its paragraphs with the quiet after each (amo/session.py)."""
+    return session.write(llm, answers, brief(answers), lang, recap)
+
+
+def write_script_parts(llm, answers: dict, lang: str, recap: str = ""):
+    """The same, the opening first."""
+    return session.write_parts(llm, answers, brief(answers), lang, recap)
 
 
 def reply(llm, session_id: str, text: str, role: str = "", remember: bool = False) -> str:

@@ -9,7 +9,7 @@ ASR : 流式语音识别 2.0 (WebSocket). 录音文件识别极速版 still work
       on accounts that have it
 LLM : doubao-seed-2-1-lite (chat) / doubao-seed-2-1-pro (diary, meditation), thinking disabled
 TTS : seed-tts-2.0 HTTP unidirectional streaming; style via `context_texts`, pace via speech_rate.
-      No SSML for 2.0 voices — pauses come from our own silence scheduler."""
+      Meditations are read a paragraph at a time, with SSML pauses (see VolcTTS.read)."""
 from __future__ import annotations
 
 import base64
@@ -21,6 +21,7 @@ import threading
 import time
 import uuid
 from typing import Iterator
+from xml.sax.saxutils import escape
 
 import numpy as np
 
@@ -143,7 +144,7 @@ class VolcLLM:
 
             if not V.ark_api_key:
                 raise RuntimeError("ARK_API_KEY is not set (put it in .env)")
-            self._c = OpenAI(api_key=V.ark_api_key, base_url=V.ark_base_url, http_client=http_client())
+            self._c = OpenAI(api_key=V.ark_api_key, base_url=V.ark_base_url, http_client=http_client(), timeout=30, max_retries=1)
         resp = self._c.chat.completions.create(
             model=self.long_model if long else self.chat_model, messages=messages, stream=True,
             max_tokens=max_tokens, temperature=temperature, extra_body={"thinking": {"type": "disabled"}})
@@ -164,11 +165,33 @@ class VolcTTS:
         if not text.strip():
             return
         kind = "meditation" if style and style == SETTINGS.meditation_style else "chat"
+        yield from self._request({"text": text}, STYLE_ZH[kind], -25 if kind == "meditation" else -10)
+
+    def read(self, lines: list[str], pause: float, hint: str, speed: float, lang: str = "auto", limit_s: float = 60) -> np.ndarray:
+        """Lines of one paragraph in one breath: the tone stays the same and the pauses are real.
+        One request takes at most 150 characters, tags included."""
+        batches: list[str] = []
+        for line in lines:
+            joined = f'{batches[-1]}<break time="{round(pause * 1000)}ms"/>{escape(line)}' if batches else ""
+            if joined and len(joined) <= 130:
+                batches[-1] = joined
+            else:
+                batches.append(escape(line))
+        parts = []
+        for ssml in batches:
+            if parts:
+                parts.append(np.zeros(int(pause * self.sample_rate), np.float32))
+            for chunk in self._request({"ssml": f"<speak>{ssml}</speak>"}, hint, round((speed - 1) * 100)):
+                parts.append(chunk)
+                if sum(map(len, parts)) > limit_s * self.sample_rate:  # now and then a request never stops and hisses
+                    raise RuntimeError("the voice ran away")
+        return np.concatenate(parts) if parts else np.zeros(0, np.float32)
+
+    def _request(self, words: dict, hint: str, rate: int) -> Iterator[np.ndarray]:
         body = {"user": {"uid": "amo-demo"}, "req_params": {
-            "text": text, "speaker": self.voice,
-            "audio_params": {"format": "pcm", "sample_rate": self.sample_rate,
-                             "speech_rate": -25 if kind == "meditation" else -10},
-            "additions": json.dumps({"context_texts": [STYLE_ZH[kind]]}, ensure_ascii=False)}}
+            **words, "speaker": self.voice,
+            "audio_params": {"format": "pcm", "sample_rate": self.sample_rate, "speech_rate": rate},
+            "additions": json.dumps({"context_texts": [hint]}, ensure_ascii=False)}}
         with http_client().stream("POST", f"{SPEECH}/tts/unidirectional", json=body,
                                   headers=_speech_headers(self.resource)) as r:
             if r.status_code != 200:

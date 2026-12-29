@@ -2,19 +2,19 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import threading
 from collections import OrderedDict
 
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
-from amo import guidance, live, store
-from amo.audio import compress_silence, detect_lang, to_float32, wav_bytes
+from amo import guidance, live, reading, safety, store, xiaozhi
+from amo.audio import detect_lang, to_float32, wav_bytes
 from amo.config import SETTINGS
 from amo.live_aliyun import AliyunLiveSession
 from amo.meditation import choose_lang, recap_from_turns
-from amo.providers.base import synth
 from amo.registry import build_voice
 from amo.voices import VOICES, catalog, pick
 
@@ -60,13 +60,26 @@ async def _run(fn, *args):
         raise
     except Exception as e:
         print(f"[app] {fn.__name__}: {type(e).__name__}: {e}", flush=True)
-        raise HTTPException(502, f"{type(e).__name__}: {e}"[:300])
+        raise HTTPException(502, live.in_plain_words(f"{type(e).__name__}: {e}")[:300])
 
 
 @router.get("/engines")
 async def engines():
-    problems = {"doubao": live.problem(), "aliyun": AliyunLiveSession.problem(), "local": ""}
+    problems = {"doubao": live.problem(), "aliyun": AliyunLiveSession.problem(), "local": "", "xiaozhi": xiaozhi.XiaozhiLiveSession.problem()}
     return {e: {"problem": problems[e], "voices": v} for e, v in catalog().items()}
+
+
+@router.post("/xiaozhi")
+async def xiaozhi_status(body: dict):
+    """The code to type in at xiaozhi.me, or that it has been done. {"confirm": true} waits for it."""
+    if SETTINGS.is_online:
+        raise HTTPException(404, "only on your own computer")
+    d = xiaozhi.device
+    try:
+        done = await (d.confirm() if body.get("confirm") else d.check())
+    except Exception as e:
+        raise HTTPException(502, f"连不上小智：{type(e).__name__}")
+    return {"active": done, "code": d.wait.get("code") or "", "console": xiaozhi.CONSOLE}
 
 
 @router.post("/session")
@@ -77,6 +90,8 @@ async def session():
 @router.post("/reply")
 async def reply(body: dict):
     engine, text, sid = _engine(body), _words(body, 500), str(body.get("session") or "")
+    if safety.in_danger(text):
+        raise HTTPException(409, "crisis")
     if not store.session_exists(sid):
         sid = store.new_session(device="app")
     llm = build_voice(engine, None).llm
@@ -89,12 +104,32 @@ async def script(body: dict):
     engine, answers = _engine(body), body.get("answers")
     if not isinstance(answers, dict):
         raise HTTPException(400, "no answers")
+    words = " ".join(str(answers.get(k) or "") for k in ("why", "note"))
     turns = store.session_turns(str(body.get("session") or ""))
+    if safety.in_danger(words, *(t["text"] for t in turns[-12:] if t["role"] == "user")):
+        raise HTTPException(409, "crisis")  # the app shows where to find a person to talk to
+    if safety.at_the_wheel(words):
+        raise HTTPException(409, "driving")
     lang = body.get("lang")
-    if lang not in ("zh", "en"):
-        lang = choose_lang(turns)
-    lines = await _run(guidance.write_script, build_voice(engine, None).llm, answers, lang, recap_from_turns(turns))
-    return {"lang": lang, "lines": lines}
+    if lang not in ("zh", "en"):  # follow the chat, or else the sentence they typed
+        said = str(answers.get("why") or answers.get("note") or "")
+        lang = choose_lang(turns or ([{"role": "user", "text": said}] if said.strip() else []))
+    llm, recap = build_voice(engine, None).llm, recap_from_turns(turns)
+
+    def shown(plan, segs) -> dict:
+        return {"lang": lang, "segs": segs, "purpose": plan.purpose, "technique": plan.card["id"], "about": plan.card[lang], "scene": plan.scene, "bg": plan.bg}
+
+    if not body.get("stream"):
+        return shown(*await _run(guidance.write_script, llm, answers, lang, recap))
+
+    def lines():  # one JSON object per line: the opening, so that the voice can begin, then the rest
+        try:
+            for plan, segs in guidance.write_script_parts(llm, answers, lang, recap):
+                yield json.dumps(shown(plan, segs), ensure_ascii=False) + "\n"
+        except Exception as e:
+            print(f"[app] script: {type(e).__name__}: {e}", flush=True)
+            yield json.dumps({"error": live.in_plain_words(f"{type(e).__name__}: {e}")[:300]}, ensure_ascii=False) + "\n"
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
 def _free_meditation_voice():
@@ -106,18 +141,20 @@ def _free_meditation_voice():
             get_tts("local-med").unload()
 
 
-def _speak(engine: str, voice: str, text: str) -> bytes:
+def _speak(engine: str, voice: str, text: str, part: str = "main", slow: bool = False, awake: bool = False) -> bytes:
+    """One paragraph (its lines separated by line breaks), read as a meditation."""
     global _unload
-    key = (engine, voice, text)
+    key = (engine, voice, text, part, slow, awake)
     if wav := _spoken.get(key):
         return wav
 
     def say() -> bytes:
         tts = build_voice(engine, voice, reading=True).med_tts
-        audio = synth(tts, text, style=SETTINGS.meditation_style, lang=detect_lang(text))
+        lines = [x.strip() for x in text.split("\n") if x.strip()]
+        audio = reading.read(tts, lines, part, "en" if detect_lang(text) == "en" else "zh", slow, awake)
         if not len(audio):
             raise RuntimeError("no sound")
-        return wav_bytes(compress_silence(audio, tts.sample_rate), tts.sample_rate)
+        return wav_bytes(audio, tts.sample_rate)
 
     if engine == "local":
         with _one_local:
@@ -138,7 +175,9 @@ def _speak(engine: str, voice: str, text: str) -> bytes:
 @router.post("/tts")
 async def tts(body: dict):
     engine = _engine(body)
-    return Response(await _run(_speak, engine, pick(engine, body.get("voice")).id, _words(body, 400)), media_type="audio/wav")
+    part = body.get("part") if body.get("part") in reading.PARTS else "main"
+    return Response(await _run(_speak, engine, pick(engine, body.get("voice")).id, _words(body, 400), part, bool(body.get("slow")),
+                               bool(body.get("awake"))), media_type="audio/wav")
 
 
 @router.post("/asr")

@@ -32,10 +32,10 @@ class OnlineModels:
     api_key: str = _env("DASHSCOPE_API_KEY", "")
     region: str = _env("DASHSCOPE_REGION", "cn")  # cn (Beijing) | intl (Singapore)
     llm_chat: str = _env("ONLINE_LLM_CHAT", "qwen3.8-flash")
-    llm_long: str = _env("ONLINE_LLM_LONG", "qwen3.7-plus")
+    llm_long: str = _env("ONLINE_LLM_LONG", "qwen4-max")
     asr: str = _env("ONLINE_ASR", "qwen3-asr-flash")
-    tts: str = _env("ONLINE_TTS", "qwen3-tts-flash")
-    tts_voice: str = _env("ONLINE_TTS_VOICE", "Serena")
+    tts: str = _env("ONLINE_TTS", "qwen-audio-3.1-tts-flash")
+    tts_voice: str = _env("ONLINE_TTS_VOICE", "longanlingxin_v3.1")
 
     # Live talk (Qwen-Audio-Live). Aliyun recommends the workspace address
     # wss://<WorkspaceId>.cn-beijing.maas.aliyuncs.com/api-ws/v1/live; this older one needs no id.
@@ -99,6 +99,7 @@ class Settings:
     is_online: bool = _env("AMO_ONLINE", "") == "1"
     password: str = _env("AMO_PASSWORD", "")
     is_open: bool = _env("AMO_OPEN", "") == "1"  # on purpose without a password: anyone can use it at the owner's cost
+    style: str = _env("AMO_STYLE", "")  # the front end people see first: a file name in server/static/homes or styles
     # Voice styles (natural-language instructions for instruct-capable TTS)
     chat_style: str = _env(
         "CHAT_STYLE",

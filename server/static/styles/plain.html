@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Amo</title>
+<meta name="theme-color" content="#ffffff">
+<script>(t=>{const h=new Date().getHours(),q=new URLSearchParams(location.search).get('theme');try{t=q||JSON.parse(localStorage.getItem('amo-prefs')).theme||t}catch{}document.documentElement.dataset.theme=t==='dark'||t!=='light'&&(h>=20||h<6||matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'})(new URLSearchParams(location.search).get('theme')||'auto')</script>
+<script type="importmap">{"imports":{"amo":"/static/core.js","kit":"/static/kit.js"}}</script>
+<script>if(document.documentElement.dataset.theme==='dark')document.querySelector('meta[name=theme-color]').content='#1b1b1b'</script>
+<style>
+/* 一句话. Only type.
+   Every page is one sentence above and one action below, always in the same two places; between them lists of words.
+   One line is one thumb: 44 px (--u). Three sizes: the sentence (--L), words (--M), remarks (--S); only 开始 is larger. Three columns.
+   On a phone the sentence is set so that eleven characters fill a line: most clauses then stay in one piece.
+   One colour, the blue of a pen on a printed form: what is chosen, and the action.
+   In running text the words that can be tapped are underlined, and so is the action; in a list, and at the right margin,
+   every word can be tapped. */
+:root{--u:44px;--m:24px;--L:min(calc((100vw - 2*var(--m))/11.25),34px);--l:max(var(--u),calc(var(--L)*1.42));--M:17px;--S:14px;--air:clamp(8px,5.2dvh,var(--u));--big:1.45;
+  --bg:#fff;--ink:#111;--dim:#666;--hair:#c9c9c9;--go:#1a47c4;--heavy:500;color-scheme:light}
+:root[data-theme=dark]{--bg:#1b1b1b;--ink:#c6c6c6;--dim:#949494;--hair:#484848;--go:#8ca8dc;--heavy:400;--M:18px;--S:15px;color-scheme:dark}
+:root{--low:env(safe-area-inset-bottom)}:root:has(#bar>*){--bar:calc(var(--u) + 9px + env(safe-area-inset-bottom));--low:0px} /* --low: what a phone keeps for itself below */
+
+/* The kit moves these on <html> sixty times a second. Not inherited, they do not make the browser look at the whole page
+   again each time; the place that shows them gets them directly (--loud). */
+@property --at{syntax:"*";inherits:false}@property --voice{syntax:"*";inherits:false}@property --music{syntax:"*";inherits:false}@property --me{syntax:"*";inherits:false}@property --amo{syntax:"*";inherits:false}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:400 var(--M)/calc(var(--u)*2/3) system-ui,-apple-system,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-autospace:normal;line-break:strict;overflow-wrap:anywhere}
+button,textarea,input,a{font:inherit;color:inherit;background:none;border:0;border-radius:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{display:inline-block;position:relative;min-width:var(--u);line-height:var(--u);text-align:left;white-space:nowrap;cursor:pointer;-webkit-user-select:none;user-select:none;transition:opacity .2s}
+@media (hover:hover){button:hover,a:hover{opacity:.62}}
+button:active,a:active{opacity:.35;transition:none}
+button[disabled]{cursor:default;opacity:1}
+:focus-visible{outline:2px solid var(--go);outline-offset:3px}
+:is(.two,.three)>:focus-visible{outline-offset:0}#view:focus{outline:0}
+ul{list-style:none}h1,h2,h3{font:inherit}b{font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+.dim{color:var(--dim)}
+.small{font-size:var(--S);line-height:calc(var(--u)/2)}
+.hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+button[data-on]{color:var(--go);font-weight:600}
+[hidden]{display:none!important}
+
+/* ---- the page ---- */
+#view,.page{display:flex;flex-direction:column;padding:0 var(--m)}
+#view{min-height:calc(100dvh - var(--bar,0px))}
+:root:is([data-view=player],[data-view=call]) #view{height:100dvh;min-height:0} /* the action stays in sight, whatever is said */
+#view>:not(.top,.act){animation:in .32s backwards} /* what stands above and below stays; only the words between change */
+.top{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;flex:none;line-height:var(--u);min-height:calc(var(--u) + 8px + env(safe-area-inset-top));padding-top:calc(env(safe-area-inset-top) + 8px);background:var(--bg)}
+.top>div{margin-right:-12px}.top>div>:not(nav),nav>*{padding:0 12px}.top>div button:last-child{text-align:right}
+.side{padding-bottom:calc(var(--u)/2)}
+
+/* ---- the sentence ---- */
+.say{font-size:var(--L);line-height:var(--l);font-weight:var(--heavy);margin:var(--air) 0 calc(var(--u)/4)}
+.part{display:block}
+/* large characters carry their own white on the left: this puts their strokes on the margin */
+.say,.field,.ends,.mine>div{margin-left:-.03em}
+.title,.hint{margin-left:.05em}
+.say button,.ends button{min-width:0;line-height:inherit;font-weight:inherit}
+.say button{margin:0 .05em}.say button:is([data-open],[aria-expanded=true]){text-decoration-color:var(--go)}
+.say button,.run button,.ends button{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.24em;text-decoration-skip-ink:none}
+.clause{display:inline-block;max-width:100%;word-break:keep-all;text-wrap:balance}
+.prose{word-break:keep-all}p,dd,.name{text-wrap:pretty} /* running text: breaks between words only, no short last line */
+.nb{white-space:nowrap}
+.blank{display:inline-block;border-bottom:1.5px solid var(--ink);height:.9em;vertical-align:-.1em;margin:0 .1em}
+.caret{display:inline-block;width:2px;height:1.05em;margin-left:.12em;vertical-align:-.16em;background:currentColor;animation:caret 2.6s ease-in-out infinite}
+.hint{font-weight:400;margin-top:6px}
+/* a list that unfolds inside the sentence; the lines below it move down */
+.fold{display:none}
+.fold[data-open]{display:grid;grid-template-columns:repeat(6,1.85em);animation:in .3s .06s backwards}
+.fold>[data-arg="0"]{grid-column:span 2}
+.fold[data-open]~*{animation:down .28s cubic-bezier(.2,.7,.2,1)}
+.fold[data-shut]~*{animation:up .28s cubic-bezier(.2,.7,.2,1)}
+.say .fold button{text-decoration:none;margin:0;min-width:var(--u);font-weight:400}.say .fold button[data-on]{font-weight:600}
+
+/* ---- your line ---- */
+.write{margin-top:auto;display:flex;align-items:flex-end;border-bottom:1px solid var(--ink);position:relative;flex:none;font-size:var(--L);line-height:var(--l);font-weight:var(--heavy)}
+/* it is drawn once more when you write on it, and moves with your voice when you speak */
+.write::after{content:"";position:absolute;inset:auto 0 -2px;height:3px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.write:has(textarea:focus)::after{transform:scaleY(.67)}
+.write[data-hears]::after{transform:scaleX(var(--loud,0));transition:none}
+.write[data-long]{font-size:var(--M);line-height:calc(var(--u)*2/3);font-weight:400}
+.field{display:grid;flex:1;min-width:0}
+.field>*{grid-area:1/1;min-width:0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;padding:4px 0 8px}
+.field textarea{resize:none;width:100%;height:100%;outline:0;overflow:hidden;caret-color:var(--go)}
+.write[data-long] .field>*{max-height:36dvh;overflow:hidden auto}
+.field textarea::placeholder{color:var(--dim);opacity:1;font-weight:400}
+.mirror{visibility:hidden}
+.write>button{line-height:inherit;padding:4px 0 8px;text-align:right}.write>button>span{display:inline-block;min-width:calc(3em + 16px);font-size:var(--M);line-height:0;font-weight:400}
+.write[data-long] :is(textarea,.mirror,button){padding-top:8px;padding-bottom:9px}.write[data-long] .field>*{word-break:normal}
+
+/* ---- lists of words ---- */
+.two{display:grid;grid-template-columns:1fr 1fr;padding:6px 0 4px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);align-items:baseline}.three>button{overflow:hidden;text-overflow:ellipsis}
+.group{margin-top:calc(var(--u)/4)}
+/* its name, a remark about what is chosen, and always at the right margin: 试听. One line, always as high: the list below never moves */
+.head{display:flex;align-items:baseline;height:var(--u);line-height:var(--u)}.head>h3{flex:none;font-weight:600}
+.head>p{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-left:min(16px,3.4vw);font-size:14px;color:var(--dim)}
+.head>button{flex:none;margin-left:auto;text-align:right}
+.run{color:var(--dim)}.run button:not([data-on]){color:var(--ink)}.run button{line-height:inherit;min-width:0;text-decoration-thickness:1px;text-underline-offset:.32em}
+.run button::after{content:"";position:absolute;inset:-9px -6px}
+.pair{display:grid;grid-template-columns:1fr 2fr}.pair>dt{color:var(--dim)}
+.rows{line-height:var(--u)}.rows button{display:block;width:100%}.rows>dd:not(:last-child){padding-bottom:calc(var(--u)/4)}.rows+p{margin-top:calc(var(--u)/2)}
+
+/* ---- the action, and what lies below it ---- */
+.act{flex:none}.act>button{width:100%}
+/* the word is underlined and can be tapped in the whole width of the page; what it will do stands beside it, small, in the second column */
+.do{display:grid;grid-template-columns:repeat(3,1fr);align-items:baseline;font-size:var(--L);line-height:calc(var(--l) + var(--u));font-weight:600;color:var(--go)}
+.do>span{grid-area:1/1/2/-1;justify-self:start;text-decoration:underline;text-decoration-thickness:max(2px,.06em);text-underline-offset:.24em;text-decoration-skip-ink:none}
+.do>small{grid-area:1/2/2/-1;line-height:1.5;font-size:var(--M);font-weight:400;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
+.do.start{font-size:calc(var(--L)*var(--big));line-height:calc(var(--l) + var(--u) + .72*(var(--big) - 1)*var(--L))} /* larger, on the same line of the page as every other action */
+.do:is([data-off],[disabled]){color:var(--dim)}.do:is([data-off],[disabled])>span{text-decoration:none}
+.do:not(:only-child){line-height:calc(var(--l) + 24px)}
+.do.quiet{color:var(--ink);font-weight:var(--heavy)}
+.stick{position:sticky;bottom:var(--bar,0px);background:var(--bg);margin-top:auto;padding-bottom:env(safe-area-inset-bottom)}
+/* text that goes on above or below fades out there */
+.stick::before,.top::after{content:"";position:absolute;left:0;right:0;height:calc(var(--u)/2);pointer-events:none;display:none}
+.stick::before{bottom:100%;background:linear-gradient(to top,var(--bg),transparent)}
+.top::after{top:100%;background:linear-gradient(var(--bg),transparent)}
+:root[data-above] #view>.top::after,:root[data-below] #view .stick::before,dialog[data-above] .top::after,dialog[data-below] .stick::before{display:block}
+.foot{line-height:var(--u);min-height:calc(var(--u)*2 + 12px + env(safe-area-inset-bottom));padding-bottom:calc(env(safe-area-inset-bottom) + 12px);flex:none}
+.split{display:flex;justify-content:space-between;align-items:baseline;gap:16px;color:var(--dim)}.split>button{color:var(--ink);text-align:right}.split>button[data-on]{color:var(--go)}
+.split>button::after{content:"";position:absolute;inset:-12px 0 0 -16px} /* a little of the action's place belongs to this one: 静音 must not hang up */
+
+/* ---- the player ---- */
+.words{display:grid;flex:1;align-content:start;min-height:0}
+.words>*{grid-area:1/1;align-self:start;animation:in .8s .3s backwards}
+.words>[data-was]{animation:out .35s both}
+.words p+p{margin-top:calc(var(--l)/2)}
+[data-my-fit]{font-size:calc(var(--fit)*1em);line-height:calc(var(--fit)*var(--l))}[data-my-fit="1"]{--fit:.88}[data-my-fit="2"]{--fit:.78}[data-my-fit="3"]{--fit:.7}[data-my-fit="4"]{--fit:.62}
+.title{font-size:var(--M);line-height:calc(var(--u)*2/3);font-weight:400;color:var(--dim)}
+.foot .three{grid-template-columns:repeat(3,1fr)}.three>p:not(.time){grid-column:span 2}
+.time{font-size:var(--S);color:var(--dim);white-space:nowrap}
+
+/* ---- the call ---- */
+/* too long for the page: the latest words stay */
+.hear,.mine>div{display:flex;flex-direction:column-reverse;overflow:hidden;min-height:0;min-width:0}.hear>p{margin-bottom:auto}
+.hear{flex:1;color:var(--dim);transition:color .5s}
+.hear[data-now]{color:var(--ink)}.hear[data-now]>*{opacity:calc(.8 + .3*var(--loud,0))}
+.mine>div{flex:1;min-height:var(--l);max-height:calc(var(--l)*4);margin:4px 0 8px;color:var(--dim);transition:color .5s}.mine[data-hears]>div{color:var(--ink)}
+
+/* ---- the chat ---- */
+.say[data-said]{display:none}
+.chat{flex:1;display:flex;flex-direction:column;padding:0}
+.talk{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(var(--u)/2) 0 4px}
+.talk li{padding:7px 0;animation:in .4s backwards}.talk .me{color:var(--dim);padding-left:33.34%}
+
+/* ---- what is kept ---- */
+.item{display:grid;grid-template-columns:1fr auto auto;column-gap:16px;padding-top:15px}
+.item .name{grid-column:1/-1;white-space:normal;line-height:calc(var(--u)*2/3);font-weight:var(--heavy)}
+.item .name::after{content:"";position:absolute;inset:-8px 0}
+.item>.small{padding-bottom:22px}.item>button.small{line-height:22px;text-align:right}
+.day{padding-bottom:calc(var(--u)*1.5)}.day dl{margin-top:15px}
+
+/* ---- what plays, on every other page ---- */
+#bar{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:4px var(--m) 0;display:flex;height:var(--bar);border-top:1px solid var(--hair)}
+#bar{animation:in .4s backwards}#bar:empty{display:none}
+#bar button:first-child{flex:1;overflow:hidden;text-overflow:ellipsis}#bar .dim{margin-right:.8em}#bar button:last-child{margin-left:16px;text-align:right}
+
+/* ---- a sheet is a page ---- */
+dialog{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+.page>*{animation:in .3s backwards}#head[data-my-rise]{animation:none}
+dialog::backdrop{background:var(--bg)}
+.page{min-height:100%}
+.level{display:grid;grid-template-columns:1fr 2fr;line-height:var(--u)}
+input[type=range]{appearance:none;-webkit-appearance:none;width:calc(100% + 44px);height:var(--u);margin:0 -22px;cursor:pointer;
+  background:linear-gradient(90deg,var(--ink) calc(var(--v)*1%),var(--hair) calc(var(--v)*1%)) center/calc(100% - 44px) 1px no-repeat}
+input[type=range]:focus-visible{outline:0;--mark:var(--go);--wide:5px}
+input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:44px;height:44px;background:linear-gradient(var(--mark,var(--ink)),var(--mark,var(--ink))) center/var(--wide,2px) 22px no-repeat}
+input[type=range]::-moz-range-thumb{width:44px;height:44px;border:0;border-radius:0;background:linear-gradient(var(--mark,var(--ink)),var(--mark,var(--ink))) center/var(--wide,2px) 22px no-repeat}
+.say:has(+.ends){margin-bottom:0}.ends{font-size:var(--L);line-height:var(--l);font-weight:var(--heavy)}.ends button{display:block}
+.page>p+.ends,.phones{margin-top:calc(var(--u)/2)}
+.phones a{display:flex;align-items:baseline;gap:16px;text-decoration:none;line-height:calc(var(--u)*1.25)}
+.phones b{font-size:var(--L);font-weight:600;color:var(--go);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.2em}
+/* a short message has the free line between the top row and the sentence: it covers no word and no button */
+#note{position:fixed;inset:calc(env(safe-area-inset-top) + 8px + var(--u)) 0 auto;z-index:3;background:var(--bg);padding:0 var(--m);line-height:max(26px,var(--air));opacity:0;pointer-events:none;transition:opacity .3s}
+/* 删除了 has a button, so it comes to the thumb: one line at the foot of the list, like the one of what plays */
+:root[data-view=mine] #note{inset:auto 0 var(--bar,0px);display:flex;justify-content:space-between;padding:4px var(--m) var(--low);border-top:1px solid var(--hair);line-height:var(--u)}
+#note button{color:var(--go);font-weight:600;text-align:right;text-decoration:underline;text-underline-offset:.28em;pointer-events:none}#note[data-on] button{pointer-events:auto}
+:root[data-view=mine] #view{padding-bottom:calc(var(--u) + 9px + var(--low))}
+#note[data-on]{opacity:1}:root:has(.told) #note{visibility:hidden}
+
+/* ---- the lights go down: only the words are left ---- */
+body,.say{transition:background-color .4s,color .4s}
+:root[data-idle]{--bg:#121212;--ink:#7d7d7d}
+:root[data-idle] :is(body,.say){transition-duration:2.4s}
+.top,.act,.foot,.foot>*{transition:opacity .4s}
+:root[data-idle] :is(.top,.act,.foot,.foot>*){opacity:0;transition-duration:1.6s}
+
+@keyframes in{from{opacity:0}}
+@keyframes out{to{opacity:0;visibility:hidden}}
+@keyframes down{from{transform:translateY(calc(var(--l)*-1))}}
+@keyframes up{from{transform:translateY(var(--l))}}
+@keyframes caret{0%,40%{opacity:1}70%,80%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+
+@media (prefers-contrast:more){:root{--dim:var(--ink)!important;--hair:var(--ink)!important}}
+
+/* a short screen, such as a phone with the bars of its browser: more room for the list */
+@media (max-height:720px){.page>.top:empty{min-height:calc(8px + env(safe-area-inset-top))}.stick .do{line-height:calc(var(--u)*1.6)}}
+
+/* ---- a tablet: the same page, set larger ---- */
+@media (min-width:600px){
+  :root{--m:64px;--L:46px;--M:18px;--S:15px}
+  .three{grid-template-columns:repeat(5,1fr)}
+  .two{grid-template-columns:repeat(3,1fr)}
+  .side:not(.chat){max-width:640px}
+}
+/* ---- a laptop: the sentence on the left, on the right the words to choose from ---- */
+@media (min-width:1000px),(min-width:600px) and (max-height:520px){
+  :root{--m:max(64px,calc((100vw - 1600px)/2));--L:clamp(42px,4.2vw,84px);--l:calc(var(--L)*1.45);--big:1.25;--floor:calc(var(--L)*.3);--gap:88px;
+    --first:calc(var(--u) + var(--l)/2 + .36*(var(--L) - var(--M)))} /* the baseline of the sentence: the first line on the right stands on it too */
+  #view{display:grid;grid-template-columns:7fr 5fr;column-gap:var(--gap);grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
+  #view>*{min-width:0}
+  .say{margin-top:var(--u)}
+  .top{grid-area:1/1/2/-1}
+  #view>.say{grid-area:2/1}
+  .side{grid-area:2/2/-1/3;margin-top:calc(var(--first) - var(--half,22px));max-width:none!important}
+  .side:has(>.group){--half:33px}.side:has(>.item){--half:30px}.run.side,.side:has(>.dim:first-child){--half:15px}
+  .foot{padding-bottom:calc(12px + var(--floor))}#view>.stick{padding-bottom:calc(var(--floor) + 17.5px - .365*var(--L))}#view>.act .do{line-height:calc(var(--l) + 20px + .72*(var(--big) - 1)*var(--L))} /* every action stands on one line of the page */
+  .write{grid-area:4/1}.two{grid-area:4/2;grid-template-columns:1fr 1fr;padding:0}
+  #view>.act{grid-area:5/1}.foot{grid-area:5/2;min-height:0}
+  #view>:is(.write,.two,.act,.foot){align-self:last baseline}
+  .three{grid-template-columns:repeat(3,1fr)}
+  /* the sentence and the action stay while the list moves */
+  #view>.say:has(~.side),#view>.stick{grid-area:2/1/-1/2;position:sticky}
+  #view>.say:has(~.side){align-self:start;top:calc(var(--u)*2 + 8px)}
+  #view>.stick{align-self:end}
+  .say[data-said]{display:block}
+  #view>.words{grid-area:2/1/4/-1}:root:has(dialog[open]) #view>.words{grid-column:1}
+  .days{grid-area:2/1/-1/3;padding-bottom:calc(var(--u)*2)}.day{display:grid;grid-template-columns:7fr 5fr;column-gap:var(--gap)}.day>div{margin-top:calc(var(--first) - 15px)}
+  .chat{--L:32px;--l:44px;margin-top:var(--u);min-height:calc(100dvh - var(--bar,0px) - var(--u)*2 - 8px)}
+  /* a sheet takes the place of the right column; the sentence stays in sight and changes at once */
+  dialog:not([data-sheet=care]){--L:32px;--l:44px;inset:0 0 0 auto;width:calc((100% - 2*var(--m) - var(--gap))*5/12 + var(--m) + var(--u))}
+  dialog:not([data-sheet=care])::backdrop{background:none}
+  dialog:not([data-sheet=care]) .page{padding-left:var(--u)}
+  dialog:not([data-sheet=care]) .top{display:none} /* beside the page nobody has to go back */
+  dialog:not([data-sheet=care]) .say{margin-top:calc(var(--u) + 8px);min-height:calc(var(--l)*2);display:flex;flex-direction:column;justify-content:flex-end} /* one line or two: the list below begins at the same place */
+  #note{right:auto;max-width:calc((100% - 2*var(--m) - var(--gap))*7/12 + 2*var(--m))} /* on the left, beside an open sheet */
+  :root[data-view=mine] #note{inset:auto 0 var(--bar,0px) calc((100% - 2*var(--m) - var(--gap))*7/12 + var(--m) + var(--gap));right:var(--m);padding:4px 0 var(--floor);max-width:none}
+  dialog:not([data-sheet=care]) .stick{padding-bottom:calc(var(--floor) + 3px)}dialog:not([data-sheet=care]) .stick:has(.do+button){padding-bottom:calc(var(--floor) + 12px)}dialog:not([data-sheet=care]) .do{line-height:calc(var(--l) + 28px)} /* on that line too */
+  dialog .page>p{max-width:38em}
+}
+/* a phone lying on its side */
+@media (min-width:600px) and (max-height:520px){
+  :root{--m:max(44px,env(safe-area-inset-left),env(safe-area-inset-right));--L:28px;--l:44px;--M:17px;--S:14px;--gap:44px;--floor:0px}
+  dialog:not([data-sheet=care]){--L:28px}dialog:not([data-sheet=care]) .stick{padding-bottom:0}
+  .top::after{content:none}
+  .say,.side{margin-top:4px}.hint:not(.away){display:none}
+  #view>.say:has(~.side){top:calc(var(--u) + 12px)}
+  #view>.two{grid-row:2/5;align-self:start;padding-top:4px}
+  .do{line-height:calc(var(--u)*1.5)}
+}
+</style>
+</head>
+<body>
+<script type="module">
+import amo from 'amo';
+import { app, html, raw, on, ui, clock, when, nightOf, redraw, openSheet, closeSheet, otherVoice, actions as can } from 'kit';
+
+/* ================= words ================= */
+const given = (yes, name) => yes ? raw(name) : '';
+const once = f => { const kept = new Map(); return text => { if (!kept.has(text)) { if (kept.size > 500) kept.clear(); kept.set(text, f(text)); } return kept.get(text); }; };
+const chinese = /[\u4e00-\u9fa5]/, size = s => s.replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, '').length; // without the marks
+/* Chinese may break between any two characters; here it breaks between words only. Small words stay with the word they
+   belong to: 的, 了, 着 … with the one before, 还, 也, 不 … and numbers with the one after. */
+const segmenter = window.Intl && Intl.Segmenter ? new Intl.Segmenter('zh', { granularity: 'word' }) : null;
+const LEANS_BACK = /^([的了着过地得吗呢吧啊里上下中们]|的话|的时候|以后|以前|之后|之前|[^\u4e00-\u9fa5A-Za-z0-9]+)$/, LEANS_ON = /^([还就也都不很再又没别最更太正在把被让从向往跟和与对给为用只才刚先可要会能想去来是有一这那每哪几第]|[\d.:]+)$/;
+const words = text => {
+  const all = [];
+  let open = false;
+  for (const { segment: w } of segmenter.segment(text)) {
+    if (all.length && (LEANS_BACK.test(w) || open && size(all[all.length - 1]) < 5)) all[all.length - 1] += w; else all.push(w);
+    if (w.trim()) open = LEANS_ON.test(w);
+  }
+  return all;
+};
+const breaks = list => list.map((w, i) => html`${i ? raw('<wbr>') : ''}${w}`);
+/* Large words break after a comma or a full stop, where one would breathe, and only a long clause also inside.
+   A single character never stands alone on a line. `most`: so many characters fit every line there is for this text. */
+const clausesOf = most => once(text => {
+  if (!chinese.test(text)) return text;
+  const all = text.match(/[^，。；：？！…]+[，。；：？！…”’」）]*|[，。；：？！…]+/g) || [];
+  for (let i = all.length - 1; i > 0; i--) if (size(all[i]) < 2) all[i - 1] += all.splice(i, 1)[0];
+  if (all.length > 1 && size(all[0]) < 2) all.unshift(all.shift() + all.shift());
+  return html`${all.map(c => html`<span class="clause">${segmenter && c.length > most ? breaks(words(c)) : c}</span>`)}`;
+});
+const clauses = clausesOf(9), smaller = clausesOf(11); // for the large words, and for the chat
+/* Running text fills its lines; the last one never holds less than three characters. */
+const prose = once(text => {
+  if (!segmenter || !chinese.test(text)) return text;
+  const all = words(text);
+  while (all.length > 1 && size(all[all.length - 1]) < 3) all.push(all.splice(-2).join(''));
+  return html`<span class="prose">${breaks(all)}</span>`;
+});
+const stop = text => /[。？！….?!]$/.test(text) ? text : text + '。';
+const space = [/^[\x21-\x7e]/, /[\x21-\x7e]$/].map(r => name => r.test(name) ? ' ' : ''); // between Chinese and a Latin name
+const spaced = name => space[0](name) + name + space[1](name);
+const nameOf = id => (amo.soundOf(id) || {}).name;
+const chosen = p => [p.music, p.nature].filter(nameOf);
+const together = p => chosen(p).map(nameOf).join('和');
+const caret = raw('<span class="caret" aria-hidden="true"></span>');
+
+/* ================= parts ================= */
+let fold = '', shut = ''; // the list that is open inside a sentence, and the one that was just closed
+let page = ''; // the page that was drawn last
+let known = false; try { known = !!localStorage.getItem('amo-plain'); } catch { /* private window */ } // that underlined words can be tapped
+const learn = () => { if (known) return; known = true; try { localStorage.setItem('amo-plain', '1'); } catch { /* private window */ } };
+
+const top = (left, right = '') => html`<header class="top">${left}<div>${right}</div></header>`;
+const back = html`<button data-go="home">返回</button>`;
+const act = (...x) => html`<div class="act">${x}</div>`;
+/* the action: one large word; beside it, small, what it will do */
+const key = (what, label, { arg = '', look = '', more = '', about = '' } = {}) => html`<button class="do ${look}" data-key="do" data-do="${what}" ${given(arg, `data-arg="${arg}"`)} ${more}><span>${label}</span>${about ? html`<small>${about}</small>` : ''}</button>`;
+/* under the sentence, as long as it lasts. When a message is about to say the same, this line answers instead: it darkens. */
+const away = () => amo.offline ? html`<p class="small hint away ${ui.notice.startsWith('连不上') ? 'told' : 'dim'}">连不上 Amo 的服务，正在重试。</p>` : '';
+
+const opens = (sheet, label) => html`<button data-sheet="${sheet}" ${given(ui.sheet === sheet, 'data-open')}>${label}</button>`; // a word in a sentence that opens its list
+/* 月光钢琴 和 细雨 */
+const soundWords = (p, end) => { const all = chosen(p); return all.map((id, i) => html`${i ? '和' : ''}<span class="nb">${opens('sounds', nameOf(id))}${i === all.length - 1 ? end : ''}</span>`); };
+/* the list that unfolds below a line of the sentence: 3 5 10 15 20 30 */
+const unfold = (name, list, now, label, open = fold === name) => html`<span class="fold" role="group" aria-label="${label}" ${given(open, 'data-open')} ${given(shut === name, 'data-shut')}>${list.map(n => html`<button data-do="${name}" data-arg="${n}" aria-label="${n ? n + ' 分钟' : '一直放'}" ${on(n === now)}>${n || '一直放'}</button>`)}</span>`;
+
+/* The head of a list: its name, a remark about what is chosen, and at the right margin a word to hear it. */
+const head = (name, about, does, arg, label) => html`<div class="head"><h3>${name}</h3>${about ? html`<p>${about}</p>` : ''}${does ? html`<button data-do="${does}" data-arg="${arg}" aria-label="${amo.trying === arg ? '停下' : '试听'}${label}" ${given(amo.trying === arg, 'data-on')}>${amo.trying === arg ? '停下' : '试听'}</button>` : ''}</div>`;
+/* both kinds of sound, each with a way to have none */
+const soundGroups = p => amo.sounds.length ? [['music', '音乐'], ['nature', '自然声']].map(([kind, name]) => {
+  const s = amo.soundOf(p[kind]);
+  return html`<section class="group">${s ? head(name, s.about, 'try-sound', s.id, s.name) : head(name)}
+    <div class="three"><button data-do="${kind}" data-arg="" ${on(!s)}>不放${name}</button>${amo.sounds.filter(x => x.kind === kind).map(x => html`<button data-key="${x.id}" data-do="${kind}" data-arg="${x.id}" ${on(x === s)}>${x.name}</button>`)}</div></section>`;
+}) : '';
+
+const loud = { me: 0, amo: 0 }; // of the voices at this moment
+/* Your line: it grows with what is written, and thickens with your voice while you dictate. At its right end: 用说的. */
+const line = (bind, enter, label, hint) => {
+  const text = ui[bind], mic = amo.mic && amo.mic.state;
+  return html`<div class="write" ${given(mic === 'listening', `data-hears style="--loud:${loud.me}"`)} ${given(bind === 'say' || text.length > 18, 'data-long')}><label class="field"><textarea data-bind="${bind}" data-enter="${enter}" rows="1" maxlength="500" aria-label="${label}" placeholder="${{ opening: '麦克风正在打开', listening: '在听，直接说', thinking: '正在转成文字' }[mic] || hint}"></textarea><span class="mirror" aria-hidden="true">${text || hint}\u200b</span></label><button data-key="speak" data-do="dictate" data-arg="${bind}" ${given(mic === 'listening', 'data-on')}><span>${!mic ? '用说的' : mic === 'listening' ? '说完了' : '稍等'}</span></button></div>`;
+};
+
+/* What is said now fades in while the last fades out, in the same place. */
+const slots = [{}, {}];
+let front = 0;
+const said = (name, content) => {
+  if (slots[front].name !== name) { front = 1 - front; slots[front] = { name }; }
+  slots[front].content = content;
+  return slots.map((x, i) => x.name ? html`<div data-key="${x.name}" ${given(i !== front, 'data-was aria-hidden="true"')}>${x.content}</div>` : html`<div></div>`);
+};
+
+/* ================= pages ================= */
+const SLOW = 35000; // ms until we say that this one takes longer
+const views = {
+  home() {
+    const p = amo.prefs, v = amo.voice;
+    return html`${top(html`<b>Amo</b>`, html`<nav><button data-go="mine">听过的</button><button data-go="diary">日记</button><button data-go="settings">设置</button></nav>`)}
+      <div class="say"><h1 class="hidden">做一段冥想</h1><span class="part">做一段 <button data-do="fold" data-arg="length" aria-expanded="${fold === 'length'}">${p.length} 分钟</button>的冥想，</span>
+        ${unfold('length', amo.lengths, p.length, '多少分钟')}
+        <span class="part">${!amo.sounds.length ? html`伴着<span class="blank" style="width:4em"></span>，` : chosen(p).length ? html`伴着${soundWords(p, '，')}` : html`<span class="nb">${opens('sounds', '不放背景声')}，</span>`}</span>
+        <span class="part">用${v ? html`${space[0](v.name)}${opens('voices', v.name)}${space[1](v.name)}` : html`<span class="blank" style="width:2em"></span>`}的声音。</span>
+        ${away() || html`<p class="small dim hint" ${given(known, 'hidden')}>划线的词，点一下就能换。</p>`}</div>
+      ${line('text', 'start', '今晚怎么样？写一句就好，不写也可以', amo.late ? '今晚怎么样？' : '现在怎么样？')}
+      <div class="two" role="group" aria-label="或者点一句">${amo.ideas.map((x, i) => html`<button data-do="idea" data-arg="${i}" ${on(ui.text === x.text)}>${x.name}</button>`)}</div>
+      ${act(key('start', '开始', { look: 'start', about: ui.text.trim() ? '' : '不写也可以' }))}
+      <p class="run foot"><span class="clause">也可以<button data-do="call">和 Amo 通话</button>，</span><span class="clause"><button data-go="chat">打字聊聊</button>，</span><span class="clause">或者<button data-go="sounds">只听声音</button>。</span></p>`;
+  },
+
+  sounds() {
+    const p = amo.prefs, n = chosen(p).length;
+    return html`${top(back)}
+      <div class="say"><h1><span class="part">只听声音，</span><span class="part">${p.minutes ? p.minutes + ' 分钟后停。' : '一直放。'}</span></h1>
+        ${unfold('minutes', amo.timers, p.minutes, '放多久', true)}${away()}</div>
+      <div class="side">${soundGroups(p)}</div>
+      <div class="act stick">${key('listen', '开始', { look: 'start', about: !amo.sounds.length ? '' : !n ? '先选一种声音' : n > 1 ? together(p) : '只有' + together(p), more: given(!n, 'data-off') })}</div>`;
+  },
+
+  player() {
+    const n = amo.now;
+    if (!n) return html`${top(back)}<h1 class="say">现在没有在放什么。</h1>`; // only behind the open sheet of sounds
+    const t = n.track, s = n.state, segs = t.segs || [], only = n.kind === 'sound', now = n.line >= 0 && segs[n.line], left = n.total && Math.ceil((n.total - n.time) / 60);
+    const over = s === 'ended' || s === 'failed', waits = !only && !now && !over, written = segs.length > 0, held = s === 'paused';
+    const shown = s === 'failed' ? said('failed', html`<p>这次没写出来。</p>`)
+      : s === 'ended' ? said('ended', html`<p>${t.purpose === 'sleep' ? '晚安。' : '放完了。'}</p>`)
+      : only ? said('only', html`<span class="part">${soundWords(t, '，')}</span><span class="part"><button data-do="fold" data-arg="minutes" aria-expanded="${fold === 'minutes'}">${!n.total ? '一直放' : left > 1 ? `还有 ${left} 分钟` : '还有不到 1 分钟'}</button>。</span>${unfold('minutes', amo.timers, amo.prefs.minutes, '再放多久')}`)
+      : now ? said(t.id + n.line, now.t.split('\n').map(x => html`<p>${clauses(x)}</p>`))
+      : written ? said(held ? 'written' : 'ready', html`<p>${held ? '写好了。' : html`马上开始。${caret}`}</p>`) // the voice is there, the first words are not yet
+      : said(held ? 'held' : 'writing', html`<p>${clauses(chosen(t).length && !held ? '先听一会儿音乐，正在为你写。' : '正在为你写。')}${caret}</p>${t.text ? html`<p class="title">${prose(t.title)}</p>` : ''}`);
+    const remark = s === 'failed' ? prose(chinese.test(n.why) ? stop(n.why.replace(/^\w+Error:\s*/, '')) : '服务没有回应。')
+      : waits ? written ? held ? '点继续就开始。' : '' : held ? '已暂停，还在写。' : Date.now() - n.since > SLOW ? '这次要久一点。' : '大约半分钟后开始。'
+      : s === 'ended' && !only ? html`<span class="clause">${t.saved ? '' : '也可以'}<button data-do="save" ${on(t.saved)}>${t.saved ? '已收藏' : '收藏'}</button>${t.saved || !chosen(t).length ? '。' : '，'}</span>${chosen(t).length ? html`<span class="clause">${t.saved ? '也可以' : '或者'}<button data-do="listen">接着只听${together(t)}</button>。</span>` : ''}` : '';
+    return html`${top(html`<button data-go="home">收起</button>`, html`<button data-do="stop">结束</button>`)}
+      <h1 class="hidden">${t.title}</h1>
+      <div class="say words">${shown}</div>
+      ${act(s === 'failed' ? key('again', '再试一次', { arg: 'same' }) : key('toggle', s === 'ended' ? only ? '再放一会儿' : '再听一遍' : held ? '继续' : '暂停'))}
+      ${waits ? html`<div class="foot" data-key="keys"><div class="three"><p class="dim">${remark}</p><i hidden></i><button data-sheet="sounds">背景声</button></div></div>` // here already, because the music plays; its place stays the same
+      : now && !over ? html`<div class="foot" data-key="keys">
+        <div class="three"><button data-do="save" ${on(t.saved)}>${t.saved ? '已收藏' : '收藏'}</button><button data-sheet="more">改一改</button><button data-sheet="sounds">背景声</button></div>
+        <div class="three"><button data-do="back">后退 15 秒</button><p class="time num" role="timer" aria-label="放到 ${clock(n.time)}，一共 ${clock(n.total)}">${clock(n.time)} / ${clock(n.total)}</p><button data-do="forward">前进 15 秒</button></div></div>`
+      : html`<p class="run foot" data-key="remark">${remark || '\u200b'}</p>`}`; // never quite empty: the action stands on its line
+  },
+
+  call() {
+    const c = amo.call;
+    if (!c) return html`${top(back)}<h1 class="say">通话结束了。</h1>`;
+    return html`${top(html`<h1>和 Amo 通话</h1>`, html`<span class="num">${clock(c.seconds)}</span>`)}
+      <div class="say hear" ${given(c.state === 'speaking', 'data-now')}><p style="--loud:${loud.amo}">${c.amo ? clauses(c.amo) : c.state === 'connecting' ? html`正在接通。${caret}` : '接通了。'}</p></div>
+      <div class="write mine" ${given(c.state === 'listening' && !c.muted, 'data-hears')} style="--loud:${loud.me}"><div><p>${clauses(c.you)}</p></div></div>
+      ${act(key('hangup', '挂断'))}
+      <p class="foot split"><span>${c.muted ? '已静音，Amo 听不到你。' : { connecting: '接通以后，直接说就行。', speaking: 'Amo 在说，随时可以打断。' }[c.state] || '在听，直接说。'}</span><button data-do="mute" ${on(c.muted)}>${c.muted ? '取消静音' : '静音'}</button></p>`;
+  },
+
+  chat() {
+    const any = amo.chat.length;
+    return html`${top(back, any ? html`<button data-do="talk-to-meditation">把刚才聊的做成冥想</button>` : '')}
+      <div class="say" ${given(any, 'data-said')}><h1>想说什么都行。</h1>${any ? '' : away()}</div>
+      <div class="side chat">${any ? '' : html`<p class="dim">${prose('聊完可以写成日记，也可以做成冥想。')}</p>`}<ul class="talk">${amo.chat.map(m => html`<li class="${m.me ? 'me' : 'amo'}"><span class="hidden">${m.me ? '我' : 'Amo'}：</span><p>${smaller(m.t)}</p></li>`)}${amo.thinking ? html`<li data-key="thinking"><span class="hidden">Amo 在想</span>${caret}</li>` : ''}${any && amo.offline ? html`<li data-key="away">${away()}</li>` : ''}</ul>
+      <div class="stick reply">${line('say', 'send', '想说的话', '写在这里')}
+        ${act(key('send', '发送', { more: given(!ui.say.trim(), 'data-off') }))}</div></div>`;
+  },
+
+  mine() {
+    const all = amo.library;
+    return html`${top(back)}<div class="say"><h1>${all.length ? `听过 ${all.length} 段。` : '还没有听过。'}</h1>${away()}</div>
+      <ul class="side">${all.map(t => html`<li class="item" data-key="${t.id}"><button class="name" data-do="open" data-arg="${t.id}">${prose(t.title)}</button><p class="small dim num">${when(t.created)}，${t.length} 分钟</p><button class="small" data-do="save" data-arg="${t.id}" aria-label="收藏 ${t.title}" ${on(t.saved)}>${t.saved ? '已收藏' : '收藏'}</button><button class="small" data-do="remove" data-arg="${t.id}" aria-label="删除 ${t.title}">删除</button></li>`)}
+        ${all.length ? '' : html`<li class="run"><button data-go="home">做一段冥想</button>，就会留在这里。</li>`}</ul>`;
+  },
+
+  diary() {
+    const d = amo.diary, list = d.list || [];
+    const rows = e => [['心情', e.mood && html`${e.mood}${e.score ? html` <span class="dim num">${e.score}/5</span>` : ''}`], ['好事', e.highlights.length && e.highlights.map(x => html`<p>${prose(x)}</p>`)], ['心事', e.worries.length && e.worries.map(x => html`<p>${prose(x)}</p>`)], ['Amo', e.note && prose(e.note)]];
+    return html`${top(back)}<h1 class="hidden">日记</h1>
+      ${list.length ? '' : html`<div class="say"><p>${amo.offline ? '日记暂时打不开。' : d.list ? '还没有日记。' : html`正在打开日记。${caret}`}</p>${away()}</div>${d.list && !amo.offline ? html`<p class="run side"><span class="clause">先和 Amo <button data-go="chat">聊几句</button>，</span><span class="clause">再把它写成日记。</span></p>` : ''}`}
+      <div class="days">${list.map(e => html`<article class="day" data-key="${e.night}"><h2 class="say"><span class="part">${nightOf(e.night)}，</span>${clauses(stop(e.title))}</h2>
+        <div><p>${prose(e.summary)}</p><dl class="pair">${rows(e).map(([a, b]) => b ? html`<dt>${a}</dt><dd>${b}</dd>` : '')}</dl></div></article>`)}</div>
+      <div class="act stick">${key('diary', d.busy ? html`正在写${caret}` : '写今晚的日记', { more: given(d.busy, 'disabled') || given(amo.offline, 'data-off') })}</div>`;
+  },
+
+  settings() {
+    const p = amo.prefs, rows = (label, what, list, now) => html`<dt>${label}</dt><dd role="group" aria-label="${label}">${Object.entries(list).map(([k, w]) => html`<button data-do="${what}" data-arg="${k}" ${on(k === now)}>${w}</button>`)}</dd>`;
+    return html`${top(back)}<div class="say"><h1>设置</h1>${away()}</div>
+      <div class="side"><dl class="pair rows">${amo.voice ? html`<dt>声音</dt><dd><button data-sheet="voices">${amo.voice.name}</button></dd>` : ''}
+        ${rows('冥想的语言', 'lang', { auto: '跟着我说的语言', zh: '中文', en: 'English' }, p.lang)}
+        ${rows('白天黑夜', 'theme', { auto: '晚上自动变暗', light: '亮', dark: '暗' }, p.theme)}
+        <dt>其他</dt><dd><button data-do="styles">换一种界面</button><button data-sheet="clear">清除全部数据</button></dd></dl>
+      <p class="small dim">${prose('通话文字和日记保存在运行 Amo 的电脑上，冥想的声音保存在这个浏览器里。用豆包或阿里云时，说的话会发给它们处理。')}</p></div>`;
+  },
+};
+
+/* a page that is entered starts with everything folded and nothing left to fade out */
+for (const [name, draw] of Object.entries(views)) views[name] = () => { if (page !== name) { fold = shut = ''; slots[0] = slots[1] = {}; } return draw(); };
+
+/* ================= sheets ================= */
+/* A sheet is a page of its own: 返回 at the top (not in a question, which has its answers below), the action at the foot. */
+const sheetOf = (sentence, body, last = key('close', '好了'), leave = 'close') => html`<div class="page"><header class="top">${leave ? html`<button data-do="${leave}">返回</button>` : ''}</header><h2 class="say" id="head">${sentence}</h2>${body}<div class="act stick">${last}</div></div>`;
+const sheets = {
+  sounds() {
+    const here = ui.view === 'player' && amo.now, p = here ? here.track : amo.prefs, v = p.level ?? amo.prefs.level, m = nameOf(p.music), n = nameOf(p.nature);
+    // one line for each of the two lists, always: so nothing below ever moves while one compares
+    const sentence = !amo.sounds.length ? '伴着什么声音？' : [m ? `${here && here.kind === 'sound' ? '只听' : '伴着'}${m}，` : '不放音乐，', n ? `${m ? '还有' : '只放'}${n}。` : `${m ? '' : '也'}不放自然声。`].map(x => html`<span class="part">${x}</span>`);
+    return sheetOf(sentence, html`${away()}<label class="level"><span>背景音量</span><input type="range" min="0" max="100" data-slide="level" value="${v}" style="--v:${v}"></label>${soundGroups(p)}`);
+  },
+  voices() {
+    const e = amo.engineOf(amo.prefs.engine), v = amo.voice, other = otherVoice();
+    if (!e || !v) return sheetOf('用谁的声音？', away());
+    return sheetOf(`用${spaced(v.name)}的声音。`, html`<section class="group">${head('声音', v.about, 'try-voice', v.engine + '/' + v.id, v.name)}<div class="three">${e.voices.map(x => html`<button data-key="${x.id}" data-do="voice" data-arg="${x.engine}/${x.id}" ${on(x === v)}>${x.name}</button>`)}</div></section>
+      <section class="group">${head('声音来自', e.about)}<div class="three">${amo.engines.map(x => html`<button data-do="engine" data-arg="${x.id}" ${on(x === e)}>${x.name}</button>`)}</div></section>`,
+      other ? html`${key('again', `用${spaced(other.name)}重新做一段`, { arg: 'voice' })}<button data-do="voice-back">不用了</button>` : undefined, other ? 'voice-back' : 'close');
+  },
+  more() {
+    const t = amo.now && amo.now.track, L = amo.lengths;
+    if (!t) return sheetOf('现在没有在放什么。', '');
+    const ends = [t.length > L[0] && ['shorter', '短一点的'], t.length < L[L.length - 1] && ['longer', '长一点的'], ['slower', '停顿久一点的'], ['voice', '换一个声音的']];
+    return sheetOf('再做一段，', html`<div class="ends">${ends.map(x => x && html`<button data-do="again" data-arg="${x[0]}">${x[1]}</button>`)}</div>`, key('close', '不用了', { look: 'quiet' }));
+  },
+  care: () => sheetOf(stop(amo.care.title), html`<p>${prose(amo.care.text)}</p><ul class="phones">${amo.care.lines.map(l => html`<li><a href="tel:${l.tel}"><b>${l.tel}</b><span>${l.name}</span></a></li>`)}</ul>`, key('close', '先回到 Amo', { look: 'quiet' }), ''),
+  driving: () => sheetOf(stop(amo.driving.title), html`<p>${prose(amo.driving.text)}</p>`, key('close', '好'), ''),
+  clear: () => sheetOf('清除全部数据？', html`<p>${prose(`听过的冥想、聊天记录和日记都会删除，不能恢复。${amo.online ? '同一个网址的其他人也会看不到它们。' : ''}`)}</p><div class="ends"><button data-do="clear">全部清除</button></div>`, key('close', '先不清除', { more: 'autofocus' }), ''), // Enter must not clear anything
+};
+
+/* ================= what plays, on every other page ================= */
+const doing = { writing: ['正在写', '暂停'], playing: ['正在放', '暂停'], paused: ['已暂停', '继续'], ended: ['放完了', '再放'], failed: ['没写出来', '再试'] };
+const bar = () => {
+  if (!amo.now || ui.view === 'player' || ui.view === 'call') return '';
+  const [state, button] = doing[amo.now.state];
+  return html`<button data-go="player"><span class="dim">${state}</span>${amo.now.track.title}</button><button data-do="toggle">${button}</button>`;
+};
+
+/* ================= what is my own ================= */
+const { again, engine, length, minutes, music, nature, voice } = can, root = document.documentElement, meta = document.querySelector('meta[name=theme-color]');
+const close = () => { shut = fold; fold = ''; };
+/* A sound that is touched is heard at once, as long as nothing else is playing; touched again it goes away.
+   (In the player it simply joins in.) */
+const pick = (kind, choose) => id => {
+  const tried = amo.soundOf(amo.trying), aloud = ui.view !== 'player' && (tried || !amo.now || !/playing|writing/.test(amo.now.state));
+  if (!(aloud && id && amo.prefs[kind] === id && amo.trying !== id)) choose(id); // chosen before, but silent: first let it be heard
+  if (aloud && id && amo.prefs[kind] === id) amo.trySound(id); else if (!aloud || !tried || tried.kind === kind) amo.hush();
+};
+/* Three long sentences on a small phone are set a little smaller: the action keeps its place. */
+let fitted = '';
+const fit = () => {
+  const box = document.querySelector('.words'), now = box && box.querySelector(':scope>[data-key]:not([data-was])');
+  if (!now) { fitted = ''; return; }
+  const state = now.dataset.key + box.clientHeight + '/' + box.clientWidth;
+  if (state === fitted) return;
+  fitted = state;
+  delete now.dataset.myFit;
+  for (let k = 1; k < 5 && now.offsetHeight > box.clientHeight; k++) now.dataset.myFit = k;
+};
+addEventListener('resize', fit);
+/* On a phone the line that was tapped rises to the top and its list unfolds below it; afterwards it goes back. */
+let sheet = null, way = 0;
+const rise = () => {
+  if (ui.sheet === sheet) return;
+  const word = document.querySelector(`#view .say [data-sheet="${ui.sheet || sheet}"]`), row = word && word.closest('.part'), top = document.getElementById('head');
+  const move = (what, y) => what.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  const one = !still.matches && matchMedia('(max-width:999px) and (min-height:521px)').matches;
+  if (one && row && ui.sheet && !sheet) { way = row.getBoundingClientRect().top - top.getBoundingClientRect().top; top.dataset.myRise = ''; move(top, way); }
+  if (one && !ui.sheet) {
+    document.querySelectorAll('#view>:not(.say),#view>.say>*').forEach(x => { if (x !== row) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-in' }); });
+    if (row) move(row, -way);
+  }
+  sheet = ui.sheet;
+};
+/* On a laptop the page stays in sight beside the open list. Its words and its action answer at once, not only after closing. */
+addEventListener('click', e => {
+  if (!ui.sheet || e.target.id !== 'sheet') return;
+  const word = [...document.querySelectorAll('#view button')].find(b => { const r = b.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+  if (!word) return;
+  const same = word.dataset.sheet === ui.sheet;
+  e.stopPropagation(); closeSheet();
+  if (!same) word.click();
+}, true);
+/* Is there more above or below? Then it fades out there. */
+let low = true; // the chat stands at its end, and stays there while the field below it grows
+const edges = () => {
+  const box = document.getElementById('sheet'), rest = root.scrollHeight - innerHeight - scrollY, mark = (on, top, rest) => { on.toggleAttribute('data-above', top > 2); on.toggleAttribute('data-below', rest > 2); };
+  mark(root, scrollY, rest); low = rest < 8;
+  if (box.open) mark(box, box.scrollTop, box.scrollHeight - box.clientHeight - box.scrollTop);
+};
+const toEnd = behavior => scrollTo({ top: root.scrollHeight, behavior });
+document.addEventListener('scroll', edges, { capture: true, passive: true });
+addEventListener('resize', () => { if (low && ui.view === 'chat') toEnd('instant'); edges(); }); // the keyboard has come up
+const still = matchMedia('(prefers-reduced-motion:reduce)');
+let last = 0, slow = 0, gone = false;
+app({
+  views, sheets, bar,
+  typed: () => redraw(),
+  frame({ me, amo: him }) {
+    if (!amo.call && !amo.mic) return;
+    loud.me = me.toFixed(3); loud.amo = him.toFixed(3);
+    const mine = document.querySelector('.write'), his = document.querySelector('.hear>p');
+    if (mine) mine.style.setProperty('--loud', loud.me);
+    if (his) his.style.setProperty('--loud', loud.amo);
+  },
+  actions: {
+    fold: name => { learn(); if (fold === name) close(); else { fold = name; shut = ''; } redraw(); },
+    length: n => { close(); length(n); }, minutes: n => { close(); minutes(n); },
+    music: pick('music', music), nature: pick('nature', nature),
+    voice: id => { voice(id); const [from, v] = id.split('/'); if (!amo.engineOf(from).problem) amo.tryVoice(from, v); }, // it introduces itself; touched again it is quiet
+    engine: id => { amo.hush(); engine(id); },
+    again: how => { if (how === 'voice' && ui.sheet === 'more') openSheet('voices'); else again(how); }, // first the choice, then the start
+  },
+  after(fresh) {
+    if (ui.view === 'home' && /sounds|voices/.test(ui.sheet)) learn();
+    page = ui.view;
+    fit(); rise();
+    meta.content = getComputedStyle(root).getPropertyValue('--bg').trim();
+    if (ui.view === 'chat') { // the newest message stays in sight
+      const n = amo.chat.length + (amo.thinking ? .5 : 0);
+      if (fresh || n !== last) toEnd(fresh || still.matches ? 'instant' : 'smooth'); else if (low) toEnd('instant');
+      last = n;
+    }
+    clearTimeout(slow); // while it is being written: the moment to say that it takes longer
+    const wait = amo.now && amo.now.state === 'writing' ? amo.now.since + SLOW - Date.now() : 0;
+    if (wait > 0) slow = setTimeout(redraw, wait + 50);
+    if (amo.offline) gone = true; else if (gone) { gone = false; if (ui.view === 'diary') amo.loadDiary(); else amo.diary.list = null; } // the service is back
+    edges();
+  },
+});
+document.getElementById('sheet').setAttribute('aria-labelledby', 'head');
+addEventListener('touchstart', () => {}, { passive: true }); // without a listener an iPhone does not show :active
+</script>
+</body>
+</html>

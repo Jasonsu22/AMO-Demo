@@ -1,0 +1,78 @@
+{
+ "anruorou_v3.1": {
+  "en": 0.92,
+  "zh": 1.0
+ },
+ "baianran_v3.1": {
+  "en": 1.0,
+  "zh": 1.0
+ },
+ "longanlingxin_v3.1": {
+  "en": 0.92,
+  "zh": 0.96
+ },
+ "longjin_v3.1": {
+  "en": 0.92,
+  "zh": 0.96
+ },
+ "longsanshu_v3.1": {
+  "en": 1.0,
+  "zh": 1.0
+ },
+ "longwan_v3.1": {
+  "en": 1.0,
+  "zh": 1.0
+ },
+ "longyuan_v3.1": {
+  "en": 0.96,
+  "zh": 1.0
+ },
+ "xieshurou_v3.1": {
+  "en": 0.96,
+  "zh": 1.0
+ },
+ "zh_female_qinqienv_uranus_bigtts": {
+  "en": 0.92,
+  "zh": 0.92
+ },
+ "zh_female_vv_uranus_bigtts": {
+  "en": 0.92,
+  "zh": 0.96
+ },
+ "zh_female_wenjingmaomao_uranus_bigtts": {
+  "en": 0.92,
+  "zh": 0.92
+ },
+ "zh_female_wenroumama_uranus_bigtts": {
+  "en": 0.92,
+  "zh": 0.96
+ },
+ "zh_female_wenroushunv_uranus_bigtts": {
+  "en": 0.92,
+  "zh": 0.96
+ },
+ "zh_female_wenrouxiaoya_uranus_bigtts": {
+  "en": 0.92,
+  "zh": 0.92
+ },
+ "zh_female_xiaohe_uranus_bigtts": {
+  "en": 0.92,
+  "zh": 0.92
+ },
+ "zh_male_ruyaqingnian_uranus_bigtts": {
+  "en": 0.92,
+  "zh": 0.92
+ },
+ "zh_male_shenyeboke_uranus_bigtts": {
+  "en": 0.92,
+  "zh": 1.0
+ },
+ "zh_male_wennuanahu_uranus_bigtts": {
+  "en": 0.92,
+  "zh": 0.92
+ },
+ "zh_male_wenrouxiaoge_uranus_bigtts": {
+  "en": 0.96,
+  "zh": 0.92
+ }
+}

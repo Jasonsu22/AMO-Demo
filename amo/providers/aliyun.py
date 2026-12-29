@@ -2,13 +2,14 @@
 
 ASR : qwen3-asr-flash via OpenAI-compatible chat (base64 WAV; handles zh/en code-switching)
 LLM : qwen3.8-flash (chat) / qwen3.7-plus (diary, meditation), thinking disabled
-TTS : qwen3-tts-flash (bilingual voices, e.g. Serena) or qwen-audio-3.x-tts-* (with
+TTS : qwen-audio-3.1-tts-flash (or the older qwen3-tts-flash; the qwen-audio family works with
       natural-language `instruction` for style), via dashscope 2.x HTTP SSE streaming."""
 from __future__ import annotations
 
 import base64
 import time
 from typing import Iterator
+from xml.sax.saxutils import escape
 
 import numpy as np
 
@@ -26,7 +27,7 @@ def _oai():
     from openai import OpenAI
 
     _need_key()
-    return OpenAI(api_key=SETTINGS.online.api_key, base_url=SETTINGS.online.base_url)
+    return OpenAI(api_key=SETTINGS.online.api_key, base_url=SETTINGS.online.base_url, timeout=30, max_retries=1)  # 30 s without a word: try again
 
 
 class AliyunASR:
@@ -106,3 +107,16 @@ class AliyunTTS:
                     yield np.frombuffer(data[:cut], dtype="<i2").astype(np.float32) / 32768.0
             if getattr(ch, "is_final", False):
                 break
+
+    def read(self, lines: list[str], pause: float, hint: str, speed: float, lang: str = "auto", limit_s: float = 60) -> np.ndarray:
+        """Lines of one paragraph with real pauses. Only the qwen-audio models can do this, and take a
+        style: the older qwen3-tts-flash reads everything at talking speed (and stops on 2027-03-01)."""
+        ssml = f'<break time="{round(pause * 1000)}ms"/>'.join(escape(x) for x in lines)
+        data = b""
+        for ch in self._client().audio.tts.http.stream(
+                f"<speak>{ssml}</speak>", model=self.model, voice=self.voice, format="pcm", sample_rate=self.sample_rate,
+                extra_input={"instruction": hint, "rate": round(speed, 2), "seed": 7, "enable_ssml": True}):
+            data += getattr(ch, "audio", None) or b""
+            if len(data) > limit_s * self.sample_rate * 2:
+                raise RuntimeError("the voice ran away")
+        return np.frombuffer(data[: len(data) // 2 * 2], dtype="<i2").astype(np.float32) / 32768.0

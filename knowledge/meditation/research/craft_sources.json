@@ -1,0 +1,416 @@
+[
+ {
+  "id": "volc-http",
+  "title": "单向流式语音合成（HTTP）",
+  "author": "Volcengine",
+  "year": 2026,
+  "url": "https://docs.volcengine.com/docs/doubao-voice/unidirectional-streaming-text-to-speech-http?lang=zh",
+  "type": "official docs",
+  "note": "Current 2.0 parameter reference. Read in full."
+ },
+ {
+  "id": "volc-http-old",
+  "title": "HTTP Chunked/SSE 单向流式-V3 (archived section)",
+  "author": "Volcengine",
+  "year": 2026,
+  "url": "https://docs.volcengine.com/docs/doubao-voice/http-chunked-sse-unidirectional-streaming-v3?lang=zh",
+  "type": "official docs",
+  "note": "Older page with more notes on context_texts, section_id, silence_duration, emotion. Says no SSML on 2.0, which the current page contradicts."
+ },
+ {
+  "id": "volc-ssml",
+  "title": "SSML 标记语言",
+  "author": "Volcengine",
+  "year": 2026,
+  "url": "https://docs.volcengine.com/docs/doubao-voice/ssm-lmarkuplanguage?lang=zh",
+  "type": "official docs",
+  "note": "Break rules and the 150-character advice."
+ },
+ {
+  "id": "volc-context",
+  "title": "语音指令与标签",
+  "author": "Volcengine",
+  "year": 2026,
+  "url": "https://docs.volcengine.com/docs/doubao-voice/doubao-text-to-speech-20-capability-introduction?lang=zh",
+  "type": "official docs",
+  "note": "Instructions and quoting preceding text. Updated 2026-08-20."
+ },
+ {
+  "id": "volc-voices2",
+  "title": "音色列表 (2.0 and 1.0)",
+  "author": "Volcengine",
+  "year": 2026,
+  "url": "https://docs.volcengine.com/docs/doubao-voice/tone-list-3?lang=zh",
+  "type": "official docs",
+  "note": "Voice names, languages, emotion values. Table read from page data; updated 2026-12-24."
+ },
+ {
+  "id": "volc-tts3",
+  "title": "单向流式语音合成（HTTP）, TTS 3.0",
+  "author": "Volcengine",
+  "year": 2026,
+  "url": "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-http-streaming?lang=zh",
+  "type": "official docs",
+  "note": "Address and parameters of 3.0. Updated 2026-12-21."
+ },
+ {
+  "id": "volc-tags",
+  "title": "音频情感标签（Inline Tag）最佳实践",
+  "author": "Volcengine",
+  "year": 2026,
+  "url": "https://docs.volcengine.com/docs/doubao-voice/audio-emotion-tag-inline-best-practices?lang=zh",
+  "type": "official docs",
+  "note": "Delivery tags for 3.0 and their dependence on fidelity_boost."
+ },
+ {
+  "id": "volc-voices3",
+  "title": "豆包语音合成模型3.0音色列表",
+  "author": "Volcengine",
+  "year": 2026,
+  "url": "https://docs.volcengine.com/docs/doubao-voice/voice-list-3-0-1?lang=zh",
+  "type": "official docs",
+  "note": "3.0 voice names. Updated 2026-12-24."
+ },
+ {
+  "id": "bailian-guide",
+  "title": "非实时语音合成",
+  "author": "Alibaba Cloud Model Studio",
+  "year": 2026,
+  "url": "https://www.alibabacloud.com/help/zh/model-studio/non-realtime-tts-user-guide",
+  "type": "official docs",
+  "note": "Instruction limits, tags, supported models. Updated 2026-12-23."
+ },
+ {
+  "id": "bailian-api",
+  "title": "Qwen-Audio-TTS HTTP API",
+  "author": "Alibaba Cloud Model Studio",
+  "year": 2026,
+  "url": "https://www.alibabacloud.com/help/zh/model-studio/qwen-audio-tts-http-api",
+  "type": "official docs",
+  "note": "rate, pitch, volume, seed, SSML. Updated 2026-12-16."
+ },
+ {
+  "id": "bailian-voices",
+  "title": "Qwen-Audio-TTS 音色列表",
+  "author": "Alibaba Cloud Model Studio",
+  "year": 2026,
+  "url": "https://www.alibabacloud.com/help/zh/model-studio/qwen-audio-tts-voice-list",
+  "type": "official docs",
+  "note": "Voices per model with traits. Updated 2026-11-30."
+ },
+ {
+  "id": "bailian-ssml",
+  "title": "SSML 与 LaTeX",
+  "author": "Alibaba Cloud Model Studio",
+  "year": 2026,
+  "url": "https://www.alibabacloud.com/help/zh/model-studio/ssml-latex-user-guide",
+  "type": "official docs",
+  "note": "Break range, speak attributes. Read the SSML parts. Updated 2026-11-30."
+ },
+ {
+  "id": "bailian-qwentts",
+  "title": "Qwen-TTS HTTP API",
+  "author": "Alibaba Cloud Model Studio",
+  "year": 2026,
+  "url": "https://www.alibabacloud.com/help/zh/model-studio/qwen-tts-api",
+  "type": "official docs",
+  "note": "Parameters of qwen3-tts-flash: text (600 characters), voice, language_type."
+ },
+ {
+  "id": "bailian-retire",
+  "title": "模型下线",
+  "author": "Alibaba Cloud Model Studio",
+  "year": 2026,
+  "url": "https://help.aliyun.com/zh/model-studio/model-depreciation",
+  "type": "official docs",
+  "note": "Retired and scheduled models. The linked notice text did not load."
+ },
+ {
+  "id": "ax0x-runbook",
+  "title": "豆包 TTS 接入手册",
+  "author": "Xingfan Xia",
+  "year": 2026,
+  "url": "https://blog.ax0x.ai/doubao-tts-runbook-zh",
+  "type": "engineering blog",
+  "note": "Practical tests of context_texts. Published March 2026."
+ },
+ {
+  "id": "ax0x-test",
+  "title": "豆包 TTS 情感控制实测 (30 samples)",
+  "author": "Xingfan Xia",
+  "year": 2026,
+  "url": "https://blog.ax0x.ai/doubao-tts-emotion-research-zh",
+  "type": "engineering blog",
+  "note": "One listener's judgement. Published March 2026."
+ },
+ {
+  "id": "fargo",
+  "title": "How to Create a Guided Meditation Script",
+  "author": "Sean Fargo",
+  "year": 2026,
+  "url": "https://mindfulnessexercises.com/how-to-write-a-meditation-script/",
+  "type": "teacher guide",
+  "note": "Published 2025, updated 2026-10. Former monk and teacher trainer."
+ },
+ {
+  "id": "mbitac-zh",
+  "title": "MBI:TAC summary, Simplified Chinese edition",
+  "author": "Bangor University and partners",
+  "year": null,
+  "url": "https://mbitac.bangor.ac.uk/documents/MBITAC%20summary%20%E7%AE%80%E4%B8%ADSimplified%20Chinese.pdf",
+  "type": "professional standard",
+  "note": "Teaching assessment criteria. Read domain 4 on guiding practices."
+ },
+ {
+  "id": "calm-art",
+  "title": "The art of writing sleep stories",
+  "author": "Calm Editorial Team, interview with Chris Advansun",
+  "year": null,
+  "url": "https://www.calm.com/blog/the-thinking-behind-sleep-stories",
+  "type": "writer interview",
+  "note": "Read in full."
+ },
+ {
+  "id": "cnn-sleep",
+  "title": "It's easy to nod off to 'sleep stories.' Making them is hard",
+  "author": "CNN, republished by KVIA",
+  "year": 2021,
+  "url": "https://kvia.com/news/us-world/2021/05/20/its-easy-to-nod-off-to-sleep-stories-making-them-is-hard/",
+  "type": "journalism",
+  "note": "Calm and Headspace writers, a narrator and listeners."
+ },
+ {
+  "id": "reviewed-headspace",
+  "title": "Headspace sleep content will help you doze off",
+  "author": "Lindsey Vickers, Reviewed",
+  "year": 2021,
+  "url": "https://www.reviewed.com/sleep/features/headspace-app-sleep-content-review",
+  "type": "journalism",
+  "note": "Quotes Headspace's head of content on the 60 % speed and nightly remixing."
+ },
+ {
+  "id": "sleepfoundation",
+  "title": "Best Bedtime Stories Apps for a Better Night's Sleep",
+  "author": "Sleep Foundation",
+  "year": null,
+  "url": "https://www.sleepfoundation.org/best-sleep-apps/best-bedtime-stories-apps",
+  "type": "review",
+  "note": "Separate volume for ambience and narration in Headspace and BetterSleep. Relevant parts read."
+ },
+ {
+  "id": "insight-timer",
+  "title": "Best Practices for Content",
+  "author": "Insight Timer Help",
+  "year": null,
+  "url": "https://insight-timer.freshdesk.com/support/solutions/articles/67000664986-best-practices-for-content",
+  "type": "platform guideline",
+  "note": "Ending bell not for sleep; 10-20 minutes recommended."
+ },
+ {
+  "id": "scienceinsights",
+  "title": "How to Guide Meditation: Voice, Timing, and Space",
+  "author": "ScienceInsights",
+  "year": null,
+  "url": "https://scienceinsights.org/how-to-guide-meditation-voice-timing-and-space/",
+  "type": "guide",
+  "note": "Useful pause numbers; no named author."
+ },
+ {
+  "id": "emotiv-zh",
+  "title": "引导式冥想 (guided meditation guide)",
+  "author": "Emotiv",
+  "year": null,
+  "url": "https://www.emotiv.com/zh/neuroscience/guided-meditation",
+  "type": "company guide",
+  "note": "Speed, pause and background numbers. Its neuroscience claims were not used."
+ },
+ {
+  "id": "choosing-therapy",
+  "title": "Guided Meditation Script: A 10-Minute Sitting Practice",
+  "author": "Seph Fontane Pennock, Choosing Therapy",
+  "year": 2026,
+  "url": "https://www.choosingtherapy.com/wp-content/uploads/2026/11/Guided-Meditation-Script.pdf",
+  "type": "timed script",
+  "note": "We counted 352 words and 12 pauses."
+ },
+ {
+  "id": "huberman",
+  "title": "NSDR protocol, 10 minutes (transcript)",
+  "author": "Andrew Huberman, copy in the Vesper repository",
+  "year": null,
+  "url": "https://raw.githubusercontent.com/jmdlab/vesper/main/scripts/reference/nsdr-huberman-transcript.txt",
+  "type": "transcript",
+  "note": "Word count only (987). Length is the labelled 10 minutes."
+ },
+ {
+  "id": "calm-gh",
+  "title": "Calm: Meditation Audio Generator",
+  "author": "criminact",
+  "year": null,
+  "url": "https://github.com/criminact/Calm",
+  "type": "open-source project",
+  "note": "README, prompt file and audio engine read."
+ },
+ {
+  "id": "vesper",
+  "title": "Vesper",
+  "author": "jmdlab",
+  "year": 2026,
+  "url": "https://github.com/jmdlab/vesper",
+  "type": "open-source project",
+  "note": "Docs, silence guard, breathing and music code read. Its claims about binaural beats and similar were not used."
+ },
+ {
+  "id": "ksred",
+  "title": "Building a Meditation App: From Simple Timer to AI-Generated Sessions",
+  "author": "Kyle Redelinghuys",
+  "year": 2025,
+  "url": "https://www.ksred.com/building-a-meditation-app-from-simple-timer-to-ai-generated-sessions/",
+  "type": "engineering blog",
+  "note": "Silence shares, word counts and prompt structure. Published 2025-09-09."
+ },
+ {
+  "id": "xebia",
+  "title": "Self-guided meditations with AI on Azure",
+  "author": "Xebia",
+  "year": 2023,
+  "url": "https://xebia.com/blog/self-guided-meditations-with-ai-on-azure/",
+  "type": "engineering blog",
+  "note": "Year inferred from the text."
+ },
+ {
+  "id": "vois",
+  "title": "Creating Guided Meditations That Actually Sound Peaceful",
+  "author": "Vois",
+  "year": null,
+  "url": "https://vois-web.pages.dev/blog/ai-guided-meditation-audio",
+  "type": "vendor blog",
+  "note": "80-100 words per minute."
+ },
+ {
+  "id": "diel-2025",
+  "title": "The role of prompt, voice, and personality factors in the acceptance and evaluation of AI-generated mindfulness exercises",
+  "author": "Diel, Bäuerle, Teufel, Jansen",
+  "year": 2025,
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12504707/",
+  "type": "study",
+  "note": "Scientific Reports 15:35024. n = 143 over two experiments. Abstract, methods and results parts read."
+ },
+ {
+  "id": "elevenlabs-stitch",
+  "title": "Stitching multiple requests",
+  "author": "ElevenLabs",
+  "year": null,
+  "url": "https://elevenlabs.io/docs/eleven-api/guides/how-to/text-to-speech/request-stitching.md",
+  "type": "official docs",
+  "note": "Not our engine; shows the problem and the usual solution."
+ },
+ {
+  "id": "elevenlabs-best",
+  "title": "Text to Speech best practices",
+  "author": "ElevenLabs",
+  "year": null,
+  "url": "https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices",
+  "type": "official docs",
+  "note": "Too many break tags cause instability. Parts on pauses and pace read."
+ },
+ {
+  "id": "w3c-g56",
+  "title": "G56: Mixing audio files so that non-speech sounds are at least 20 decibels lower",
+  "author": "W3C",
+  "year": null,
+  "url": "https://raw.githubusercontent.com/w3c/wcag/main/techniques/general/G56.html",
+  "type": "standard",
+  "note": "Read from the W3C source repository."
+ },
+ {
+  "id": "td1008",
+  "title": "AES TD1008 explained",
+  "author": "Ian Shepherd, Production Advice",
+  "year": 2021,
+  "url": "https://productionadvice.co.uk/td1008/",
+  "type": "expert commentary",
+  "note": "The AES document itself was not read."
+ },
+ {
+  "id": "google-loudness",
+  "title": "Audio Loudness",
+  "author": "Google for Developers",
+  "year": null,
+  "url": "https://developers.google.com/assistant/tools/audio-loudness?hl=en",
+  "type": "official docs",
+  "note": "Stereo -16 and mono -19 LUFS. The product is discontinued; the measurement note still holds."
+ },
+ {
+  "id": "mubert",
+  "title": "How to add music to a guided meditation",
+  "author": "Mubert",
+  "year": null,
+  "url": "https://mubert.com/tools/cast/how-to/add-music-to-a-guided-meditation.md",
+  "type": "vendor guide",
+  "note": "Slow duck release."
+ },
+ {
+  "id": "stillee",
+  "title": "Why your sleep meditation keeps waking you up",
+  "author": "Stillee",
+  "year": null,
+  "url": "https://stillee.com/journal/why-sleep-meditations-keep-waking-you-up/",
+  "type": "vendor blog",
+  "note": "Self-interested, but in line with other sources."
+ },
+ {
+  "id": "sixtyandme",
+  "title": "Can Sleep Apps Talk You to Sleep? It Depends!",
+  "author": "Sixty and Me",
+  "year": null,
+  "url": "https://sixtyandme.com/sleep-apps/",
+  "type": "listener column",
+  "note": "Single listener's complaints."
+ },
+ {
+  "id": "mandarin-rate",
+  "title": "Faster Speech Slows Predictive Processing: Evidence from Mandarin",
+  "author": "Huanhuan Yin and others",
+  "year": 2026,
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13601700/",
+  "type": "study",
+  "note": "Used only for speaking rates, some of which it cites from earlier work."
+ },
+ {
+  "id": "yu-vocus",
+  "title": "《翻譯乃大道，譯者獨憔悴》1：不要再寫英式中文了！",
+  "author": "vocus.cc reader summary of Yu Kwang-chung",
+  "year": 2024,
+  "url": "https://vocus.cc/article/660f6ceafd89780001edf5e0",
+  "type": "book summary",
+  "note": "Second-hand list of ten problems."
+ },
+ {
+  "id": "yu-bilibili",
+  "title": "从西而不化到西而化之",
+  "author": "Yu Kwang-chung (余光中)",
+  "year": null,
+  "url": "https://www.bilibili.com/opus/427032135636763613",
+  "type": "essay",
+  "note": "Repost of the essay; first part read."
+ },
+ {
+  "id": "meidouya-scan",
+  "title": "身体扫描冥想教程：从头到脚放松的完整步骤",
+  "author": "美豆芽冥想",
+  "year": 2026,
+  "url": "https://www.meidouya.com/guides/18",
+  "type": "guide",
+  "note": "10-15 seconds per body part."
+ },
+ {
+  "id": "meidouya-noise",
+  "title": "睡前白噪音使用指南",
+  "author": "美豆芽冥想",
+  "year": 2026,
+  "url": "https://www.meidouya.com/guides/20",
+  "type": "guide",
+  "note": "On voices and volume at night."
+ }
+]

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c0e13">
+<title>选一个首页 · Amo</title>
+<style>
+/* The home pages to choose from. Overview: a picture of each on a laptop with the phone in front; under the pointer the
+   picture comes alive. Opened (#lantern, #ink, ...): the real page, with a thin bar on top. */
+:root{--ground:#0c0e13;--ink:#efe8db;--dim:#a39d91;--line:#2a2d35;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{background:var(--ground)}body{color:var(--ink);font:16px/1.6 -apple-system,"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:44px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
+header,#all,footer{max-width:1480px;margin:auto;padding-inline:clamp(18px,4vw,56px)}
+header{padding-top:max(clamp(36px,7vh,76px),env(safe-area-inset-top));padding-bottom:clamp(28px,5vh,52px);display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 60px}
+h1{font:300 clamp(34px,4.6vw,60px)/1.2 "Songti SC","Noto Serif SC","PingFang SC",serif;letter-spacing:.02em}
+header p{color:var(--dim);max-width:34em;word-break:keep-all;text-wrap:pretty}
+#all{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(56px,8vh,92px) clamp(28px,4vw,60px)}
+article{min-width:0}
+.view{position:relative;padding-bottom:9%}.left .wide{margin-left:6%}.left .phone{right:auto;left:0}
+.wide,.phone{display:block;position:relative;overflow:hidden;background:#171a21 center/cover;padding:0;min-height:0;transition:transform .5s cubic-bezier(.2,.7,.2,1),box-shadow .5s}
+.wide{width:94%;aspect-ratio:1280/800;border-radius:6px;box-shadow:0 0 0 1px #ffffff12}
+.phone{position:absolute;right:0;bottom:0;width:19.5%;aspect-ratio:390/844;border-radius:clamp(8px,1.1vw,15px);box-shadow:0 0 0 1px #ffffff2e,0 18px 44px #000a}
+.wide img,.phone img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.wide iframe{position:absolute;left:0;top:0;border:0;width:1280px;height:800px;transform-origin:0 0;pointer-events:none;opacity:0;transition:opacity .7s}.wide iframe.on{opacity:1}
+@media(hover:hover){.phone:hover{transform:translateY(-6px)}.wide:hover{box-shadow:0 0 0 1px #ffffff40}}
+.text{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 24px;align-items:baseline;margin-top:20px}
+h2{font:400 28px/1.3 "Songti SC","Noto Serif SC","PingFang SC",serif}h2 small{font:400 15px/1 ui-serif,"New York",Georgia,serif;color:var(--dim);margin-left:12px;white-space:nowrap}
+.text p{grid-column:1;color:var(--dim);word-break:keep-all;text-wrap:pretty}.text p[lang=en]{font-size:14px;word-break:normal}
+.do{grid-column:2;grid-row:1/4;display:flex;flex-direction:column;align-items:flex-end}
+.do button{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px;text-decoration-color:#efe8db66;white-space:nowrap}.do button:hover{text-decoration-color:var(--ink)}.do button[disabled]{color:var(--dim);text-decoration:none;cursor:default}
+footer{padding-top:clamp(64px,10vh,110px);padding-bottom:max(48px,env(safe-area-inset-bottom));color:var(--dim);font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 22px}
+footer button:hover{color:var(--ink)}
+#one{position:fixed;inset:0;z-index:5;background:#07080b;display:none;grid-template-rows:auto 1fr}#one.on{display:grid}
+#one nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:env(safe-area-inset-top) clamp(12px,2vw,24px) 0;background:var(--ground);border-bottom:1px solid var(--line);white-space:nowrap}
+#one nav>div{display:flex;align-items:center;gap:20px}#one nav>div:last-child{justify-content:flex-end}#one nav button{padding:0 4px}
+#title{font:400 19px/1 "Songti SC","PingFang SC",serif;min-width:5em;text-align:center}
+.size button{color:var(--dim)}.size button[aria-pressed=true]{color:var(--ink)}
+#use{font-weight:600;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+#box{position:relative;min-height:0;overflow:hidden}#box iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#0c0e13}
+#one[data-size=phone] #box iframe{border-radius:26px;box-shadow:0 0 0 1px #ffffff2e}
+@media(max-width:1000px){#all{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){header{display:block}header p{margin-top:12px}.view{padding-bottom:0}.wide{display:none}.phone,.left .phone{position:relative;left:auto;display:block;width:78%;margin:auto;border-radius:22px}.text{margin-top:18px}#one .size{display:none}#one nav>div{gap:10px}#one[data-size=phone] #box iframe{border-radius:0;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>今晚，从哪里开始？</h1><p>九个首页，都是活的，也都能真的用。点开看看，喜欢哪个就选哪个。现在只做了首页，你选定以后，其他页面再照着它来做。</p></header>
+<main id="all"></main>
+<footer><span>之前的样子</span></footer>
+<div id="one"><nav><div><button id="back">‹ 全部</button></div><div><button id="prev" aria-label="上一个">‹</button><b id="title"></b><button id="next" aria-label="下一个">›</button></div><div><span class="size" role="group" aria-label="屏幕"><button data-size="phone">手机</button> <button data-size="wide">电脑</button></span><button id="use"></button></div></nav><div id="box"></div></div>
+<script type="module">
+const HOMES = [
+  ['lantern', '放河灯', 'River lanterns', '把放不下的写在灯上，交给河水。', 'Write what weighs on you on a lantern, and let the river take it.'],
+  ['dream', '今晚的梦', 'Tonight’s dream', '一本梦的杂志，鲸鱼从刊名前面游过。', 'The cover of a dream magazine. A new dream every night.'],
+  ['room', '枕边', 'By the pillow', '床边每样东西都能用：电话、收音机、日记本。', 'Your bedside. Phone, radio, notebook and lamp all do something.'],
+  ['rose', '暮色', 'Dusk', '丝绸上的一颗珍珠，映出今晚想去的地方。', 'A pearl on silk that mirrors the place you want to go.'],
+  ['ink', '夜泊', 'Moored at night', '一幅可以走进去的水墨长卷。', 'An ink scroll you can walk through. Pull it with your finger.'],
+  ['train', '夜车', 'Night train', '一张今晚的车票，从心事开往睡着。', 'Tonight’s ticket, from what is on your mind to sleep.'],
+  ['astro', '星盘', 'The star disc', '转动金色的圆环，选时间和声音。', 'Turn the golden rings to set the time, the voice and the sound.'],
+  ['garden', '夜花园', 'Night garden', '种下一句话，花会一点点打开。', 'Plant a sentence, and the flower opens as you write.'],
+  ['dive', '下潜', 'The dive', '潜得越深，冥想越长。', 'Scroll down into the sea. The deeper you go, the longer it lasts.'],
+];
+const LEFT = ['dream', 'ink', 'astro', 'garden']; // here the phone stands at the left: the right side of the picture matters more
+const EARLIER = [['plain', '一句话'], ['daily', '日常'], ['clock', '床头钟'], ['sky', '天色'], ['page', '竖排'], ['line', '一条线'], ['classic', '原来的（现在的首页）']];
+const $ = s => document.querySelector(s), ALL = [...HOMES, ...EARLIER];
+const mine = () => (document.cookie.match(/(?:^|; )amo-front=(\w+)/) || [])[1] || '';
+const use = id => { document.cookie = `amo-front=${id};path=/;max-age=31536000;samesite=lax`; location.href = '/'; };
+let size = innerWidth < 700 ? 'phone' : 'wide', open = '';
+
+for (const [id, name, en, about, english] of HOMES) {
+  const card = document.createElement('article');
+  card.innerHTML = `<div class="view${LEFT.includes(id) ? ' left' : ''}"><button class="wide" aria-label="打开${name}，电脑"><img src="/static/homes/shots/${id}-w.webp" alt="" loading="lazy"></button><button class="phone" aria-label="打开${name}，手机"><img src="/static/homes/shots/${id}-p.webp" alt="" loading="lazy"></button></div>
+    <div class="text"><h2>${name}<small lang="en">${en}</small></h2><p>${about}</p><p lang="en">${english}</p><div class="do"><button data-open>打开</button><button data-use></button></div></div>`;
+  const wide = card.querySelector('.wide'), go = s => () => { size = s; location.hash = id; };
+  wide.onclick = go('wide'); card.querySelector('.phone').onclick = go('phone'); card.querySelector('[data-open]').onclick = () => { location.hash = id; };
+  const u = card.querySelector('[data-use]'); u.disabled = mine() === id; u.textContent = u.disabled ? '正在用' : '就用这个'; u.onclick = () => use(id);
+  // under the pointer the picture comes alive; only one at a time
+  let timer = 0;
+  if (matchMedia('(hover:hover)').matches) {
+    wide.onpointerenter = () => { timer = setTimeout(() => { const f = document.createElement('iframe'); f.tabIndex = -1; f.ariaHidden = 'true'; f.src = `/s/${id}?hour=22`; f.style.transform = `scale(${wide.clientWidth / 1280})`; f.onload = () => setTimeout(() => f.classList.add('on'), 900); wide.append(f); }, 220); };
+    wide.onpointerleave = () => { clearTimeout(timer); wide.querySelectorAll('iframe').forEach(f => { f.classList.remove('on'); setTimeout(() => f.remove(), 700); }); };
+  }
+  $('#all').append(card);
+}
+for (const [id, name] of EARLIER) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { location.hash = id; }; $('footer').append(b); }
+
+/* One of them, for real. A narrow window shows the laptop version smaller instead of squeezing it. */
+function fit() {
+  const f = $('#box iframe'); if (!f) return;
+  const W = $('#box').clientWidth, H = $('#box').clientHeight, phone = size === 'phone' && W > 640;
+  const k = phone ? Math.min(1, (H - 32) / 844) : size === 'wide' && W > 640 ? Math.min(1, W / 1200) : 1;
+  const w = phone ? 390 : W / k, h = phone ? 844 : H / k;
+  Object.assign(f.style, { width: w + 'px', height: h + 'px', transform: `translate(${phone ? (W - w * k) / 2 : 0}px,${phone ? (H - h * k) / 2 : 0}px) scale(${k})` });
+}
+function show() {
+  const s = ALL.find(x => x[0] === location.hash.slice(1)), one = $('#one');
+  one.classList.toggle('on', !!s); document.body.style.overflow = s ? 'hidden' : '';
+  if (!s) { $('#box').replaceChildren(); open = ''; return; }
+  $('#title').textContent = s[1]; one.dataset.size = size; $('#use').textContent = mine() === s[0] ? '正在用' : '就用这个';
+  one.querySelectorAll('[data-size]').forEach(b => { b.ariaPressed = String(b.dataset.size === size); });
+  if (open !== s[0]) {
+    open = s[0];
+    const f = document.createElement('iframe'); f.allow = 'microphone; autoplay; screen-wake-lock'; f.title = s[1]; f.src = `/s/${s[0]}`; $('#box').replaceChildren(f); f.onload = () => f.contentWindow && f.contentWindow.focus();
+  }
+  fit();
+}
+const step = n => { const L = HOMES.some(x => x[0] === open) ? HOMES : EARLIER, i = L.findIndex(x => x[0] === open); location.hash = L[(i + n + L.length) % L.length][0]; };
+$('#back').onclick = () => { location.hash = ''; }; $('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1); $('#use').onclick = () => use(open);
+$('#one').querySelectorAll('nav [data-size]').forEach(b => { b.onclick = () => { size = b.dataset.size; show(); }; });
+addEventListener('hashchange', show); addEventListener('resize', fit); addEventListener('keydown', e => { if (e.key === 'Escape' && open) location.hash = ''; });
+show();
+</script>
+</body>
+</html>
